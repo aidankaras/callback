@@ -203,7 +203,7 @@ A fact is one thing that is true about you, stated once:
   `callback facts check` finds a fact that would fail as a bullet while it is
   still a draft.
 - A fact is usable only after `callback facts confirm`. That command reads your
-  answers from the terminal itself (`/dev/tty`), so piping in "y" does not work,
+  answers from the terminal itself (`/dev/tty`; on Windows, the console), so piping in "y" does not work,
   and the write guard refuses it when an assistant runs it through a wrapper
   that fakes a terminal. It guards against accidental confirmation, and against
   an assistant being talked into it. It is not a lock against a program built to
@@ -366,7 +366,9 @@ and exits 0 pass, 2 fail, 3 could not run.
   never a gate.
 
 **The write guard.** Loaded as a plugin, callback installs a `PreToolUse` hook
-(`hooks/write_guard.py`) that refuses an assistant's attempt to:
+(`hooks/write_guard.py`, started by `hooks/run_guard.sh` with the first of `python3`, `python`
+or `py` that runs Python 3.10+; with none, every guarded call is refused rather than allowed)
+that refuses an assistant's attempt to:
 - write the fact store;
 - write anything under `final/` or `packet/`;
 - write the guard itself;

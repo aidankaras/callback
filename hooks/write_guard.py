@@ -18,7 +18,8 @@ What is protected, under `$CALLBACK_HOME` (default `~/.callback`):
 - anything under an `outputs/<job>/final/` or `packet/` directory.
 - `applications.yaml`, the application record the volume limits read.
 - key, ledger and database files.
-- and, wherever the plugin lives, this guard and its `hooks.json`.
+- and, wherever the plugin lives, this guard, its launcher `run_guard.sh` and its
+  `hooks.json`.
 
 Everything else is allowed, including files outside the data home: the hook
 runs on every write in the session, and confining all writes to the data
@@ -79,7 +80,11 @@ PROTECTED_NAMES = {
     "callback.db-wal",
 }
 SEALED_DIRS = {"final", "packet"}
-GUARD_FILES = {Path(__file__).resolve(), Path(__file__).resolve().with_name("hooks.json")}
+GUARD_FILES = {
+    Path(__file__).resolve(),
+    Path(__file__).resolve().with_name("hooks.json"),
+    Path(__file__).resolve().with_name("run_guard.sh"),
+}
 
 _OPERATORS = {";", "&&", "||", "|", "&", "(", ")"}
 # Commands that only look: naming a protected path to one of these is not a
@@ -136,7 +141,14 @@ def _expand(raw: str) -> str:
             break
     if raw == "~" or raw.startswith("~/"):
         raw = user_home + raw[1:]
+    if os.name == "nt":
+        # Claude Code runs Bash commands in Git Bash, which spells `C:/x` as
+        # `/c/x`. Read literally on Windows that is `C:/c/x`, a different file.
+        raw = _MSYS_DRIVE.sub(lambda m: f"{m[1].upper()}:/", raw, count=1)
     return raw
+
+
+_MSYS_DRIVE = re.compile(r"^/([A-Za-z])(?:/|$)")
 
 
 _GLOB = re.compile(r"[*?\[]")
