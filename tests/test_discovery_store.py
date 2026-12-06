@@ -317,13 +317,15 @@ def test_a_deadline_must_carry_a_timezone() -> None:
 
 @pytest.fixture
 def new_york(monkeypatch: pytest.MonkeyPatch) -> object:
-    import time
+    from tests._platform import TZSET
 
+    if TZSET is None:
+        pytest.skip("pinning the local timezone needs time.tzset (POSIX only)")
     monkeypatch.setenv("TZ", "America/New_York")
-    time.tzset()
+    TZSET()
     yield None
     monkeypatch.undo()
-    time.tzset()
+    TZSET()
 
 
 @pytest.mark.usefixtures("new_york")

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import stat
 from pathlib import Path
 
 import pytest
 
 from core.paths import ensure_home
 from core.templates import TemplateError, listing, save, use
+from tests._platform import expected_mode, mode_of
 
 DOC = "identity: {name: Dana Vex, email: d@example.com}\nsections: []\n"
 
@@ -24,7 +24,7 @@ def _draft(home: Path, job: str, verdict: str = "pass", doc: str = DOC) -> Path:
     hash names the bytes it judged."""
     draft = home / "outputs" / job / "draft"
     draft.mkdir(parents=True)
-    (draft / "resume.yaml").write_text(doc, encoding="utf-8")
+    (draft / "resume.yaml").write_bytes(doc.encode())  # exact bytes: the hash is of these
     (draft / "resume.pdf").write_bytes(b"%PDF gated")
     report = {"verdict": verdict, "doc_sha256": hashlib.sha256(doc.encode()).hexdigest()}
     (draft / "report.json").write_text(json.dumps(report), encoding="utf-8")
@@ -35,7 +35,7 @@ def test_a_gated_draft_is_saved_and_reused_as_a_draft(home: Path) -> None:
     saved = save("acme-ml", "ml-intern") if _draft(home, "acme-ml") else None
     assert saved is not None
     assert [t.name for t in listing()] == ["ml-intern"]
-    assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+    assert mode_of(saved) == expected_mode(saved, 0o600)
 
     target = use("ml-intern", "globex-ml")
     assert target == home / "outputs" / "globex-ml" / "draft" / "resume.yaml"

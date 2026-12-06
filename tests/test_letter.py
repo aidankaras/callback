@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import stat
 from pathlib import Path
 
 import pytest
@@ -12,6 +11,7 @@ from core.checks.style import copied_run
 from core.letter.checks import check_letter
 from core.letter.models import CoverLetter, Sentence
 from core.profile.models import Dates, Fact, FactKind, Identity, Provenance, Quantity, Trust
+from tests._platform import expected_mode, mode_of
 
 CONFIRMED = Provenance(source="onboarding_answer", trust=Trust.USER_CONFIRMED)
 POSTING = """# Machine Learning Intern - Acme Robotics
@@ -266,7 +266,7 @@ def test_callback_letter_writes_a_private_pdf_and_report(
     assert main(["letter", str(source)]) == 0
     draft = home / "outputs" / "acme-ml-intern" / "draft"
     for name in ("cover-letter.pdf", "letter-report.md"):
-        assert stat.S_IMODE((draft / name).stat().st_mode) == 0o600, name
+        assert mode_of(draft / name) == expected_mode(draft / name, 0o600), name
     assert (draft / "letter-report.md").read_text().startswith("# PASS")
     record = json.loads((draft / "letter-report.json").read_text())
     pdf = (draft / "cover-letter.pdf").read_bytes()

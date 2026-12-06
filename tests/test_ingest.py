@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import signal
 import subprocess
 from pathlib import Path
 
@@ -291,7 +292,8 @@ def test_worker_failure_is_reported_not_raised_as_a_bare_parser_exception(tmp_pa
 @pytest.mark.parametrize(
     ("returncode", "stderr", "expected"),
     [
-        (-9, "", "killed by SIGKILL"),
+        # Windows' signal module names no SIGKILL, so the number is reported there.
+        (-9, "", "killed by SIGKILL" if hasattr(signal, "SIGKILL") else "killed by signal 9"),
         (3, "", "exited with status 3"),
         (
             1,

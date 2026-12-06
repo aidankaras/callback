@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import stat
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from core.profile.models import Dates, Fact, FactKind, Identity, Provenance, Qua
 from core.profile.store import save_facts
 from core.resume.io import dump_doc
 from core.resume.models import Bullet, Entry, ResumeDoc, Section
+from tests._platform import expected_mode, mode_of
 
 CONFIRMED = Provenance(source="onboarding_answer", trust=Trust.USER_CONFIRMED)
 FACTS = {
@@ -109,9 +109,9 @@ def test_a_clean_build_passes_and_writes_private_artifacts(tmp_path: Path, home:
     draft = home / "outputs" / "northwind-de" / "draft"
     assert result.out_dir == draft.resolve()
     for name in ("resume.pdf", "report.md", "report.json"):
-        assert stat.S_IMODE((draft / name).stat().st_mode) == 0o600, name
+        assert mode_of(draft / name) == expected_mode(draft / name, 0o600), name
     for directory in (draft, draft.parent):
-        assert stat.S_IMODE(directory.stat().st_mode) == 0o700, directory
+        assert mode_of(directory) == expected_mode(directory, 0o700), directory
     assert not (home / "outputs" / "northwind-de" / "final").exists()
 
 
@@ -228,7 +228,7 @@ def test_a_planted_symlink_at_the_pdf_path_is_replaced_not_followed(
 
     build(_write(tmp_path, sample_doc()), "sym")
     assert victim.read_text(encoding="utf-8") == "SECRET"
-    assert stat.S_IMODE(victim.stat().st_mode) == 0o644
+    assert mode_of(victim) == expected_mode(victim, 0o644)
     assert not (draft / "resume.pdf").is_symlink()
 
 
@@ -270,7 +270,7 @@ def test_the_draft_holds_the_document_it_was_built_from(tmp_path: Path) -> None:
     result = build(source, "acme")
     staged = result.out_dir / "resume.yaml"
     assert staged.read_bytes() == source.read_bytes()
-    assert stat.S_IMODE(staged.stat().st_mode) == 0o600
+    assert mode_of(staged) == expected_mode(staged, 0o600)
     report = json.loads((result.out_dir / "report.json").read_text())
     assert hashlib.sha256(staged.read_bytes()).hexdigest() == report["doc_sha256"]
 
@@ -365,3 +365,33 @@ def test_a_build_refuses_a_brief_that_fails_its_check_and_clears_the_old_draft(
     assert "source 's1' is on linkedin.com" in capsys.readouterr().err
     assert not (draft / "report.json").exists()
     assert not (draft / "resume.pdf").exists()
+
+
+@pytest.mark.slow
+def test_a_document_saved_with_windows_line_endings_builds_and_seals(tmp_path: Path) -> None:
+    r"""Gated hashes are of bytes, never of text, so line endings are part of
+    them. A document saved with CRLF, as a Windows editor writes it, must
+    build, and the seal must accept the very bytes the build judged; a newline
+    translated afterwards is a change, and is refused. The Windows failures
+    once blamed on sealing were fixtures written with `Path.write_text`, which
+    on Windows turns each "\n" into "\r\n" and so no longer matched a hash
+    taken of the string. Mutation: hash or copy the document as text in
+    `build` -- the seal refuses the draft it was given."""
+    from datetime import UTC, datetime
+
+    from core.finalize import FinalizeError, finalize
+
+    source = tmp_path / "resume.yaml"
+    source.write_bytes(dump_doc(sample_doc()).replace("\n", "\r\n").encode())
+    result = build(source, "crlf")
+    assert result.report.verdict == "pass"
+    staged = result.out_dir / "resume.yaml"
+    assert staged.read_bytes() == source.read_bytes()
+    assert b"\r\n" in staged.read_bytes()
+    finalize("crlf", now=datetime(2026, 10, 1, tzinfo=UTC))
+
+    build(source, "translated")
+    draft = tmp_path / "cb" / "outputs" / "translated" / "draft" / "resume.yaml"
+    draft.write_bytes(draft.read_bytes().replace(b"\r\n", b"\n"))
+    with pytest.raises(FinalizeError, match="changed since it was gated"):
+        finalize("translated", now=datetime(2026, 10, 1, tzinfo=UTC))
