@@ -6,6 +6,7 @@ import pytest
 
 from core.answers import AnswerSet, check_answers, render_answers
 from core.letter.models import Sentence
+from tests._platform import expected_mode, mode_of
 from tests.test_letter import FACTS, POSTING
 
 # A form answer is held to the cover letter's sentence rules; these tests
@@ -90,7 +91,6 @@ def test_an_answer_needs_at_least_one_sentence() -> None:
 def test_callback_answers_writes_a_private_report_and_paste_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import stat
 
     import yaml
 
@@ -108,7 +108,7 @@ def test_callback_answers_writes_a_private_report_and_paste_file(
     assert main(["answers", str(source)]) == 0
     draft = home / "outputs" / "acme-ml-intern" / "draft"
     for name in ("answers.md", "answers-report.json"):
-        assert stat.S_IMODE((draft / name).stat().st_mode) == 0o600, name
+        assert mode_of(draft / name) == expected_mode(draft / name, 0o600), name
     assert main(["answers", str(tmp_path / "missing.yaml")]) == 3
 
 

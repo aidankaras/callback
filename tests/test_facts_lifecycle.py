@@ -3,6 +3,7 @@ a draft, checked against its own text, and retired once it is no longer true."""
 
 from __future__ import annotations
 
+import errno
 import io
 from pathlib import Path
 
@@ -268,7 +269,7 @@ def test_a_fact_named_and_not_checked_is_said_to_be_not_checked(
 
 
 def test_the_commands_report_what_the_functions_found(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert main(["facts", "add", str(_file(tmp_path, [SCHOOL, GPA]))]) == 0
     added = capsys.readouterr()
@@ -286,6 +287,12 @@ def test_the_commands_report_what_the_functions_found(
     assert capsys.readouterr().err == ""
     assert main(["facts", "check"]) == 0
 
+    # Patched, as for `facts confirm`: a developer's machine has a terminal
+    # (a Windows one always has a console), and an unpatched call waits on it.
+    def no_tty() -> object:
+        raise OSError(errno.ENXIO, "patched-no-terminal")
+
+    monkeypatch.setattr("core.terminal._open_tty", no_tty)
     assert main(["facts", "retire", "gpa"]) == 3, "no terminal under test"
     capsys.readouterr()
     assert main(["facts", "list"]) == 0

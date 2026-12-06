@@ -47,7 +47,7 @@ def applied(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     draft.mkdir(parents=True)
     pdf = b"%PDF-1.7 sent resume"
     (draft / "resume.pdf").write_bytes(pdf)
-    (draft / "resume.yaml").write_text(RESUME, encoding="utf-8")
+    (draft / "resume.yaml").write_bytes(RESUME.encode())  # exact bytes: the hash is of these
     report = {
         "verdict": "pass",
         "pdf_sha256": hashlib.sha256(pdf).hexdigest(),

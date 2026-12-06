@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import stat
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -18,6 +17,7 @@ from core.apply import (
     void_application,
 )
 from core.paths import ensure_home
+from tests._platform import expected_mode, mode_of
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 
@@ -80,7 +80,7 @@ def test_a_passing_draft_becomes_a_packet_and_a_record(home: Path) -> None:
         "resume.txt",
     ]
     for p in packet.iterdir():
-        assert stat.S_IMODE(p.stat().st_mode) == 0o600, p.name
+        assert mode_of(p) == expected_mode(p, 0o600), p.name
     fields = json.loads((packet / "fields.json").read_text())
     assert fields["name"] == "Dana Vex" and fields["links"] == ["github.com/dv"]
 

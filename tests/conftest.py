@@ -2,25 +2,61 @@
 
 from __future__ import annotations
 
+import getpass
+import os
 import socket
+import tempfile
+from pathlib import Path
 
 import pytest
+
+# Windows Python has no `socket.AF_UNIX`, and no test there opens one; a
+# sentinel that no socket family equals keeps the guard below identical on POSIX.
+_AF_UNIX: object = getattr(socket, "AF_UNIX", object())
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """On Windows, keep the temporary tree free of whitespace.
+
+    The write-guard tests write paths into shell commands unquoted, as a command
+    names a path with no space in it. A Windows account named "First Last" puts a
+    space in every default temporary path, and a command split there is not the
+    command under test. POSIX, and an explicit `--basetemp`, are left alone.
+    """
+    if os.name != "nt" or config.option.basetemp or " " not in tempfile.gettempdir():
+        return
+    parent = Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "callback-pytest"
+    parent.mkdir(exist_ok=True)  # pytest creates the base itself, but not its parent
+    config.option.basetemp = str(parent / getpass.getuser().replace(" ", "_"))
 
 
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test may reach the network: a passing test must not depend on a
     remote service being up, or on what it happens to return today. Local
-    (Unix-domain) sockets are still allowed."""
+    (Unix-domain) sockets are still allowed, and so is `socket.socketpair`:
+    Windows has no native one, so Python builds it from a loopback listener
+    and a `connect` to it, which asyncio's event loop does on every start."""
     real_connect = socket.socket.connect
+    real_socketpair = socket.socketpair
+    pairing = False
 
     def guarded(self: socket.socket, address: object) -> None:
-        if self.family == socket.AF_UNIX:
+        if self.family == _AF_UNIX or pairing:
             real_connect(self, address)  # type: ignore[arg-type]
             return
         raise RuntimeError(f"tests may not open network connections (tried {address!r})")
 
+    def socketpair(*args: object, **kwargs: object) -> tuple[socket.socket, socket.socket]:
+        nonlocal pairing
+        pairing = True
+        try:
+            return real_socketpair(*args, **kwargs)  # type: ignore[arg-type]
+        finally:
+            pairing = False
+
     monkeypatch.setattr(socket.socket, "connect", guarded)
+    monkeypatch.setattr(socket, "socketpair", socketpair)
 
 
 @pytest.fixture(autouse=True)

@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,6 +14,7 @@ from core.discovery.store import Found, parse_deadline
 from core.paths import ensure_home
 from core.profile.models import Fact, FactKind, Provenance, Trust
 from core.triage import Profile
+from tests._platform import ROOT, TZSET
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 PROFILE = Profile(work_authorization="US citizen")
@@ -37,8 +36,11 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _use_zone(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    if TZSET is None:
+        # These dates are counted in the local zone, which only POSIX can pin.
+        pytest.skip("pinning the local timezone needs time.tzset (POSIX only)")
     monkeypatch.setenv("TZ", name)
-    time.tzset()
+    TZSET()
 
 
 @pytest.fixture(autouse=True)
@@ -48,7 +50,8 @@ def _berlin(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     _use_zone(monkeypatch, "Europe/Berlin")
     yield
     monkeypatch.undo()
-    time.tzset()
+    assert TZSET is not None  # _use_zone skipped otherwise
+    TZSET()
 
 
 DOC = "identity: {name: Dana Vex, email: d@example.com}\nsections: []\n"
@@ -182,7 +185,7 @@ def test_an_empty_agenda_says_what_to_run(home: Path) -> None:
     assert "callback watch" in render(agenda([], [], PROFILE, FACTS, now=NOW))
 
 
-_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
+_ROOT = ROOT
 
 
 @pytest.mark.parametrize(

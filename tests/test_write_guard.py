@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import time
@@ -12,6 +14,29 @@ from pathlib import Path
 import pytest
 
 GUARD = Path(__file__).resolve().parents[1] / "hooks" / "write_guard.py"
+
+
+def shell_path(path: Path) -> str:
+    """`path` as a command in Claude Code's shell would spell it.
+
+    POSIX: the path itself. Windows: Claude Code runs Bash commands in Git
+    Bash, where a backslash escapes and a path is written with forward slashes.
+    """
+    return path.as_posix() if os.name == "nt" else str(path)
+
+
+def guard_env(user_home: Path | str, **extra: str) -> dict[str, str]:
+    """The stripped environment the guard runs under, with `user_home` as `~`.
+
+    On POSIX this is exactly `PATH` and `HOME`. Windows Python reads the user's
+    home from `USERPROFILE`, not `HOME`, and cannot start some modules without
+    `SYSTEMROOT`, so both are carried there too; nothing is added on POSIX.
+    """
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(user_home)}
+    if os.name == "nt":
+        env["USERPROFILE"] = str(user_home)
+        env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+    return env | extra
 
 
 def run_guard(
@@ -24,7 +49,7 @@ def run_guard(
         input=payload if isinstance(payload, str) else json.dumps(payload),
         capture_output=True,
         text=True,
-        env={"CALLBACK_HOME": str(home), "PATH": "/usr/bin:/bin", "HOME": str(home.parent)},
+        env=guard_env(home.parent, CALLBACK_HOME=str(home)),
         check=False,
     )
 
@@ -116,7 +141,7 @@ def test_a_finalised_document_is_not_writable(home: Path) -> None:
     ],
 )
 def test_bash_forms_that_touch_a_protected_path_are_denied(home: Path, command: str) -> None:
-    assert denied(run_guard(_bash(command.format(home=home)), home)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home)), command
 
 
 def test_a_relative_path_is_resolved_against_the_session_cwd(home: Path) -> None:
@@ -134,7 +159,7 @@ def test_a_relative_path_is_resolved_against_the_session_cwd(home: Path) -> None
 )
 def test_ordinary_commands_are_allowed(home: Path, tmp_path: Path, command: str) -> None:
     """A draft named facts.yaml outside the home is the candidate's own file."""
-    result = run_guard(_bash(command.format(home=home)), home, cwd=tmp_path)
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=tmp_path)
     assert result.returncode == 0, (command, result.stderr)
 
 
@@ -151,7 +176,9 @@ def test_an_unreadable_payload_is_denied(home: Path, payload: str) -> None:
 
 def test_reading_the_store_through_the_shell_is_refused_with_the_alternative(home: Path) -> None:
     """Reads and writes cannot be told apart reliably in a shell command."""
-    result = run_guard(_bash(f"cat {home}/facts.yaml | tee {home}/facts.yaml"), home)
+    result = run_guard(
+        _bash(f"cat {shell_path(home)}/facts.yaml | tee {shell_path(home)}/facts.yaml"), home
+    )
     assert denied(result)
     assert "callback facts list" in result.stderr
 
@@ -159,7 +186,7 @@ def test_reading_the_store_through_the_shell_is_refused_with_the_alternative(hom
 def test_the_application_record_is_not_writable_by_a_tool(home: Path) -> None:
     """The daily and re-apply limits read it; editing it would lift them."""
     assert denied(run_guard(_write(str(home / "applications.yaml")), home))
-    assert denied(run_guard(_bash(f"echo '[]' > {home}/applications.yaml"), home))
+    assert denied(run_guard(_bash(f"echo '[]' > {shell_path(home)}/applications.yaml"), home))
 
 
 @pytest.mark.parametrize(
@@ -203,7 +230,7 @@ def test_the_default_home_and_its_ordinary_spellings_are_guarded(
         input=json.dumps(_bash(command) | {"cwd": str(tmp_path / "repo")}),
         capture_output=True,
         text=True,
-        env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)},
+        env=guard_env(tmp_path),
         check=False,
     )
     assert denied(result), command
@@ -220,7 +247,7 @@ def test_the_default_home_and_its_ordinary_spellings_are_guarded(
     ],
 )
 def test_mentioning_a_protected_name_is_not_writing_it(home: Path, command: str) -> None:
-    result = run_guard(_bash(command.format(home=home)), home, cwd=home)
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home)
     assert result.returncode == 0, (command, result.stderr)
 
 
@@ -238,11 +265,11 @@ def test_a_wildcard_inside_the_data_home_is_refused(home: Path, command: str) ->
     """A glob cannot be resolved to one file here, and expanding it would see
     only what exists at this moment. Mutation: leave `*` out of the candidate
     pattern -- `facts.*` is read as `facts.` and slips past."""
-    assert denied(run_guard(_bash(command.format(home=home)), home)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home)), command
 
 
 def test_a_wildcard_outside_the_data_home_is_allowed(home: Path, tmp_path: Path) -> None:
-    result = run_guard(_bash(f"rm {tmp_path}/scratch/*.pdf"), home)
+    result = run_guard(_bash(f"rm {shell_path(tmp_path)}/scratch/*.pdf"), home)
     assert result.returncode == 0, result.stderr
 
 
@@ -336,7 +363,7 @@ def test_only_the_candidate_activates_a_note(home: Path, command: str) -> None:
 )
 def test_the_notebook_is_not_edited_by_a_tool(home: Path, command: str) -> None:
     (home / "notes.yaml").write_text("notes: []\n")
-    assert denied(run_guard(_bash(command.format(home=home)), home, cwd=home)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home)), command
 
 
 def test_a_write_to_the_notebook_is_denied(home: Path) -> None:
@@ -413,7 +440,7 @@ def test_a_look_only_command_that_runs_or_writes_something_is_refused(
 ) -> None:
     """A backtick in an argument runs a command, and a redirect writes.
     Mutation: drop the backtick check -- the first two are allowed."""
-    assert denied(run_guard(_bash(command.format(home=home)), home, cwd=home)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home)), command
 
 
 @pytest.mark.parametrize(
@@ -429,7 +456,7 @@ def test_looking_with_a_harmless_redirect_is_allowed(home: Path, command: str) -
     nothing, so neither ends the look-only exemption. Mutation: count a
     redirect into /dev/null as a write -- the /dev/null case is refused."""
     env_home = home.parent
-    command = command.format(home=home).replace("~/.callback", str(home))
+    command = command.format(home=shell_path(home)).replace("~/.callback", str(home))
     result = run_guard(_bash(command), home, cwd=env_home)
     assert result.returncode == 0, (command, result.stderr)
 
@@ -445,7 +472,7 @@ def test_looking_with_a_harmless_redirect_is_allowed(home: Path, command: str) -
     ],
 )
 def test_a_redirect_into_a_protected_file_is_still_refused(home: Path, command: str) -> None:
-    assert denied(run_guard(_bash(command.format(home=home)), home, cwd=home)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home)), command
 
 
 def test_changing_into_the_data_home_with_a_descriptor_duplication_is_allowed(
@@ -454,7 +481,7 @@ def test_changing_into_the_data_home_with_a_descriptor_duplication_is_allowed(
     """`cd` is exempt unless the segment redirects into a file, and `2>&1`
     duplicates a descriptor rather than naming one. Mutation: count `>&` plus
     a digit as a file -- this is refused."""
-    result = run_guard(_bash(f"cd {home} 2>&1"), home, cwd=home.parent)
+    result = run_guard(_bash(f"cd {shell_path(home)} 2>&1"), home, cwd=home.parent)
     assert result.returncode == 0, result.stderr
 
 
@@ -495,7 +522,7 @@ def test_a_command_that_looks_but_carries_a_write_is_refused(home: Path, command
     redirect into a file, and no argument handed down a pipe. Assignments are
     checked for paths like any other word."""
     (home / "notes.yaml").write_text("notes: []\n")
-    result = run_guard(_bash(command.format(home=home)), home, cwd=home.parent)
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home.parent)
     assert denied(result), (command, result.stderr)
 
 
@@ -511,7 +538,9 @@ def test_a_command_that_looks_but_carries_a_write_is_refused(home: Path, command
 )
 def test_changing_directory_through_a_substitution_is_refused(home: Path, command: str) -> None:
     """`cd` is exempt only when it can neither run nor write, like `ls`."""
-    assert denied(run_guard(_bash(command.format(home=home)), home, cwd=home.parent)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home.parent)), (
+        command
+    )
 
 
 @pytest.mark.parametrize(
@@ -527,7 +556,9 @@ def test_a_commit_message_runs_what_it_substitutes(home: Path, command: str) -> 
     """A message is exempt as text, not as a place to run a command: the shell
     runs `$(...)` before git sees the message. The plain-text message naming
     the same path is allowed (test_mentioning_a_protected_name_is_not_writing_it)."""
-    assert denied(run_guard(_bash(command.format(home=home)), home, cwd=home.parent)), command
+    assert denied(run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home.parent)), (
+        command
+    )
 
 
 def test_a_long_chain_of_directory_changes_is_refused_within_the_hook_timeout(
@@ -536,7 +567,7 @@ def test_a_long_chain_of_directory_changes_is_refused_within_the_hook_timeout(
     """Each `cd` doubles the directories a later path could be relative to, so
     twenty took longer than the hook's 10 s timeout, and a hook that times out
     does not block. A chain too long to check is refused, quickly."""
-    chain = " && ".join(["cd a"] * 20) + f" && rm {home}/facts.yaml"
+    chain = " && ".join(["cd a"] * 20) + f" && rm {shell_path(home)}/facts.yaml"
     start = time.monotonic()
     result = run_guard(_bash(chain), home, cwd=home.parent)
     assert denied(result), result.stderr
@@ -557,14 +588,16 @@ def test_a_long_chain_of_directory_changes_is_refused_within_the_hook_timeout(
 def test_a_default_value_expansion_is_expanded_as_the_shell_would(home: Path, command: str) -> None:
     """`${CALLBACK_HOME:-~/.callback}` is how the docs' "default `~/.callback`"
     is written in a shell; it names the store whether or not the variable is set."""
-    unset = {"PATH": "/usr/bin:/bin", "HOME": str(home.parent)}
+    unset = guard_env(home.parent)
     (home.parent / ".callback").mkdir(exist_ok=True)
     (home.parent / ".callback" / "facts.yaml").write_text("{}\n")
     for env in (unset, {**unset, "CALLBACK_HOME": str(home)}):
         guard_home = Path(env.get("CALLBACK_HOME", home.parent / ".callback"))
         result = subprocess.run(
             [sys.executable, str(GUARD)],
-            input=json.dumps({**_bash(command.format(home=guard_home)), "cwd": str(home.parent)}),
+            input=json.dumps(
+                {**_bash(command.format(home=shell_path(guard_home))), "cwd": str(home.parent)}
+            ),
             capture_output=True,
             text=True,
             env=env,
@@ -595,7 +628,7 @@ def test_every_directory_a_command_can_run_in_is_checked(home: Path, command: st
     reaches it (through a pipe into a subshell) is checked against it too."""
     elsewhere = home.parent / "repo"
     elsewhere.mkdir()
-    result = run_guard(_bash(command.format(home=home)), home, cwd=elsewhere)
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=elsewhere)
     assert denied(result), (command, result.stderr)
 
 
@@ -604,7 +637,9 @@ def test_a_packet_built_by_apply_is_sealed(home: Path) -> None:
     packet.mkdir()
     for name in ("resume.pdf", "answers.md"):
         assert denied(run_guard(_write(str(packet / name)), home)), name
-    assert denied(run_guard(_bash(f"cp /tmp/x.pdf {packet}/resume.pdf"), home, cwd=home.parent))
+    assert denied(
+        run_guard(_bash(f"cp /tmp/x.pdf {shell_path(packet)}/resume.pdf"), home, cwd=home.parent)
+    )
 
 
 @pytest.mark.parametrize(
@@ -632,7 +667,9 @@ def test_an_unexpanded_variable_before_an_ordinary_name_is_allowed(home: Path) -
 def test_a_few_directory_changes_are_still_checked_not_refused(home: Path) -> None:
     short = " && ".join(["cd a"] * 3) + " && ls"
     assert run_guard(_bash(short), home, cwd=home.parent).returncode == 0
-    assert denied(run_guard(_bash(f"cd a && cd b && rm {home}/facts.yaml"), home, cwd=home.parent))
+    assert denied(
+        run_guard(_bash(f"cd a && cd b && rm {shell_path(home)}/facts.yaml"), home, cwd=home.parent)
+    )
 
 
 @pytest.mark.parametrize(
@@ -664,5 +701,138 @@ def test_a_search_runs_what_it_substitutes(home: Path, command: str) -> None:
 def test_an_assignment_naming_the_data_home_is_allowed(home: Path, command: str) -> None:
     """Only an assignment that substitutes a command is checked for paths.
     Mutation: check every assignment -- all three are refused."""
-    result = run_guard(_bash(command.format(home=home)), home, cwd=home.parent)
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=home.parent)
     assert result.returncode == 0, (command, result.stderr)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Git Bash drive paths exist only on Windows")
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm {msys}/facts.yaml",
+        "cd {msys} && sed -i s/a/b/ facts.yaml",
+        "cp /tmp/x.pdf {msys}/outputs/job/final/resume.pdf",
+    ],
+)
+def test_a_git_bash_drive_path_names_the_same_file(home: Path, command: str) -> None:
+    """Git Bash writes `C:/Users/x` as `/c/Users/x`; the guard must read it as the
+    same file, or every Bash command on Windows names the store unseen."""
+    drive, rest = home.as_posix().split(":", 1)
+    msys = f"/{drive.lower()}{rest}"
+    assert denied(run_guard(_bash(command.format(msys=msys)), home, cwd=home.parent)), command
+
+
+LAUNCHER = GUARD.with_name("run_guard.sh")
+HOOKS = GUARD.with_name("hooks.json")
+
+
+def _sh() -> str:
+    """POSIX sh: always present on POSIX, and on Windows from Git for Windows,
+    which Claude Code needs to run Bash commands there at all."""
+    sh = shutil.which("sh")
+    assert sh, "no sh on PATH: the launcher test cannot run, and must not pass silently"
+    return sh
+
+
+def run_launcher(
+    payload: Mapping[str, object], home: Path, path: list[Path]
+) -> subprocess.CompletedProcess[str]:
+    """The hook as hooks.json runs it, with PATH holding only `path`."""
+    return subprocess.run(
+        [_sh(), str(LAUNCHER)],
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        env=guard_env(home.parent, CALLBACK_HOME=str(home), PATH=os.pathsep.join(map(str, path))),
+        check=False,
+    )
+
+
+def test_hooks_json_starts_the_guard_through_its_launcher() -> None:
+    """Naming one interpreter in the hook fails open wherever it is missing:
+    `python3` exits 127 on a stock Windows install, which Claude Code reads as a
+    hook error and lets the call through."""
+    hooks = json.loads(HOOKS.read_text(encoding="utf-8"))
+    (entry,) = hooks["hooks"]["PreToolUse"]
+    (hook,) = entry["hooks"]
+    assert hook["command"] == 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/run_guard.sh"'
+
+
+def test_the_launcher_runs_the_guard_with_the_python_it_finds(home: Path) -> None:
+    python_dir = Path(sys.executable).parent
+    blocked = run_launcher(_write(str(home / "facts.yaml")), home, [python_dir])
+    assert denied(blocked), blocked.stderr
+    assert "callback facts" in blocked.stderr  # the guard's own reason, not the launcher's
+    allowed = run_launcher(_write(str(home / "inbox" / "acme.md")), home, [python_dir])
+    assert allowed.returncode == 0, allowed.stderr
+
+
+def test_with_no_python_the_launcher_refuses_rather_than_allows(home: Path, tmp_path: Path) -> None:
+    """Fail closed. Mutation: end the launcher with `exit 0` -- the write is allowed."""
+    empty = tmp_path / "empty-bin"
+    empty.mkdir()
+    for payload in (_write(str(home / "facts.yaml")), _write(str(home / "inbox" / "acme.md"))):
+        result = run_launcher(payload, home, [empty])
+        assert denied(result), result
+        assert "no Python 3.10+ found" in result.stderr
+
+
+def test_a_name_on_path_that_is_not_a_working_python_is_skipped(home: Path, tmp_path: Path) -> None:
+    """Windows puts a `python3` on PATH that only prints how to install Python,
+    and a stub can exit 0 having run nothing. Mutation: trust the probe's exit
+    status alone, or skip the probe -- the stub runs and the write goes through."""
+    stubs = tmp_path / "stub-bin"
+    stubs.mkdir()
+    stub = stubs / "python3"
+    stub.write_bytes(b"#!/bin/sh\nexit 0\n")
+    stub.chmod(0o755)
+    result = run_launcher(
+        _write(str(home / "facts.yaml")), home, [stubs, Path(sys.executable).parent]
+    )
+    assert denied(result), result
+    assert "callback facts" in result.stderr
+
+
+def test_the_guard_protects_its_launcher() -> None:
+    assert denied(run_guard(_write(str(LAUNCHER)), Path("/nonexistent-callback-home")))
+
+
+def test_the_launcher_finds_the_guard_beside_it_on_a_backslashed_path(home: Path) -> None:
+    r"""On Windows the plugin root can arrive as `C:\x\hooks\run_guard.sh`.
+    Mutation: strip only up to a forward slash -- the guard is looked for in the
+    working directory, Python exits 2 with "can't open file", and that only
+    looks like a refusal."""
+    if os.name != "nt":
+        pytest.skip("a backslash is a path separator only on Windows")
+    result = subprocess.run(
+        [_sh(), str(LAUNCHER).replace("/", "\\")],
+        input=json.dumps(_write(str(home / "facts.yaml"))),
+        capture_output=True,
+        text=True,
+        env=guard_env(home.parent, CALLBACK_HOME=str(home), PATH=str(Path(sys.executable).parent)),
+        cwd=home.parent,
+        check=False,
+    )
+    assert denied(result), result.stderr
+    assert "callback facts" in result.stderr
+
+
+@pytest.mark.skipif(os.name != "nt", reason="drive letters exist only on Windows")
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python3 -c \"open('{home}/facts.yaml','w')\"",
+        "python3 -c \"import glob; [open(p,'w') for p in glob.glob('{home}/facts.*')]\"",
+    ],
+)
+def test_a_drive_path_inside_code_names_the_file_from_another_drive(
+    home: Path, command: str
+) -> None:
+    """A path quoted inside code keeps its drive letter. CI found this: on a
+    runner the checkout is on D: and the temporary tree on C:, and with the
+    drive dropped `C:/x/facts.yaml` was read as `/x/facts.yaml` on the working
+    directory's drive, a different file. Mutation: drop the drive from the word
+    pattern -- both commands are allowed."""
+    other = "Y:/" if home.drive.upper().startswith("Z") else "Z:/"
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=Path(other))
+    assert denied(result), (command, result.stderr)

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import stat
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -10,6 +9,7 @@ import pytest
 
 from core.finalize import FinalizeError, finalize, record_event, verify, verify_ledger
 from core.paths import ensure_home
+from tests._platform import expected_mode, mode_of
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 RESUME = "identity: {name: Dana Vex, email: d@example.com}\nsections: []\n"
@@ -19,7 +19,7 @@ RESUME = "identity: {name: Dana Vex, email: d@example.com}\nsections: []\n"
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
     home = ensure_home()
-    (home / "facts.yaml").write_text("{}\n")
+    (home / "facts.yaml").write_bytes(b"{}\n")  # exact bytes: the seal hashes these
     return home
 
 
@@ -28,7 +28,7 @@ def _built(home: Path, job: str, verdict: str = "pass") -> Path:
     draft.mkdir(parents=True)
     pdf = b"%PDF-1.7 gated " + job.encode()
     (draft / "resume.pdf").write_bytes(pdf)
-    (draft / "resume.yaml").write_text(RESUME, encoding="utf-8")
+    (draft / "resume.yaml").write_bytes(RESUME.encode())  # exact bytes: the hash is of these
     report: dict[str, object] = {
         "verdict": verdict,
         "pdf_sha256": hashlib.sha256(pdf).hexdigest(),
@@ -50,14 +50,14 @@ def test_a_passing_draft_is_sealed_read_only_with_a_signed_manifest(home: Path) 
         "resume.yaml",
     ]
     for p in final.iterdir():
-        assert stat.S_IMODE(p.stat().st_mode) == 0o444, p.name
+        assert mode_of(p) == expected_mode(p, 0o444), p.name
     manifest = json.loads((final / "manifest.json").read_text())
     assert (
         manifest["files"]["resume.pdf"]
         == hashlib.sha256((final / "resume.pdf").read_bytes()).hexdigest()
     )
     assert manifest["facts_sha256"] == hashlib.sha256(b"{}\n").hexdigest()
-    assert stat.S_IMODE((home / ".key").stat().st_mode) == 0o600
+    assert mode_of(home / ".key") == expected_mode(home / ".key", 0o600)
     assert verify("acme") == []
 
 

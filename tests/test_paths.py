@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import stat
 from pathlib import Path
 
 import pytest
@@ -15,6 +14,7 @@ from core.paths import (
     resolve_inside,
     write_private,
 )
+from tests._platform import expected_mode, mode_of
 
 
 def test_home_honours_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -27,8 +27,8 @@ def test_ensure_home_creates_private_directory(
 ) -> None:
     monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
     home = ensure_home()
-    mode = stat.S_IMODE(home.stat().st_mode)
-    assert mode == 0o700, f"expected 0700, got {mode:o}"
+    mode = mode_of(home)
+    assert mode == expected_mode(home, 0o700), f"expected 0700, got {mode:o}"
 
 
 def test_ensure_home_creates_missing_parents_privately(
@@ -48,10 +48,12 @@ def test_ensure_home_creates_missing_parents_privately(
     ensure_home()
 
     for created in (existing / "level1", existing / "level1" / "level2", home):
-        mode = stat.S_IMODE(created.stat().st_mode)
-        assert mode == 0o700, f"expected 0700 for {created}, got {mode:o}"
-    existing_mode = stat.S_IMODE(existing.stat().st_mode)
-    assert existing_mode == 0o755, f"pre-existing parent must be untouched, got {existing_mode:o}"
+        mode = mode_of(created)
+        assert mode == expected_mode(created, 0o700), f"expected 0700 for {created}, got {mode:o}"
+    existing_mode = mode_of(existing)
+    assert existing_mode == expected_mode(existing, 0o755), (
+        f"pre-existing parent must be untouched, got {existing_mode:o}"
+    )
 
 
 def test_resolve_inside_rejects_escape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -76,8 +78,8 @@ def test_resolve_inside_rejects_symlink_escape(
 def test_write_private_sets_file_mode(tmp_path: Path) -> None:
     target = tmp_path / "secret.txt"
     write_private(target, "hello")
-    mode = stat.S_IMODE(target.stat().st_mode)
-    assert mode == FILE_MODE, f"expected {FILE_MODE:o}, got {mode:o}"
+    mode = mode_of(target)
+    assert mode == expected_mode(target, FILE_MODE), f"expected {FILE_MODE:o}, got {mode:o}"
 
 
 def test_write_private_preserves_existing_content_on_failed_write(
@@ -122,6 +124,7 @@ def test_write_private_preserves_existing_content_on_failed_write(
     assert list(tmp_path.iterdir()) == [target], "no leftover temp file should remain"
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="Windows has no FIFOs to leave behind")
 def test_delete_all_unlinks_a_fifo_instead_of_skipping_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -133,7 +136,7 @@ def test_delete_all_unlinks_a_fifo_instead_of_skipping_it(
     monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
     home = ensure_home()
     fifo = home / "leftover.fifo"
-    os.mkfifo(fifo)
+    os.mkfifo(fifo)  # type: ignore[attr-defined]  # POSIX only; skipped on Windows
 
     removed = list(delete_all())
 
@@ -192,7 +195,7 @@ def test_private_dir_is_0700_even_under_a_umask_that_strips_owner_bits(
     finally:
         os.umask(previous)
     for directory in (created, created.parent):
-        assert stat.S_IMODE(directory.stat().st_mode) == 0o700, directory
+        assert mode_of(directory) == expected_mode(directory, 0o700), directory
 
 
 def test_private_dir_creates_a_home_that_does_not_exist_yet(
@@ -207,7 +210,7 @@ def test_private_dir_creates_a_home_that_does_not_exist_yet(
     created = private_dir("outputs/job/draft")
     assert created.is_dir()
     for directory in (tmp_path / "new", tmp_path / "new" / "cb"):
-        assert stat.S_IMODE(directory.stat().st_mode) == 0o700, directory
+        assert mode_of(directory) == expected_mode(directory, 0o700), directory
 
 
 def test_private_dir_refuses_to_leave_the_home(
@@ -237,7 +240,7 @@ def test_write_private_replaces_a_symlink_instead_of_writing_through_it(
     write_private(link, "# PASS")
     assert victim.read_text(encoding="utf-8") == "SECRET"
     assert not link.is_symlink() and link.read_text(encoding="utf-8") == "# PASS"
-    assert stat.S_IMODE(link.stat().st_mode) == 0o600
+    assert mode_of(link) == expected_mode(link, 0o600)
 
 
 def test_write_private_uses_an_unpredictable_temporary_name(

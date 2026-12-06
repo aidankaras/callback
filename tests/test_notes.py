@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-import stat
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,6 +10,7 @@ import pytest
 from core import notes
 from core.notes import NoteError
 from core.paths import ensure_home
+from tests._platform import expected_mode, mode_of
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 
@@ -124,7 +124,7 @@ def test_an_ats_supplied_context_cannot_smuggle_text(home: Path) -> None:
 
 def test_the_notebook_is_private(home: Path) -> None:
     notes.propose("goal", "Quant research", source_context=None, now=NOW)
-    assert stat.S_IMODE((home / "notes.yaml").stat().st_mode) == 0o600
+    assert mode_of(home / "notes.yaml") == expected_mode(home / "notes.yaml", 0o600)
 
 
 @pytest.mark.parametrize("body", ["- just a list\n", "notes: 3\n", "notes:\n- {id: n1}\n"])
