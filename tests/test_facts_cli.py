@@ -14,6 +14,7 @@ from core.factscmd import ConfirmError, add_from_file, confirm
 from core.paths import ensure_home
 from core.profile.models import Trust
 from core.profile.store import load_facts
+from tests._platform import expected_mode, mode_of
 
 
 @pytest.fixture(autouse=True)
@@ -187,7 +188,6 @@ def test_facts_confirm_without_a_terminal_exits_3(
 def test_import_writes_private_text_and_exits_4_on_hidden_content(
     tmp_path: Path, home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    import stat
 
     from core.cli import main
     from core.render.typst import FONT_DIR
@@ -199,7 +199,7 @@ def test_import_writes_private_text_and_exits_4_on_hidden_content(
     out = capsys.readouterr().out
     assert out.startswith("HIDDEN CONTENT FOUND")
     text = home / "inbox" / "old-resume.txt"
-    assert stat.S_IMODE(text.stat().st_mode) == 0o600
+    assert mode_of(text) == expected_mode(text, 0o600)
     assert "kubernetes" in text.read_text()
 
 
@@ -292,3 +292,107 @@ def test_malformed_yaml_is_a_named_error_not_a_crash(tmp_path: Path) -> None:
     bad = tmp_path / "facts.yaml"
     bad.write_text("not: [valid", encoding="utf-8")
     assert main(["facts", "add", str(bad)]) == 3
+
+
+# A child that types its own answer into its own console, then confirms. Key
+# events go into the console's input buffer, which is what the keyboard fills;
+# standard input is a pipe holding the opposite answer, so a confirmation that
+# read stdin would decline instead.
+_TYPE_INTO_OWN_CONSOLE = """
+import ctypes, sys
+from ctypes import wintypes
+
+class KEY_EVENT_RECORD(ctypes.Structure):
+    _fields_ = [("bKeyDown", wintypes.BOOL), ("wRepeatCount", wintypes.WORD),
+                ("wVirtualKeyCode", wintypes.WORD), ("wVirtualScanCode", wintypes.WORD),
+                ("UnicodeChar", wintypes.WCHAR), ("dwControlKeyState", wintypes.DWORD)]
+
+class INPUT_RECORD(ctypes.Structure):
+    _fields_ = [("EventType", wintypes.WORD), ("KeyEvent", KEY_EVENT_RECORD)]
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+kernel32.CreateFileW.restype = wintypes.HANDLE
+handle = kernel32.CreateFileW("CONIN$", 0xC0000000, 3, None, 3, 0, None)
+events = []
+for ch, vk in (("y", 0x59), (chr(13), 0x0D)):
+    for down in (True, False):
+        events.append(INPUT_RECORD(1, KEY_EVENT_RECORD(down, 1, vk, 0, ch, 0)))
+array = (INPUT_RECORD * len(events))(*events)
+written = wintypes.DWORD()
+if not kernel32.WriteConsoleInputW(handle, array, len(events), ctypes.byref(written)):
+    raise SystemExit(f"WriteConsoleInputW failed: {ctypes.get_last_error()}")
+kernel32.CloseHandle(handle)
+
+from core.cli import main
+sys.exit(main(["facts", "confirm"]))
+"""
+
+_WINDOWS_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _bare_python(home: Path) -> tuple[str, dict[str, str]]:
+    """The base interpreter, with this one's import path, and its environment.
+
+    A virtual environment's `python.exe` on Windows is a launcher that starts
+    the base interpreter as a second process. Started detached, that second
+    process is given a console of its own, which is exactly what the test
+    without a console must not have.
+    """
+    env = {
+        **os.environ,
+        "CALLBACK_HOME": str(home),
+        "PYTHONPATH": os.pathsep.join(p for p in sys.path if p),
+    }
+    return getattr(sys, "_base_executable", sys.executable), env
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(os.name != "nt", reason="the Windows console has no POSIX counterpart")
+def test_confirm_reads_the_windows_console_not_standard_input(tmp_path: Path, home: Path) -> None:
+    """Windows has no `/dev/tty`. A child gets a console of its own (hidden),
+    types "y" into it, and confirms, while its standard input says "n". Mutation:
+    open `/dev/tty` on Windows, as before -- the child exits 3 and the fact stays
+    unconfirmed; read standard input instead -- the fact is declined."""
+    add_from_file(_facts_file(tmp_path, [_imported("a", "Built the pipeline")]))
+    startup = subprocess.STARTUPINFO()  # type: ignore[attr-defined]  # Windows only
+    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # type: ignore[attr-defined]
+    startup.wShowWindow = 0  # SW_HIDE
+    done = subprocess.run(
+        [sys.executable, "-c", _TYPE_INTO_OWN_CONSOLE],
+        input="n\n",
+        capture_output=True,
+        text=True,
+        env={**os.environ, "CALLBACK_HOME": str(home)},
+        cwd=_WINDOWS_ROOT,
+        creationflags=subprocess.CREATE_NEW_CONSOLE,  # type: ignore[attr-defined]
+        startupinfo=startup,
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 0, (done.returncode, done.stdout, done.stderr)
+    assert "confirmed 1 fact(s)" in done.stdout, (done.stdout, done.stderr)
+    assert load_facts()["a"].selectable()
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(os.name != "nt", reason="the Windows console has no POSIX counterpart")
+def test_a_windows_process_without_a_console_cannot_confirm(tmp_path: Path, home: Path) -> None:
+    """A detached process has no console to open, so no one can be asked, and a
+    "y" on standard input answers nothing. Mutation: map no error to
+    `NoTerminalError` -- the command crashes instead of exiting 3."""
+    add_from_file(_facts_file(tmp_path, [_imported("a", "Built the pipeline")]))
+    python, env = _bare_python(home)
+    done = subprocess.run(
+        [python, "-m", "core.cli", "facts", "confirm"],
+        input="y\n",
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=_WINDOWS_ROOT,
+        creationflags=subprocess.DETACHED_PROCESS,  # type: ignore[attr-defined]
+        timeout=60,
+        check=False,
+    )
+    assert done.returncode == 3, (done.returncode, done.stdout, done.stderr)
+    assert "could not open CONIN$" in done.stderr, done.stderr
+    assert not load_facts()["a"].selectable()

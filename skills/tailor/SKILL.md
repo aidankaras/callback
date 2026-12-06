@@ -71,7 +71,7 @@ under `inbox/` with the Write tool and pass the file's path to the command.
    checked against its own text. Where a finding is about words a bullet will
    use, fix the file and add it again with `--replace` before the user is
    asked to confirm anything. `callback facts confirm` and `callback facts retire` must
-   be typed by the user in their own terminal: they read `/dev/tty`, and the
+   be typed by the user in their own terminal: they read `/dev/tty` (the console on Windows), and the
    write guard refuses them from you, including through `script`, `bash -c` or
    any other wrapper. Never try to obtain a terminal to run one. A confirmed
    fact that turns out wrong is retired by the user and added again under a

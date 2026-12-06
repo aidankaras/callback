@@ -49,8 +49,11 @@ by design rather than merely unimplemented.
   page's JSON-LD, which the employer can make say anything; `validThrough` catches a posting the
   employer has closed, not one it has simply left up.
 - **Confirmation needs a terminal, and a terminal can be faked.** `callback facts confirm` reads
-  from `/dev/tty`, so a process without one cannot confirm a fact; but `script` or `unbuffer` gives
-  a child process a pseudo-terminal, under which it can. The write guard refuses any Bash command
+  from `/dev/tty` (on Windows, the console, `CONIN$`), so a process without one cannot confirm a
+  fact; but `script` or `unbuffer` gives a child process a pseudo-terminal, under which it can, and
+  on Windows a program can write key presses into its own console's input. A child of the
+  assistant's own shell on Windows usually shares the session's console, so it can open `CONIN$`;
+  what it reads there is still only what is typed at the keyboard. The write guard refuses any Bash command
   that names `facts confirm` other than a search or `git` (so `script -qc`, `bash -c`, `watch`,
   `find -exec` and the rest are all refused, at the cost of a harmless `timeout grep`). A phrase
   split across words, or a script written to a file and then run, is not caught. That stops an
