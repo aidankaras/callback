@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 from typing import Any, cast
 
@@ -8,6 +9,7 @@ import pytest
 
 from core.mcp_server import server
 from core.paths import ensure_home
+from tests._platform import bash
 
 
 def call(name: str, arguments: dict[str, object]) -> object:
@@ -98,12 +100,14 @@ def test_the_eval_runner_grants_every_registered_tool() -> None:
     import subprocess
 
     root = Path(__file__).resolve().parents[1]
-    found = subprocess.run(
-        ["bash", str(root / "evals" / "run.sh"), "--list-tools"],
+    listed = subprocess.run(
+        [bash(), str(root / "evals" / "run.sh"), "--list-tools"],
         capture_output=True,
         text=True,
-        check=True,
-    ).stdout.split()
+        check=False,
+    )
+    assert listed.returncode == 0, (listed.returncode, listed.stderr)
+    found = listed.stdout.split()
     registered = {
         f"mcp__plugin_callback_callback__{t.name}" for t in asyncio.run(server.list_tools())
     }
@@ -342,3 +346,22 @@ def test_a_manual_posting_can_be_added_as_a_tool(
     past = call("postings_add", {**args, "deadline": "2025-10-20", "location": "Geneva"})
     result = past.structured_content  # type: ignore[attr-defined]
     assert result["location"] == "Geneva" and "already passed" in result["warning"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the WSL launcher exists only on Windows")
+def test_the_bash_that_runs_repository_scripts_is_never_the_wsl_launcher(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A GitHub-hosted Windows runner has `System32/bash.exe`, the WSL launcher,
+    which exits 1 with no Linux installed; a bare "bash" found it there and the
+    eval-runner test failed in CI only. Mutation: return the first `bash.exe`
+    on PATH -- this returns the launcher."""
+    system = tmp_path / "Windows"
+    (system / "System32").mkdir(parents=True)
+    (system / "System32" / "bash.exe").write_bytes(b"")
+    git = tmp_path / "Git" / "bin"
+    git.mkdir(parents=True)
+    (git / "bash.exe").write_bytes(b"")
+    monkeypatch.setenv("SYSTEMROOT", str(system))
+    monkeypatch.setenv("PATH", os.pathsep.join([str(system / "System32"), str(git)]))
+    assert Path(bash()) == git / "bash.exe"

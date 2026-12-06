@@ -815,3 +815,24 @@ def test_the_launcher_finds_the_guard_beside_it_on_a_backslashed_path(home: Path
     )
     assert denied(result), result.stderr
     assert "callback facts" in result.stderr
+
+
+@pytest.mark.skipif(os.name != "nt", reason="drive letters exist only on Windows")
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python3 -c \"open('{home}/facts.yaml','w')\"",
+        "python3 -c \"import glob; [open(p,'w') for p in glob.glob('{home}/facts.*')]\"",
+    ],
+)
+def test_a_drive_path_inside_code_names_the_file_from_another_drive(
+    home: Path, command: str
+) -> None:
+    """A path quoted inside code keeps its drive letter. CI found this: on a
+    runner the checkout is on D: and the temporary tree on C:, and with the
+    drive dropped `C:/x/facts.yaml` was read as `/x/facts.yaml` on the working
+    directory's drive, a different file. Mutation: drop the drive from the word
+    pattern -- both commands are allowed."""
+    other = "Y:/" if home.drive.upper().startswith("Z") else "Z:/"
+    result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=Path(other))
+    assert denied(result), (command, result.stderr)

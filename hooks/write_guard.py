@@ -150,6 +150,13 @@ def _expand(raw: str) -> str:
 
 _MSYS_DRIVE = re.compile(r"^/([A-Za-z])(?:/|$)")
 
+# The path-like runs inside a word, e.g. the path in `open('<path>','w')`. On
+# Windows a run may open with a drive letter: without it, `C:/x/facts.yaml`
+# would be read as `/x/facts.yaml` on the working directory's drive.
+_PATH_IN_WORD = re.compile(
+    r"(?:[A-Za-z]:)?[\w~$./@+{}*?-]+" if os.name == "nt" else r"[\w~$./@+{}*?-]+"
+)
+
 
 _GLOB = re.compile(r"[*?\[]")
 
@@ -348,7 +355,7 @@ def _check_paths(words: list[str], bases: list[Path]) -> None:
         checked.append(word)
     for word in checked:
         # A word may carry a path inside quotes or code, e.g. open('<path>','w').
-        candidates = {word, *re.findall(r"[\w~$./@+{}*?-]+", word)}
+        candidates = {word, *_PATH_IN_WORD.findall(word)}
         for candidate in candidates:
             expanded = _expand(candidate)
             # A variable left unexpanded names a directory this guard cannot
