@@ -84,6 +84,26 @@ def test_a_source_on_a_denied_platform_fails() -> None:
     assert "source 's1' is on linkedin.com" in report.fails[0]
 
 
+def test_the_brief_tool_refuses_a_brief_that_fails_its_check(home: Path) -> None:
+    """The command line refuses to show such a brief; the MCP tool returned it
+    with its exemplars. Mutation: drop the refusal -- the call returns."""
+    import asyncio
+
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    from core.mcp_server import server
+    from core.paths import ensure_home
+
+    ensure_home()
+    _store(home, "quant-research", _body())
+    passed = asyncio.run(server.call_tool("brief", {"field": "quant-research"}))
+    assert passed.structured_content["check"]["verdict"] == "pass"  # type: ignore[attr-defined]
+    linkedin = {**SOURCE, "url": "https://www.linkedin.com/pulse/how-we-hire"}
+    _store(home, "quant-research", _body(sources=[linkedin]))
+    with pytest.raises(ToolError, match=r"fails its check: source 's1' is on linkedin\.com"):
+        asyncio.run(server.call_tool("brief", {"field": "quant-research"}))
+
+
 def test_an_exemplar_over_sixty_words_fails_and_sixty_passes() -> None:
     def exemplar(words: int) -> dict[str, str]:
         return {"kind": "bullet", "text": " ".join(["word"] * words), "source": "s1", "why": "w"}

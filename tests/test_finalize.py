@@ -125,7 +125,12 @@ def test_deleting_a_ledger_entry_breaks_the_chain(home: Path) -> None:
     lines = ledger.read_text().splitlines()
     ledger.chmod(0o644)
     ledger.write_text(lines[0] + "\n" + lines[2] + "\n")
-    assert verify_ledger() != []
+    # The chain message itself, first: a looser `!= []` also passes on the
+    # missing seal and the head count, which hold without the chain check.
+    problems = verify_ledger()
+    assert problems == [
+        "entry 1 does not follow the entry before it: an entry was removed or reordered"
+    ]
 
 
 @pytest.mark.parametrize("damage", ["cut", "no-head", "forged-head"])
@@ -156,6 +161,71 @@ def test_entries_removed_from_the_end_of_the_ledger_are_reported(home: Path, dam
     }[damage]
     problems = verify_ledger()
     assert problems and expected in problems[-1], (damage, problems)
+
+
+def _cut_last_entry(home: Path) -> None:
+    ledger = home / "ledger.log"
+    ledger.chmod(0o644)
+    ledger.write_text("\n".join(ledger.read_text().splitlines()[:-1]) + "\n")
+
+
+def test_a_write_after_the_ledger_was_cut_short_is_refused(home: Path) -> None:
+    """Appending used to rebuild the head from the shortened file, so the next
+    apply, refresh or void erased the evidence of the cut. Mutation: skip the
+    check before appending -- the second `record_event` succeeds and
+    `verify_ledger` reads as intact."""
+    _built(home, "a")
+    finalize("a", now=NOW)
+    record_event({"event": "apply", "job_id": "a", "at": NOW.isoformat()})
+    _cut_last_entry(home)
+    assert "entries were removed from its end" in verify_ledger()[-1]  # premise
+    with pytest.raises(FinalizeError, match="removed from its end"):
+        record_event({"event": "apply", "job_id": "b", "at": NOW.isoformat()})
+    assert "entries were removed from its end" in verify_ledger()[-1]
+
+
+@pytest.mark.parametrize("damage", ["emptied", "deleted"])
+def test_a_write_after_the_whole_ledger_was_removed_is_refused(home: Path, damage: str) -> None:
+    """The head still records the entries. Mutation: treat a missing or empty
+    ledger as new whatever the head says -- the write succeeds and
+    `verify_ledger` reads as intact."""
+    for job in ("a", "b", "c"):
+        record_event({"event": "apply", "job_id": job, "at": NOW.isoformat()})
+    ledger = home / "ledger.log"
+    ledger.chmod(0o644)
+    if damage == "emptied":
+        ledger.write_text("")
+    else:
+        ledger.unlink()
+    assert "entries were removed from its end" in verify_ledger()[-1]  # premise
+    with pytest.raises(FinalizeError, match="does not verify"):
+        record_event({"event": "apply", "job_id": "d", "at": NOW.isoformat()})
+    assert "entries were removed from its end" in verify_ledger()[-1]
+
+
+def test_a_seal_onto_a_broken_ledger_writes_nothing(home: Path) -> None:
+    """Refused before `final/` is created, so no sealed document exists without
+    its ledger entry."""
+    _built(home, "a")
+    finalize("a", now=NOW)
+    record_event({"event": "apply", "job_id": "a", "at": NOW.isoformat()})
+    _cut_last_entry(home)
+    _built(home, "b")
+    with pytest.raises(FinalizeError, match="removed from its end"):
+        finalize("b", now=NOW)
+    assert not (home / "outputs" / "b" / "final").exists()
+
+
+def test_a_ledger_from_before_the_head_record_still_accepts_writes(home: Path) -> None:
+    """A data home whose ledger predates `ledger.head` gets one on its next
+    write, as `_head_problems` tells the candidate it will."""
+    _built(home, "a")
+    finalize("a", now=NOW)
+    head = home / "ledger.head"
+    head.chmod(0o644)
+    head.unlink()
+    record_event({"event": "apply", "job_id": "a", "at": NOW.isoformat()})
+    assert verify_ledger() == []
 
 
 # --- the ledger must be anchored, not merely self-consistent ----------------------------

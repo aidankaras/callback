@@ -13,8 +13,10 @@ Each seal is also appended to `ledger.log`, where every entry carries the
 hash of the one before it: an entry edited, removed or reordered breaks the
 chain from that point on, and `verify_ledger` says where. A chain cut short
 is still a valid chain, so the entry count and last hash are also kept in a
-signed `ledger.head`, which catches entries removed from the end. Restoring
-an earlier copy of both files together is not caught.
+signed `ledger.head`, which catches entries removed from the end. Every
+append first verifies the chain and the head and refuses if either is
+broken, so a later write cannot sign over a cut. Restoring an earlier copy
+of both files together is not caught.
 
 This is tamper-evidence, not tamper-proofing: anyone who can read the key
 can forge a signature. It proves that nothing callback did not write has
@@ -84,7 +86,38 @@ def record_event(event: dict[str, object]) -> None:
     _append_ledger(event)
 
 
+def _check_appendable() -> None:
+    """Refuse to extend a ledger that no longer verifies.
+
+    Appending writes a new head from the ledger as it stands, so appending to
+    a chain cut short would sign the shortened chain and erase the only
+    record of the cut. A ledger with entries but no head predates the head
+    record and gets one from this write; that is the one gap allowed through.
+    A ledger that is missing or empty is new only when there is no head
+    either: a head that survives it records entries that were removed.
+    """
+    path = resolve_inside(LEDGER_FILE)
+    has_entries = path.exists() and bool(path.read_text(encoding="utf-8").strip())
+    if not has_entries and not resolve_inside(HEAD_FILE).exists():
+        return
+    key = _key()
+    if key is None:
+        raise FinalizeError(
+            "the ledger has entries but the signing key is missing, so it cannot be "
+            "extended; run `callback verify`"
+        )
+    entries, problems = _ledger_entries(key)
+    if not problems and resolve_inside(HEAD_FILE).exists():
+        problems = _head_problems(key, entries)
+    if problems:
+        raise FinalizeError(
+            f"the ledger does not verify ({problems[0]}); nothing was recorded. "
+            "Run `callback verify` and restore the ledger before recording more"
+        )
+
+
 def _append_ledger(event: dict[str, object]) -> None:
+    _check_appendable()
     path = resolve_inside(LEDGER_FILE)
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     previous = json.loads(lines[-1])["entry_sha256"] if lines else _GENESIS
@@ -177,6 +210,9 @@ def finalize(job_id: str, *, now: datetime, accept_warnings: bool = False) -> Pa
         raise FinalizeError(
             "the facts have changed since this draft was built: rebuild before sealing"
         )
+    # Before `final/` exists: a seal the ledger then refused would be a sealed
+    # document with no entry, which `verify_ledger` reports as tampering.
+    _check_appendable()
     body: dict[str, object] = {
         "job_id": job_id,
         "sealed_at": now.isoformat(),

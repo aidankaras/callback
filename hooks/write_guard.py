@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""PreToolUse guard: an assistant may not write the fact store or a sealed document.
+r"""PreToolUse guard: an assistant may not write the fact store or a sealed document.
 
-Claude Code runs this before every Write, Edit, MultiEdit, NotebookEdit and
-Bash call, passing the call as JSON on stdin. Exit 2 blocks the call and
+Claude Code runs this before every Write, Edit, MultiEdit, NotebookEdit, Bash
+and PowerShell call, passing the call as JSON on stdin. Exit 2 blocks the call and
 shows stderr to the model; exit 0 lets it through.
 
 What is protected, under `$CALLBACK_HOME` (default `~/.callback`):
@@ -40,7 +40,13 @@ backtick, `<(...)`) or redirects into a file -- and the argument of a `-m`
 commit message. The commands only the candidate may run, `callback facts
 confirm`, `callback facts retire` and `callback notes activate`,
 are refused in command position, and anywhere else in a command except as the
-text a search or `git` is given. Any payload this script cannot read
+text a search or `git` is given; so is `callback delete-all`. A command that
+removes, moves or copies over a directory above the data home (`rm -rf ~`) is
+refused, since it reaches every protected file at once. Names are compared
+without case, and on Windows the `\\?\` and `\\localhost\C$` spellings of a
+path are folded to its drive path. A PowerShell command is rewritten into the
+form the Bash rules read (`check_powershell`) and is also refused if it names
+a protected file anywhere. Any payload this script cannot read
 is denied: a guard that fails open would imply a guarantee it does not give.
 
 Bash guarding is defence in depth, not containment. For the candidate-only
@@ -60,6 +66,7 @@ depend on the package being installed.
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -158,7 +165,46 @@ _PATH_IN_WORD = re.compile(
 )
 
 
-_GLOB = re.compile(r"[*?\[]")
+# A brace expands to several names, as a wildcard does: `rm x/{facts,y}.yaml`.
+_GLOB = re.compile(r"[*?\[{]")
+
+# Windows spells one file several ways that `Path.resolve` leaves distinct: the
+# `\\?\` and `\\.\` device prefixes, and an administrative share on this
+# machine (`\\localhost\C$\...`). Each is folded to the plain drive path.
+_DEVICE_PREFIX = re.compile(r"^[\\/]{2}[?.][\\/]")
+_LOCAL_SHARE = re.compile(
+    r"^[\\/]{2}(?:localhost|127\.0\.0\.1|\[?::1\]?)[\\/]([A-Za-z])\$(?=[\\/]|$)", re.IGNORECASE
+)
+
+
+def _canonical(raw: str) -> str:
+    """`raw` with Windows device prefixes and local administrative shares
+    folded to a drive path; unchanged elsewhere."""
+    if os.name != "nt":
+        return raw
+    unc = re.match(r"^[\\/]{2}[?.][\\/]UNC[\\/]", raw, re.IGNORECASE)
+    raw = "//" + raw[unc.end() :] if unc else _DEVICE_PREFIX.sub("", raw)
+    return _LOCAL_SHARE.sub(lambda m: f"{m[1].upper()}:", raw)
+
+
+def _folded(path: Path) -> tuple[str, ...]:
+    return tuple(part.casefold() for part in path.parts)
+
+
+def _inside_home(target: Path, home: Path) -> tuple[str, ...] | None:
+    """`target`'s parts below the data home, case-folded, or None if it is not
+    there. Compared without case: Windows and a default macOS volume treat
+    `FACTS.YAML` and `facts.yaml` as one file. On a case-sensitive file
+    system this also guards the other spelling, which costs nothing."""
+    t, h = _folded(target), _folded(home)
+    return t[len(h) :] if t[: len(h)] == h else None
+
+
+def _holds_home(target: Path) -> bool:
+    """Whether `target` is a directory above the data home: removing, moving or
+    copying over it reaches every protected file inside."""
+    t, h = _folded(target.resolve()), _folded(data_home())
+    return len(t) < len(h) and h[: len(t)] == t
 
 
 def protected(path: Path) -> str | None:
@@ -167,22 +213,21 @@ def protected(path: Path) -> str | None:
     A directory counts as protected when anything protected lies inside it:
     deleting or moving `outputs/<job>` rewrites the `final/` beneath it.
     """
+    path = Path(_canonical(str(path)))
+    home = data_home()
     if _GLOB.search(path.name):
         # A wildcard is not resolvable to one file here, and expanding it
         # would only see the files that exist at this moment. Inside the data
         # home it may name any of them, `rm ~/.callback/facts.*` included.
-        directory = path.parent.resolve()
-        home = data_home()
-        if directory == home or home in directory.parents:
+        if _inside_home(path.parent.resolve(), home) is not None:
             return "a wildcard inside the data home may name a protected file"
         return None
     target = path.resolve()
-    if target in GUARD_FILES:
+    if target in GUARD_FILES or _folded(target) in {_folded(g) for g in GUARD_FILES}:
         return "the write guard is not writable by a tool"
-    home = data_home()
-    if target != home and home not in target.parents:
+    inside = _inside_home(target, home)
+    if inside is None:
         return None
-    inside = target.relative_to(home).parts
     if inside == ("facts.yaml",):
         return (
             "the fact store changes only through `callback facts add`, and through "
@@ -190,12 +235,13 @@ def protected(path: Path) -> str | None:
         )
     if inside == ("notes.yaml",):
         return "notes change only through `callback notes`, and only the candidate activates one"
-    if target.name in PROTECTED_NAMES:
+    if target.name.casefold() in PROTECTED_NAMES:
         return f"{target.name} is written only by callback itself"
     if SEALED_DIRS & set(inside):
         return "a finalised document is never rewritten"
     if target.is_dir() and any(
-        p.name in PROTECTED_NAMES or p.name in SEALED_DIRS for p in target.rglob("*")
+        p.name.casefold() in PROTECTED_NAMES or p.name.casefold() in SEALED_DIRS
+        for p in target.rglob("*")
     ):
         return f"{target} holds protected files; use `callback delete-all` to remove your data"
     return None
@@ -299,6 +345,19 @@ _CANDIDATE_CODE = re.compile(
 )
 
 
+_DELETE_ALL = re.compile(r"\bdelete-all\b", re.IGNORECASE)
+# Words that run the command after them, skipped to find what actually runs.
+_WRAPPERS = frozenset({"sudo", "doas", "xargs", "env", "command", "exec", "nohup", "time", "nice"})
+
+
+def _command_name(words: list[str]) -> str:
+    """The case-folded basename of the command `words` run, past any wrapper."""
+    rest = list(words)
+    while rest and Path(rest[0]).name.casefold() in _WRAPPERS:
+        rest = rest[1:]
+    return Path(rest[0]).name.casefold() if rest else ""
+
+
 def _named(text: str) -> str:
     """The candidate-only command `text` names, as its words after `callback`."""
     found = _CANDIDATE_TEXT.search(text)
@@ -334,7 +393,55 @@ def _writes(words: list[str]) -> bool:
     return False
 
 
-def _check_paths(words: list[str], bases: list[Path]) -> None:
+# Commands that remove, move, copy over or change the permissions of what they
+# are given, by basename and case-folded, PowerShell's cmdlets and aliases
+# included. Named with a directory above the data home (`rm -rf ~`), each
+# reaches every protected file at once, which naming the files never shows.
+_DESTRUCTIVE = frozenset(
+    {
+        "rm", "rmdir", "unlink", "shred", "mv", "cp", "rsync", "ln", "chmod", "chown",
+        "find", "tar", "truncate", "dd",
+        "remove-item", "ri", "del", "erase", "rd", "move-item", "mi", "move",
+        "copy-item", "cpi", "copy", "rename-item", "rni", "ren", "set-content", "sc",
+        "clear-content", "clc", "out-file",
+    }
+)  # fmt: skip
+# `find` only looks unless it is told to act; then it reaches all it walks.
+_FIND_ACTIONS = frozenset({"-delete", "-exec", "-execdir", "-ok", "-okdir"})
+# Commands whose last argument is where things go: copying *into* a directory
+# above the data home (`cp notes.txt ~`) writes beside it, not over it, unless
+# the copy is recursive (`cp -r evil/. ~` can carry a `.callback/` with it).
+_COPIES = frozenset(
+    {"cp", "mv", "rsync", "ln", "copy-item", "cpi", "copy", "move-item", "mi", "move"}
+)
+_RECURSIVE = re.compile(r"-[A-Za-z]*[rRa][A-Za-z]*|--recursive|--archive|-recurse", re.IGNORECASE)
+
+
+def _reaches_home(named: Path, *, into: bool) -> str | None:
+    """Why a destructive command given `named` reaches the data home, if it does.
+
+    A directory above the data home reaches all of it, unless `into` says the
+    command only puts things inside that directory. A wildcard there reaches
+    it only if the pattern can match the data home's own directory name under
+    it (a shell's `*` skips a leading dot), so `rm ~/*.tmp` is not refused.
+    """
+    home = _folded(data_home())
+    if _GLOB.search(named.name):
+        here = _folded(named.parent.resolve())
+        if len(here) < len(home) and home[: len(here)] == here:
+            below, pattern = home[len(here)], named.name.casefold()
+            dotted = pattern.startswith(".") or not below.startswith(".")
+            if "{" in pattern or (fnmatch.fnmatchcase(below, pattern) and dotted):
+                return "the wildcard can name the directory that holds the data home"
+        return None
+    if into or not _holds_home(named):
+        return None
+    return (
+        "it is a directory above the data home, so the command reaches every protected file in it"
+    )
+
+
+def _check_paths(words: list[str], bases: list[Path], *, command: str = "") -> None:
     local = list(bases)
     checked: list[str] = []
     skip_next = False
@@ -353,6 +460,14 @@ def _check_paths(words: list[str], bases: list[Path]) -> None:
         elif word.startswith("--directory="):
             local += [base / _expand(word.split("=", 1)[1]) for base in bases]
         checked.append(word)
+    destructive = command in _DESTRUCTIVE and (
+        command != "find" or any(w in _FIND_ACTIONS for w in words)
+    )
+    positional = [w for w in checked[1:] if not w.startswith("-")]
+    recursive = any(_RECURSIVE.fullmatch(w) for w in words)
+    destination = (
+        positional[-1] if command in _COPIES and len(positional) >= 2 and not recursive else None
+    )
     for word in checked:
         # A word may carry a path inside quotes or code, e.g. open('<path>','w').
         candidates = {word, *_PATH_IN_WORD.findall(word)}
@@ -367,6 +482,9 @@ def _check_paths(words: list[str], bases: list[Path]) -> None:
                 )
             for base in local:
                 reason = protected(base / expanded)
+                if destructive and not reason:
+                    named = Path(_canonical(str(base / expanded)))
+                    reason = _reaches_home(named, into=word == destination)
                 if reason:
                     deny(
                         f"command names a protected path ({candidate}): {reason}; "
@@ -432,6 +550,13 @@ def check_bash(command: str, cwd: Path) -> None:
                     f"`callback {' '.join(sub)}` must be typed by the candidate "
                     "in their own terminal"
                 )
+        # Erasing the data home asks nothing and cannot be undone, so it is the
+        # candidate's step too; named anywhere but in a search, it is refused.
+        if _DELETE_ALL.search(joined) and not mention_only:
+            deny(
+                "`callback delete-all` erases the data home with no undo; the candidate "
+                "runs it in their own terminal"
+            )
         # A redirect turns any command into a write: `ls > facts.yaml` truncates
         # the file as surely as `echo`.
         redirects = _writes(words)
@@ -442,7 +567,38 @@ def check_bash(command: str, cwd: Path) -> None:
             continue
         if words[0] in _LOOK_ONLY and not redirects and not substitutes:
             continue
-        _check_paths(words, bases)
+        _check_paths(words, bases, command=_command_name(words))
+
+
+_PS_VARIABLE = re.compile(r"\$env:(CALLBACK_HOME|USERPROFILE|HOME)\b", re.IGNORECASE)
+_PS_LOCATION = re.compile(r"(?i)(?<![\w-])(?:set-location|push-location|sl)(?![\w-])")
+
+
+def check_powershell(command: str, cwd: Path) -> None:
+    """Claude Code's PowerShell tool, read through the Bash rules and one more.
+
+    The command is rewritten into the form `check_bash` reads: `$env:` paths
+    spelled out, backslashes turned into the forward slashes Windows also
+    accepts, and `Set-Location` read as `cd`. PowerShell has more ways to
+    reach a path than those rules model (`-LiteralPath:`, provider paths,
+    `Get-ChildItem | Remove-Item`), so in addition any word naming a
+    protected file is refused wherever it stands, as a search or a commit
+    message too. The cost is that a PowerShell command may not mention
+    `facts.yaml` at all; the Grep and Read tools can.
+    """
+
+    # Rewritten to the variables `_expand` spells out after the command is
+    # split into words, never to the path itself: a home path with a space
+    # in it (`C:/Users/A B`) would be split into two harmless-looking words.
+    def renamed(m: re.Match[str]) -> str:
+        return "$CALLBACK_HOME" if m[1].upper() == "CALLBACK_HOME" else "$HOME"
+
+    text = _PS_LOCATION.sub("cd", _PS_VARIABLE.sub(renamed, command).replace("\\", "/"))
+    folded = text.casefold()
+    for name in sorted(PROTECTED_NAMES):
+        if re.search(rf"(?:^|[/\s'\"`(,=:]){re.escape(name)}(?![\w.-])", folded):
+            deny(f"a PowerShell command names {name}; read facts with `callback facts list`")
+    check_bash(text, cwd)
 
 
 def main() -> int:
@@ -458,11 +614,13 @@ def main() -> int:
         raw = tool_input.get("file_path") or tool_input.get("notebook_path")
         if not raw:
             deny(f"{tool} call with no path")
-        reason = protected(cwd / _expand(str(raw)))
+        reason = protected(cwd / _expand(_canonical(str(raw))))
         if reason:
             deny(reason)
     elif tool == "Bash":
         check_bash(str(tool_input.get("command", "")), cwd)
+    elif tool == "PowerShell":
+        check_powershell(str(tool_input.get("command", "")), cwd)
     return 0
 
 

@@ -78,6 +78,27 @@ def test_a_missing_field_is_named() -> None:
     assert missing == ["title[0]: 'Data Engineer'"]
 
 
+def test_a_field_lost_from_one_entry_is_not_found_in_another() -> None:
+    """Two jobs in one city: losing the second's location must not pass on the
+    first's identical "Boston, MA". Mutation: search each field across the
+    whole text -- this passes."""
+    second = Entry(
+        heading="Contoso Labs",
+        subheading="Analyst Intern",
+        location="Boston, MA",
+        start="Jun 2023",
+        end="Aug 2023",
+        bullets=[Bullet(text="Built a churn report", sources=["b"])],
+    )
+    experience = DOC.sections[0].model_copy(update={"entries": [*DOC.sections[0].entries, second]})
+    doc = DOC.model_copy(update={"sections": [experience, DOC.sections[1]]})
+    text = to_text(doc)
+    assert check_text_export(doc, text) == ("pass", [])  # premise
+    lossy = text.replace("Analyst Intern | Boston, MA", "Analyst Intern")
+    assert lossy.count("Boston, MA") == 1  # premise: the first entry still has it
+    assert check_text_export(doc, lossy) == ("fail", ["location[1]: 'Boston, MA'"])
+
+
 def test_an_empty_export_fails() -> None:
     assert check_text_export(DOC, "")[0] == "fail"
 

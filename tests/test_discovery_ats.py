@@ -120,6 +120,11 @@ def test_a_posting_url_resolves_to_its_board_and_id(
     assert resolve_url(url) == expected
 
 
+def _full_width(ascii_letters: str) -> str:
+    """`ascii_letters` in full-width forms (U+FF41 for `a`), which NFKC folds back."""
+    return "".join(chr(ord(c) + 0xFEE0) for c in ascii_letters)
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -127,11 +132,40 @@ def test_a_posting_url_resolves_to_its_board_and_id(
         "https://www.indeed.com/viewjob?jk=abc",
         "https://app.joinhandshake.com/jobs/123",
         "https://acme.wd5.myworkdayjobs.com/en-US/careers/job/123",
+        # Country domains, a shortener and a full-width spelling, which an
+        # exact-suffix match let through.
+        "https://www.glassdoor.co.uk/job-listing/x",
+        "https://www.indeed.co.uk/viewjob?jk=abc",
+        "https://lnkd.in/abc123",
+        f"https://{_full_width('www')}.{_full_width('linkedin')}.com/jobs/view/1",
     ],
 )
 def test_a_platform_that_forbids_automation_is_named_not_resolved(url: str) -> None:
     with pytest.raises(DiscoveryError, match="does not allow automated access"):
         resolve_url(url)
+
+
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("www.glassdoor.co.uk", "glassdoor.com"),
+        ("LNKD.IN", "linkedin.com"),
+        (f"{_full_width('linkedin')}.com", "linkedin.com"),
+        (f"www.linkedin{chr(0x3002)}com", "linkedin.com"),
+        (f"www.linkedin{chr(0xFF61)}com", "linkedin.com"),
+        ("acme.wd1.myworkdaysite.com", "myworkdayjobs.com"),
+        ("careers.acme.com", None),
+        ("linkedinlearning.example.com", None),
+        ("boards-api.greenhouse.io", None),
+    ],
+)
+def test_a_denied_platform_is_matched_by_name_not_by_suffix(
+    host: str, expected: str | None
+) -> None:
+    """Mutation: go back to suffix matching -- the first three return None."""
+    from core.discovery.fetch import denied_domain
+
+    assert denied_domain(host) == expected
 
 
 def test_board_api_urls_are_the_documented_public_endpoints() -> None:

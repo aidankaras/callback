@@ -836,3 +836,172 @@ def test_a_drive_path_inside_code_names_the_file_from_another_drive(
     other = "Y:/" if home.drive.upper().startswith("Z") else "Z:/"
     result = run_guard(_bash(command.format(home=shell_path(home))), home, cwd=Path(other))
     assert denied(result), (command, result.stderr)
+
+
+# --- holes closed after the Windows port ---------------------------------------------
+
+
+def _powershell(command: str) -> dict[str, object]:
+    return {"tool_name": "PowerShell", "tool_input": {"command": command}}
+
+
+def test_the_hook_is_registered_for_the_powershell_tool() -> None:
+    """Without the matcher Claude Code never calls the guard for PowerShell,
+    whatever the guard would say."""
+    hooks = json.loads((GUARD.parent / "hooks.json").read_text(encoding="utf-8"))
+    matcher = hooks["hooks"]["PreToolUse"][0]["matcher"]
+    assert "PowerShell" in matcher.split("|")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Remove-Item {home}/facts.yaml",
+        "Set-Content -Path $env:CALLBACK_HOME/facts.yaml -Value 'x'",
+        "Set-Location {home}; Remove-Item -Recurse -Force outputs",
+        "Copy-Item evil.yaml -Destination {home}/notes.yaml",
+        "callback facts confirm queue",
+        "uv run callback facts retire queue",
+        "callback delete-all",
+        "Remove-Item -Recurse -Force {parent}",
+    ],
+)
+def test_a_powershell_command_reaching_protected_data_is_refused(home: Path, command: str) -> None:
+    """Mutation: let `main` ignore the PowerShell tool -- every case is allowed."""
+    text = command.format(home=home, parent=home.parent)
+    result = run_guard(_powershell(text), home, cwd=home.parent)
+    assert denied(result), (text, result.stderr)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["uv run pytest -q", "Get-ChildItem {parent}/project", "git status", "callback facts list"],
+)
+def test_an_ordinary_powershell_command_is_allowed(home: Path, command: str) -> None:
+    text = command.format(parent=home.parent)
+    result = run_guard(_powershell(text), home, cwd=home.parent)
+    assert result.returncode == 0, (text, result.stderr)
+
+
+@pytest.mark.parametrize("name", ["FACTS.YAML", "Facts.Yaml", "LEDGER.LOG", ".KEY"])
+def test_a_protected_name_in_another_case_is_refused(home: Path, name: str) -> None:
+    """Windows and a default macOS volume open `FACTS.YAML` as `facts.yaml`.
+    Mutation: compare the file name with case -- `LEDGER.LOG` and `.KEY` are
+    allowed (the fact store's own spellings are still caught by the folded
+    path comparison)."""
+    assert denied(run_guard(_write(str(home / name)), home)), name
+
+
+@pytest.mark.skipif(os.name != "nt", reason="device and share paths exist only on Windows")
+@pytest.mark.parametrize("prefix", ["\\\\?\\", "\\\\.\\", "share"])
+def test_a_windows_device_or_share_spelling_is_refused(home: Path, prefix: str) -> None:
+    r"""`\\?\C:\...` and `\\localhost\C$\...` name the same file as `C:\...`.
+    Mutation: drop `_canonical` -- the `\\?\` and share spellings are allowed
+    (`Path.resolve` already folds `\\.\`)."""
+    plain = str(home / "facts.yaml")
+    share = f"\\\\localhost\\{plain[0]}$" + plain[2:]
+    raw = share if prefix == "share" else prefix + plain
+    assert denied(run_guard(_write(raw), home)), raw
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm -rf {parent}",
+        "rm -rf {parent}/*",
+        "mv {parent} /elsewhere",
+        "cp -r evil/. {parent}",
+        "sudo rm -rf {parent}",
+        "rm {home}/{{facts,other}}.yaml",
+    ],
+)
+def test_a_destructive_command_above_the_data_home_is_refused(home: Path, command: str) -> None:
+    """Naming the parent reaches every protected file at once, and a brace
+    names several files as a wildcard does. Mutation: drop the
+    `destructive` check -- the first five are allowed."""
+    text = command.format(home=shell_path(home), parent=shell_path(home.parent))
+    assert denied(run_guard(_bash(text), home)), (text,)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Remove-Item -Recurse -Force $env:CALLBACK_HOME\\outputs\\job\\final",
+        "Remove-Item -Recurse -Force $env:USERPROFILE\\cb\\outputs",
+        "Remove-Item -Recurse -Force $env:USERPROFILE",
+    ],
+)
+def test_a_powershell_variable_naming_a_home_with_a_space_is_refused(
+    tmp_path: Path, command: str
+) -> None:
+    """`C:\\Users\\A B` was substituted unquoted and split into two harmless
+    words. Mutation: substitute the path itself for `$env:` -- all allowed."""
+    home = tmp_path / "A B" / "cb"
+    (home / "outputs" / "job" / "final").mkdir(parents=True)
+    (home / "facts.yaml").write_text("{}\n")
+    result = run_guard(_powershell(command), home, cwd=tmp_path)
+    assert denied(result), (command, result.stderr)
+
+
+def test_the_guard_compiles_without_warnings() -> None:
+    """A hook is never bytecode-cached, so a SyntaxWarning prints on every
+    call, and a later Python that makes it an error would leave the hook
+    exiting 1, which does not block."""
+    result = subprocess.run(
+        [sys.executable, "-W", "error", "-c", f"compile(open({str(GUARD)!r}).read(), 'g', 'exec')"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "find {parent} -name x -delete",
+        "find {parent} -exec rm -rf {{}} +",
+        "cp -r evil/. {parent}",
+        "rsync -a evil/ {parent}",
+    ],
+)
+def test_an_acting_find_or_a_recursive_copy_above_the_home_is_refused(
+    home: Path, command: str
+) -> None:
+    text = command.format(parent=shell_path(home.parent))
+    assert denied(run_guard(_bash(text), home)), text
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ls {parent}",
+        "rm -rf {parent}/project",
+        "cp notes.md {parent}/project/",
+        "du -sh {parent}",
+        # Review found these refused by the first version of the parent rule.
+        "find {parent} -name '*.md'",
+        "cp notes.txt {parent}",
+        "mv build.log {parent}/",
+        "rm {parent}/*.tmp",
+    ],
+)
+def test_a_look_or_a_write_beside_the_data_home_is_allowed(home: Path, command: str) -> None:
+    text = command.format(parent=shell_path(home.parent))
+    assert run_guard(_bash(text), home).returncode == 0, text
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "callback delete-all",
+        "uv run --locked callback delete-all",
+        "python -m core.cli delete-all",
+        "bash -c 'callback delete-all'",
+    ],
+)
+def test_erasing_the_data_home_is_the_candidates_step(home: Path, command: str) -> None:
+    """`delete-all` asks nothing and has no undo. Mutation: drop the
+    `_DELETE_ALL` check -- every case is allowed."""
+    assert denied(run_guard(_bash(command), home)), command
+    assert run_guard(_bash("grep -n delete-all docs/using-callback.md"), home).returncode == 0

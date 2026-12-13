@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator, model_v
 
 from core.draft import ORIGIN
 from core.export.text import to_text
-from core.finalize import record_event
+from core.finalize import FinalizeError, record_event
 from core.paths import private_dir, resolve_inside, write_private, write_private_bytes
 from core.profile.store import facts_sha256
 from core.resume.io import DocumentError, parse_doc
@@ -479,7 +479,7 @@ def apply(
                     **hashes,
                 }
             )
-        except (OSError, ValueError, KeyError) as exc:
+        except (FinalizeError, OSError, ValueError, KeyError) as exc:
             raise ApplyError(f"cannot record the application in the ledger: {exc}") from exc
         _save([*existing, record])
     except BaseException:
@@ -519,7 +519,7 @@ def void_application(job_id: str, *, now: datetime) -> None:
         )
     try:
         record_event({"event": "void", "job_id": job_id, "at": now.isoformat()})
-    except (OSError, ValueError, KeyError) as exc:
+    except (FinalizeError, OSError, ValueError, KeyError) as exc:
         raise ApplyError(f"cannot record the void in the ledger: {exc}") from exc
     try:
         _save([a for a in applications if a.job_id != job_id])

@@ -65,34 +65,66 @@ def to_text(doc: ResumeDoc, *, width: int = 78) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _critical(doc: ResumeDoc) -> list[tuple[str, str]]:
+def _flat(value: str) -> str:
+    return " ".join(value.split())
+
+
+def _document_fields(doc: ResumeDoc) -> list[tuple[str, str]]:
+    """The critical fields that belong to the document as a whole."""
     identity = doc.identity
     fields = [("name", identity.name), ("email", identity.email)]
     if identity.phone:
         fields.append(("phone", identity.phone))
-    index = 0
     for n, section in enumerate(doc.sections):
         fields.append((f"section_title[{n}]", section.title.upper()))
-        for entry in section.entries:
-            fields.append((f"employer[{index}]", entry.heading))
-            for name, value in (
-                ("title", entry.subheading),
-                ("location", entry.location),
-                ("dates", _dates(entry)),
-            ):
-                if value:
-                    fields.append((f"{name}[{index}]", value))
-            index += 1
         fields += [(f"skill[{n}][{i}]", skill) for i, skill in enumerate(section.all_skills)]
     return fields
 
 
+def _entry_fields(doc: ResumeDoc) -> list[list[tuple[str, str]]]:
+    """Each entry's header fields, in document order, heading first."""
+    entries: list[list[tuple[str, str]]] = []
+    for entry in (e for section in doc.sections for e in section.entries):
+        index = len(entries)
+        fields = [(f"employer[{index}]", entry.heading)]
+        for name, value in (
+            ("title", entry.subheading),
+            ("location", entry.location),
+            ("dates", _dates(entry)),
+        ):
+            if value:
+                fields.append((f"{name}[{index}]", value))
+        entries.append(fields)
+    return entries
+
+
 def check_text_export(doc: ResumeDoc, text: str) -> tuple[Literal["pass", "fail"], list[str]]:
-    """Every critical field of `doc` that cannot be found in `text`, ignoring line breaks."""
-    flat = " ".join(text.split())
+    """Every critical field of `doc` that cannot be found in `text`, ignoring line breaks.
+
+    An entry's fields are looked for in that entry's own stretch of the text,
+    not anywhere in it: two jobs in one city share "Boston, MA", and a search
+    of the whole document would let one entry's location stand in for the
+    other's lost one. Entries are walked in order. Where an entry's header
+    appears exactly as `to_text` writes it, every field in it is present;
+    where it does not, its stretch runs from its heading to the next entry's
+    intact header, and each field is looked for there.
+    """
+    flat = _flat(text)
     missing = [
-        f"{name}: {value!r}"
-        for name, value in _critical(doc)
-        if " ".join(value.split()) not in flat
+        f"{name}: {value!r}" for name, value in _document_fields(doc) if _flat(value) not in flat
     ]
+    entries = _entry_fields(doc)
+    headers = [" | ".join(_flat(v) for _, v in fields) for fields in entries]
+    cursor = 0
+    for k, fields in enumerate(entries):
+        found = flat.find(headers[k], cursor)
+        if found >= 0:
+            cursor = found + len(headers[k])
+            continue
+        later = (flat.find(h, cursor) for h in headers[k + 1 :])
+        end = min((p for p in later if p >= 0), default=len(flat))
+        start = flat.find(_flat(fields[0][1]), cursor, end)
+        region = flat[start if start >= 0 else cursor : end]
+        lost = [f"{name}: {value!r}" for name, value in fields if _flat(value) not in region]
+        missing += lost or [f"entry[{k}]: header not as written: {headers[k]!r}"]
     return ("fail" if missing else "pass"), missing

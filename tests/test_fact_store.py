@@ -103,6 +103,18 @@ def test_load_facts_wraps_malformed_yaml_as_store_error() -> None:
         load_facts()
 
 
+def test_load_facts_refuses_an_id_stored_twice() -> None:
+    """YAML keeps the last of two equal keys, so a second body under one id
+    would silently replace the first, confirmation and all. Mutation: load
+    with plain `yaml.safe_load` -- the store loads with one fact."""
+    add_fact(_fact())
+    path = resolve_inside(FACTS_FILE)
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text + text, encoding="utf-8")
+    with pytest.raises(StoreError, match="duplicate"):
+        load_facts()
+
+
 def test_load_facts_rejects_a_non_mapping_top_level() -> None:
     """A facts file whose top level is a sequence, not a mapping, is a
     corrupt store -- it must be reported, not silently misread."""

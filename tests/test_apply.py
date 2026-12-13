@@ -184,6 +184,22 @@ def test_an_application_never_submitted_can_be_voided(home: Path) -> None:
     apply(_target(), now=NOW + timedelta(hours=2))  # the same job is no longer a duplicate
 
 
+def test_a_void_onto_a_ledger_cut_short_is_refused_and_keeps_the_record(home: Path) -> None:
+    """The ledger refuses to sign over a cut; `void` reports that as an
+    `ApplyError` and leaves the application record in place, so nothing is
+    removed that the ledger did not record removing."""
+    _built(home, "acme-ml")
+    apply(_target(), now=NOW)
+    _built(home, "other")
+    apply(_target("other", company="Other Co", url=""), now=NOW)
+    ledger = home / "ledger.log"
+    ledger.chmod(0o644)
+    ledger.write_text(ledger.read_text().splitlines()[0] + "\n")
+    with pytest.raises(ApplyError, match="ledger does not verify"):
+        void_application("acme-ml", now=NOW + timedelta(hours=1))
+    assert sorted(a.job_id for a in load_applications()) == ["acme-ml", "other"]
+
+
 def test_the_cli_says_a_void_happened(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A void that succeeds silently reads the same as one that never ran.
     Mutation: drop the confirmation -- stdout is empty."""

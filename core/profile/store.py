@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterator
-from typing import cast
+from collections.abc import Hashable, Iterator
+from typing import Any, cast
 
 import yaml
 from pydantic import ValidationError
@@ -134,6 +134,30 @@ def _free_text_fields(fact: Fact) -> Iterator[tuple[str, str]]:
         yield f"derived[{index}].label", derivation.label
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """`yaml.SafeLoader` that refuses a mapping holding one key twice.
+
+    Plain YAML loading keeps the last of two equal keys, so a fact id stored
+    twice would load as one fact with the second body, and the duplicate this
+    module promises to refuse would pass unseen.
+    """
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Hashable, Any]:
+        # Scalar keys are compared as written, with their tag: fact ids are
+        # plain strings, and a key YAML would read as equal in another spelling
+        # (`1` and `0x1`) is not one a fact store holds.
+        seen: set[tuple[str, str]] = set()
+        for key_node, _ in node.value:
+            if isinstance(key_node, yaml.ScalarNode):
+                key = (str(key_node.tag), str(key_node.value))
+                if key in seen:
+                    raise yaml.constructor.ConstructorError(
+                        None, None, "found a duplicate key", key_node.start_mark
+                    )
+                seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def load_facts() -> dict[str, Fact]:
     """Load every stored fact, keyed by id. Returns an empty dict if none exist yet.
 
@@ -155,7 +179,7 @@ def load_facts() -> dict[str, Fact]:
     except OSError as exc:
         raise StoreError(f"could not read {path}: {exc}") from exc
     try:
-        parsed = yaml.safe_load(text)
+        parsed = yaml.load(text, Loader=_UniqueKeyLoader)  # a SafeLoader subclass
     except yaml.YAMLError as exc:
         raise StoreError(f"{path} is {yaml_problem(exc)}") from exc
     if parsed is None:

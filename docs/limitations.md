@@ -42,6 +42,14 @@ by design rather than merely unimplemented.
   `facts confirm`, `facts retire` and `notes activate` in a command's text, whatever the space
   between them, and cannot read them in a command that assembles them, as in `V=retire` followed
   by `callback facts $V`, or that splits one with quotes.
+  It also refuses `callback delete-all`, and a command that removes, moves or copies over a
+  directory above the data home (`rm -rf ~`). It compares file names without case and, on
+  Windows, folds `\\?\` and `\\localhost\C$` spellings to the drive path. Claude Code's
+  PowerShell tool is read through the same rules after `$env:` paths and backslashes are
+  rewritten, and is refused outright if it names a protected file anywhere; PowerShell has more
+  ways to reach a path than those rules model, so it is the weaker of the two. Still not caught:
+  a symlink made earlier in the same command and written through, a `cd` that `CDPATH`
+  redirects, and anything run from a script file.
   It guards against accidental writes, not a determined process.
 - **The careers-page reader** refuses a host that resolves to a private, loopback or link-local
   address, but checks the address before connecting and the connection resolves the name again, so
@@ -67,8 +75,10 @@ by design rather than merely unimplemented.
 
 - **The ledger proves order and completeness against its own head, not against time.** A
   changed, removed or reordered entry breaks the chain, and entries removed from the end no longer
-  match the signed `ledger.head`. Restoring an earlier copy of both files together reads as an
-  intact, shorter ledger, and anyone who can read `.key` can write valid entries.
+  match the signed `ledger.head`. Every write checks both first and refuses to extend a ledger
+  that does not verify, so a later `apply`, `refresh`, `void` or seal cannot sign over a cut.
+  Restoring an earlier copy of both files together reads as an intact, shorter ledger, and
+  anyone who can read `.key` can write valid entries.
 
 ## Not built yet
 

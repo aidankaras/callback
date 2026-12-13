@@ -8,8 +8,10 @@ never an empty result a caller could read as success.
 Some things are deliberately not tools. `facts confirm` is how a fact becomes
 usable, and activating a note changes what every later session follows; only
 the candidate, at a terminal, may do either. `delete-all` removes every file
-in the data home. None is reachable from a session: a session may propose or
-retire a note, never make one active.
+in the data home. None of them is an MCP tool, and the write guard refuses
+each when a session's shell names it; that guard stops accidents, not a
+program written to get round it (`docs/limitations.md`). A session may
+propose or retire a note, never make one active.
 """
 
 from __future__ import annotations
@@ -465,12 +467,18 @@ def brief(field: str) -> dict[str, object]:
     register -- with its check. A duplicate source id, a source on a platform
     that forbids automated access, a citation of an unlisted source and an
     exemplar over 60 words fail; a source fetched over 90 days ago and fewer
-    than 5 exemplars warn. `build`, `letter` and `answers` refuse a brief whose
-    check fails."""
-    from core.briefs import check_brief, load_brief
+    than 5 exemplars warn. A brief whose check fails is refused here, with its
+    failures named, as `callback brief show` and `build`, `letter` and
+    `answers` refuse it: its exemplars must not reach a draft unchecked."""
+    from core.briefs import BriefError, check_brief, load_brief
 
     loaded = load_brief(field)
     report = check_brief(loaded, now=_now())
+    if report.verdict == "fail":
+        raise BriefError(
+            f"brief {field!r} fails its check: {'; '.join(report.fails)}; "
+            f"fix it, then run `callback brief check {field}`"
+        )
     return {
         "brief": loaded.model_dump(mode="json"),
         "check": {

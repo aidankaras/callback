@@ -192,8 +192,13 @@ def compile_source(source: str, out_pdf: Path, *, font_family: str = DEFAULT_FON
     pdf_bytes = compiled
     out_pdf.write_bytes(pdf_bytes)
     families = _embedded_families(out_pdf)
-    # `all`, not `any`: every embedded family must trace back to the
-    # requested one. `any` would only catch a *total* substitution — it
+    # Every embedded font's name must contain the requested family's first
+    # word ("Libertinus"). That is a name check: another Libertinus family
+    # (Sans, Math), or a Libertinus Serif from anywhere other than
+    # templates/fonts/, would pass it. System fonts are ignored above, which
+    # is what keeps those cases out; this check catches a fallback to a font
+    # whose name lacks the word.
+    # `all`, not `any`: `any` would only catch a *total* substitution — it
     # passes as soon as one weight (say, Regular) is the vendored font, even
     # if another weight (Bold, Italic) silently fell back to something else
     # entirely. A partial substitution is exactly as undetectable to a

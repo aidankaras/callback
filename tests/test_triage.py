@@ -33,6 +33,17 @@ def test_a_sponsorship_offer_is_not_a_knockout() -> None:
     one_sentence = "We do sponsor visas, but are unable to sponsor every role."
     assert kinds(one_sentence, candidate) == [("sponsorship", "unknown")]
     assert kinds("We do sponsor visas.", candidate) == []
+    # The noun-first refusal pattern must not read an offer as one.
+    assert kinds("Visa sponsorship is available for this role.", candidate) == []
+    assert kinds("Sponsorship can be provided for strong candidates.", candidate) == []
+    # Review found these read as refusals by the first version of that pattern.
+    for neutral in (
+        "There are no sponsorship restrictions for this role.",
+        "We offer H-1B sponsorship with no sponsorship costs to you.",
+        "No sponsorship? No problem, we transfer existing visas.",
+        "Visa sponsorship is available; relocation is unavailable.",
+    ):
+        assert kinds(neutral, candidate) == [], neutral
 
 
 @pytest.mark.parametrize(
@@ -42,6 +53,13 @@ def test_a_sponsorship_offer_is_not_a_knockout() -> None:
         "This position is not eligible for visa sponsorship.",
         "We will not provide sponsorship now or in the future.",
         "Candidates must be authorized to work in the US without sponsorship.",
+        # The negation after the noun, which the first pattern never saw.
+        "Visa sponsorship is not available for this position.",
+        "Sponsorship is unavailable for this role.",
+        "H-1B sponsorship will not be provided.",
+        "Sponsorship isn't offered for internships.",
+        "No visa sponsorship is offered for this internship.",
+        "No visa sponsorship.",
     ],
 )
 def test_a_refusal_to_sponsor_is_a_knockout_only_for_someone_who_needs_it(text: str) -> None:

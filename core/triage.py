@@ -74,7 +74,17 @@ _REFUSES_SPONSORSHIP = re.compile(
     r"\b(?:unable|not able|aren't able|are not able|isn't able|cannot|can't|will not|won't"
     r"|do not|does not|don't|not)\b"
     r"[^.!?]{0,40}\b(?:sponsor\w*|eligible for (?:visa )?sponsorship)"
-    r"|\bwithout (?:the need for )?(?:visa )?sponsorship\b",
+    r"|\bwithout (?:the need for )?(?:visa )?sponsorship\b"
+    # The negation after the noun: "Visa sponsorship is not available".
+    # Bounded by a clause break as well, so "sponsorship is available;
+    # relocation is unavailable" is not read as a refusal.
+    r"|\bsponsorship\b[^.!?;,]{0,30}?\b(?:(?:is|are|will|can)\s*(?:not|n't)|isn't|aren't|won't"
+    r"|cannot)\s+(?:be\s+)?(?:available|offered|provided|possible|supported)\b"
+    r"|\bsponsorship\s+(?:is\s+|will\s+be\s+)?unavailable\b"
+    # "No sponsorship" only as a statement on its own or about availability:
+    # not "no sponsorship restrictions" or "No sponsorship? No problem".
+    r"|\bno\s+(?:visa\s+)?sponsorship\s+(?:is\s+|will\s+be\s+)?(?:available|offered|provided)\b"
+    r"|\bno\s+(?:visa\s+)?sponsorship\s*(?:[.!]|$)",
     re.IGNORECASE,
 )
 # A positive statement, with no negation between the subject and the verb.

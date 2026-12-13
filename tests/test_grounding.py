@@ -769,6 +769,19 @@ def test_a_percent_backs_a_percent_but_not_a_count() -> None:
     assert check_bullet("Onboarded 42 accounts", [NORTHWIND])[0] is Verdict.FAIL
 
 
+def test_a_count_with_a_unit_backs_a_count_but_not_a_percent() -> None:
+    """The converse rule: 30 analysts is not 30%. A unitless quantity may back
+    either, so the unit is what decides it. Mutation: let every quantity back
+    a percentage -- the percent case passes."""
+    team = fact("t", numbers={"team": Quantity(value=30, unit="analysts")})
+    assert check_bullet("Trained 30 analysts", [team]) == (Verdict.PASS, [])
+    verdict, findings = check_bullet("Cut onboarding time 30%", [team])
+    assert verdict is Verdict.FAIL
+    assert [f.kind for f in findings] == [FindingKind.UNRESOLVED_NUMBER], findings
+    unitless = fact("u", numbers={"cut": Quantity(value=30)})
+    assert check_bullet("Cut onboarding time 30%", [unitless]) == (Verdict.PASS, [])
+
+
 @pytest.mark.parametrize(
     "bullet",
     [

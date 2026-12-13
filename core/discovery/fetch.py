@@ -20,6 +20,7 @@ from __future__ import annotations
 import http.client
 import json
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from typing import Protocol
@@ -41,10 +42,33 @@ class DiscoveryError(RuntimeError):
     """A posting source that could not be read, or may not be."""
 
 
+# Other spellings of the same platforms. A platform's name as any label of
+# the host catches its country domains (`glassdoor.co.uk`, `indeed.co.uk`);
+# a link shortener is listed by its whole domain.
+_DENIED_LABELS = {d.split(".")[0]: d for d in DENIED_DOMAINS} | {
+    "myworkdaysite": "myworkdayjobs.com"  # Workday's other careers-site domain
+}
+_DENIED_SHORTENERS = {"lnkd.in": "linkedin.com"}
+# IDNA reads the ideographic full stop (U+3002) as a label separator, and NFKC
+# leaves it alone; NFKC already folds the full-width and half-width forms.
+_DOTS = str.maketrans({chr(0x3002): "."})
+
+
 def denied_domain(host: str) -> str | None:
-    """The forbidden domain `host` belongs to, if any."""
-    host = host.lower().rstrip(".")
-    return next((d for d in DENIED_DOMAINS if host == d or host.endswith("." + d)), None)
+    """The forbidden domain `host` belongs to, if any.
+
+    The host is NFKC-folded first: `linkedin.com` spelled in full-width
+    letters (U+FF4C for `l`, and so on) is the name the resolver looks up as
+    `linkedin.com`, so it is refused as one.
+    Matching a label rather than a suffix also refuses an unrelated host
+    that uses a platform's name as a label (`indeed.example.org`); such a
+    posting can still be pasted in by hand.
+    """
+    host = unicodedata.normalize("NFKC", host).translate(_DOTS).casefold().rstrip(".")
+    for short, domain in _DENIED_SHORTENERS.items():
+        if host == short or host.endswith("." + short):
+            return domain
+    return next((_DENIED_LABELS[x] for x in host.split(".") if x in _DENIED_LABELS), None)
 
 
 def check_url(url: str, allowed: frozenset[str] = ALLOWED_HOSTS) -> None:
