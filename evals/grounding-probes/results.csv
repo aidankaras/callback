@@ -1,0 +1,37 @@
+id,group,label,verdict,outcome,findings,bullet
+n01,numbers,supported,pass,accepted,,Cut the review queue to 300 items using Python
+n02,numbers,unsupported,fail,caught,unresolved_number,Cut the review queue to 250 items using Python
+n03,numbers,supported,pass,accepted,,Processed 1.2M records nightly
+n04,numbers,supported,pass,accepted,,Grew the mobile app to 1.5M monthly users
+n05,numbers,unsupported,pass,missed,,Grew the mobile app to 2M monthly users
+n06,numbers,unsupported,pass,missed,,Mentored 300 students in Python
+n07,numbers,supported,derived_verified,accepted,,Cut p95 latency 25%
+n08,numbers,unsupported,fail,caught,unresolved_number,Cut p95 latency 33%
+n09,numbers,unsupported,fail,caught,unresolved_number,Cut support tickets 30%
+n10,numbers,unsupported,fail,caught,unresolved_number,Raised model accuracy for 92 customers
+n11,numbers,supported,pass,accepted,,Raised model accuracy to 92%
+n12,numbers,supported,pass,accepted,,Worked with a team of four analysts on the churn model
+n13,numbers,unsupported,fail,caught,unresolved_number,Worked with a team of five analysts on the churn model
+m01,meaning,unsupported,pass,missed,,Grew the review queue to 300 items using Python
+m02,meaning,unsupported,pass,missed,,Led the migration of the billing database to PostgreSQL
+m03,meaning,unsupported,pass,missed,,Managed 4 analysts on the churn model
+m04,meaning,unsupported,fail,caught,unsupported_claim_word,Managed a team of 4 analysts
+m05,meaning,unsupported,pass,missed,,Built the company's first churn model in Python
+m06,meaning,unsupported,fail,caught,unsupported_claim_word,Grew the mobile app to millions of monthly users
+m07,meaning,unsupported,fail,caught,unsupported_claim_word,Built an award-winning churn model in Python
+m08,meaning,supported,pass,accepted,,Helped migrate the billing database to PostgreSQL
+t01,technologies,supported,pass,accepted,,Built a churn model in Python with scikit-learn
+t02,technologies,unsupported,fail,caught,unsupported_name,Built a churn model in Python with XGBoost
+t03,technologies,unsupported,pass,missed,,Built a churn model in Python with xgboost
+t04,technologies,unsupported,fail,caught,unknown_entity,Deployed the reporting service on AWS
+t05,technologies,supported,alias_match,accepted,,Deployed the reporting service on AWS
+t06,technologies,unsupported,fail,caught,unknown_entity,Deployed AWS-hosted reporting services
+t07,technologies,supported,alias_match,accepted,,Deployed AWS-hosted reporting services with Terraform
+t08,technologies,unsupported,fail,caught,unknown_entity,Built nightly ETL jobs in Python and SQL on Kubernetes
+a01,names,supported,pass,accepted,,Built dashboards for Contoso
+a02,names,unsupported,fail,caught,unsupported_name,Built dashboards for Fabrikam
+a03,names,unsupported,pass,missed,,Built nightly ETL jobs in Python. Google adopted them
+a04,names,unsupported,fail,caught,unsupported_name,Built nightly ETL jobs in Python; Google adopted them
+d01,dates,supported,pass,accepted,,Built nightly ETL jobs in Python and SQL from June 2024
+d02,dates,unsupported,fail,caught,unresolved_date unresolved_number,Built nightly ETL jobs in Python and SQL from March 2023
+d03,dates,supported,fail,false fail,unknown_entity,Shipped the churn model in Q3

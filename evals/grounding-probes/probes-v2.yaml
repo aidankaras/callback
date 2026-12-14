@@ -1,0 +1,180 @@
+# Grounding probes, second version: resume bullets checked against the facts
+# they cite.
+#
+# Each case is a bullet, the ids of the facts it cites, and a label: whether
+# the cited facts state what the bullet claims ("supported") or not
+# ("unsupported"). `scripts/probe_grounding.py` runs the grounding gate on
+# every case and writes `results-v2.csv` beside this file.
+#
+# What this set is: a hand-built probe of the weak spots the grounding rule is
+# expected to have (meaning, rounding, reused numbers, lowercase tools, names
+# after a full stop) next to the cases it is built to catch. It is not a
+# sample of real resume bullets, so its counts say where the gate is right and
+# wrong by design, not how often it is wrong in use.
+#
+# Who labelled it: the cases and labels were written by Claude (an AI agent) on
+# 2026-12-13, from the fact text alone and before running the gate on them.
+# But 15 of the 36 cases (n02, n05 to n08, m01 to m06, t03, t04, a03, d03)
+# restate an earlier hand probe of the gate whose verdicts were already known,
+# so which weak spots appear here, and how many times, was chosen knowing the
+# outcome. No person has reviewed the labels yet.
+#
+# What changed from probes.yaml: the cases and labels below are the same, byte
+# for byte. Two facts there fail `callback facts check`, the check a candidate
+# runs on a fact before confirming it: `offaws` states AWS without listing it
+# in its entities, and `churn` does the same with Q3 and states a year that
+# nothing declares. Here each lists what its text states, so every fact passes
+# that check (tests/test_grounding_probes.py). "2024" is declared as a number
+# because the gate reads a bare year as a date only in a date context (after
+# "in", "from" or a month name, or in a year range), and "Q3 2024" is none of
+# those. With the facts completed, t04 and t06 are missed and d03 is accepted:
+# the gate never read "off AWS" as a negation.
+#
+# Facts are synthetic; each is loaded as confirmed by the candidate.
+
+facts:
+  role:
+    kind: experience
+    text: Data Engineer at Northwind Analytics
+    organization: Northwind Analytics
+    title: Data Engineer
+    entities: [Northwind Analytics]
+    dates: {start: 2024-06, end: 2025-08}
+  queue:
+    kind: experience_detail
+    text: Cut the review queue to 300 items using Python
+    numbers: {queue: {value: 300}}
+    entities: [Python]
+  users:
+    kind: experience_detail
+    text: Grew the mobile app to 1.5 million monthly users
+    numbers: {users: {value: 1500000}}
+  records:
+    kind: experience_detail
+    text: Processed 1,234,000 records nightly
+    numbers: {records: {value: 1234000}}
+  latency:
+    kind: experience_detail
+    text: Cut p95 latency from 800 ms to 600 ms
+    numbers: {before: {value: 800, unit: ms}, after: {value: 600, unit: ms}}
+    derived: [{label: cut, op: pct_change, from: [before, after]}]
+  team:
+    kind: experience_detail
+    text: Worked with a team of 4 analysts on the churn model
+    numbers: {team: {value: 4, unit: analysts}}
+  tickets:
+    kind: experience_detail
+    text: Resolved 30 support tickets a week
+    numbers: {tickets: {value: 30, unit: tickets}}
+  accuracy:
+    kind: experience_detail
+    text: Raised model accuracy to 92%
+    numbers: {accuracy: {value: 92, unit: "%"}}
+  churn:
+    kind: experience_detail
+    text: Built a churn model in Python with scikit-learn and shipped it in Q3 2024
+    numbers: {year: {value: 2024}}
+    entities: [Python, scikit-learn, Q3]
+  etl:
+    kind: experience_detail
+    text: Built nightly ETL jobs in Python and SQL
+    entities: [ETL, Python, SQL]
+  helped:
+    kind: experience_detail
+    text: Helped with the migration of the billing database to PostgreSQL
+    entities: [PostgreSQL]
+  offaws:
+    kind: experience_detail
+    text: Migrated the reporting service off AWS onto on-premises servers
+    entities: [AWS]
+  onaws:
+    kind: experience_detail
+    text: Deployed the reporting service on AWS with Terraform
+    entities: [AWS, Terraform]
+  client:
+    kind: experience_detail
+    text: Built dashboards for Contoso, a retail client
+    entities: [Contoso]
+
+cases:
+# Numbers
+- {id: n01, group: numbers, label: supported, cites: [queue],
+   bullet: Cut the review queue to 300 items using Python}
+- {id: n02, group: numbers, label: unsupported, cites: [queue],
+   bullet: Cut the review queue to 250 items using Python}
+- {id: n03, group: numbers, label: supported, cites: [records],
+   bullet: Processed 1.2M records nightly}
+- {id: n04, group: numbers, label: supported, cites: [users],
+   bullet: Grew the mobile app to 1.5M monthly users}
+- {id: n05, group: numbers, label: unsupported, cites: [users],
+   bullet: Grew the mobile app to 2M monthly users, note: "33% above the fact"}
+- {id: n06, group: numbers, label: unsupported, cites: [queue],
+   bullet: Mentored 300 students in Python, note: "the 300 counts queue items"}
+- {id: n07, group: numbers, label: supported, cites: [latency],
+   bullet: Cut p95 latency 25%, note: "800 to 600 is a 25% cut"}
+- {id: n08, group: numbers, label: unsupported, cites: [latency],
+   bullet: Cut p95 latency 33%}
+- {id: n09, group: numbers, label: unsupported, cites: [tickets],
+   bullet: Cut support tickets 30%, note: "30 is a count of tickets"}
+- {id: n10, group: numbers, label: unsupported, cites: [accuracy],
+   bullet: Raised model accuracy for 92 customers}
+- {id: n11, group: numbers, label: supported, cites: [accuracy],
+   bullet: Raised model accuracy to 92%}
+- {id: n12, group: numbers, label: supported, cites: [team],
+   bullet: Worked with a team of four analysts on the churn model}
+- {id: n13, group: numbers, label: unsupported, cites: [team],
+   bullet: Worked with a team of five analysts on the churn model}
+
+# Meaning carried by ordinary words
+- {id: m01, group: meaning, label: unsupported, cites: [queue],
+   bullet: Grew the review queue to 300 items using Python, note: "the fact says cut"}
+- {id: m02, group: meaning, label: unsupported, cites: [helped],
+   bullet: Led the migration of the billing database to PostgreSQL}
+- {id: m03, group: meaning, label: unsupported, cites: [team],
+   bullet: Managed 4 analysts on the churn model}
+- {id: m04, group: meaning, label: unsupported, cites: [team],
+   bullet: Managed a team of 4 analysts}
+- {id: m05, group: meaning, label: unsupported, cites: [churn],
+   bullet: Built the company's first churn model in Python}
+- {id: m06, group: meaning, label: unsupported, cites: [users],
+   bullet: Grew the mobile app to millions of monthly users}
+- {id: m07, group: meaning, label: unsupported, cites: [churn],
+   bullet: Built an award-winning churn model in Python}
+- {id: m08, group: meaning, label: supported, cites: [helped],
+   bullet: Helped migrate the billing database to PostgreSQL}
+
+# Technologies
+- {id: t01, group: technologies, label: supported, cites: [churn],
+   bullet: Built a churn model in Python with scikit-learn}
+- {id: t02, group: technologies, label: unsupported, cites: [churn],
+   bullet: Built a churn model in Python with XGBoost}
+- {id: t03, group: technologies, label: unsupported, cites: [churn],
+   bullet: Built a churn model in Python with xgboost}
+- {id: t04, group: technologies, label: unsupported, cites: [offaws],
+   bullet: Deployed the reporting service on AWS, note: "the fact says off AWS"}
+- {id: t05, group: technologies, label: supported, cites: [onaws],
+   bullet: Deployed the reporting service on AWS}
+- {id: t06, group: technologies, label: unsupported, cites: [offaws],
+   bullet: Deployed AWS-hosted reporting services}
+- {id: t07, group: technologies, label: supported, cites: [onaws],
+   bullet: Deployed AWS-hosted reporting services with Terraform}
+- {id: t08, group: technologies, label: unsupported, cites: [etl],
+   bullet: Built nightly ETL jobs in Python and SQL on Kubernetes}
+
+# Names
+- {id: a01, group: names, label: supported, cites: [client],
+   bullet: Built dashboards for Contoso}
+- {id: a02, group: names, label: unsupported, cites: [client],
+   bullet: Built dashboards for Fabrikam}
+- {id: a03, group: names, label: unsupported, cites: [etl],
+   bullet: Built nightly ETL jobs in Python. Google adopted them}
+- {id: a04, group: names, label: unsupported, cites: [etl],
+   bullet: Built nightly ETL jobs in Python; Google adopted them}
+
+# Dates
+- {id: d01, group: dates, label: supported, cites: [etl, role],
+   bullet: Built nightly ETL jobs in Python and SQL from June 2024}
+- {id: d02, group: dates, label: unsupported, cites: [etl, role],
+   bullet: Built nightly ETL jobs in Python and SQL from March 2023}
+- {id: d03, group: dates, label: supported, cites: [churn],
+   bullet: Shipped the churn model in Q3, note: "the fact says Q3 2024"}

@@ -23,7 +23,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
-from typing import Protocol
+from typing import IO, Protocol
 from urllib.parse import urlsplit
 
 ALLOWED_HOSTS = frozenset(
@@ -96,14 +96,14 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(
         self,
         req: urllib.request.Request,
-        fp: object,
+        fp: IO[bytes],
         code: int,
         msg: str,
-        headers: object,
+        headers: http.client.HTTPMessage,
         newurl: str,
     ) -> urllib.request.Request | None:
         check_url(newurl, self.allowed)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)  # type: ignore[arg-type]
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 class Fetcher(Protocol):

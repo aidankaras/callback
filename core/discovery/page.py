@@ -41,7 +41,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from html.parser import HTMLParser
-from typing import cast
+from typing import IO, cast
 from urllib.parse import urlsplit, urlunsplit
 
 from core.discovery.ats import html_to_text
@@ -109,10 +109,10 @@ class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(
         self,
         req: urllib.request.Request,
-        fp: object,
+        fp: IO[bytes],
         code: int,
         msg: str,
-        headers: object,
+        headers: http.client.HTTPMessage,
         newurl: str,
     ) -> urllib.request.Request | None:
         if _check_page_url(newurl, self.resolver) != self.host:
@@ -121,7 +121,7 @@ class _SameHostRedirects(urllib.request.HTTPRedirectHandler):
             raise DiscoveryError(
                 f"{req.full_url} redirects to {newurl}, which robots.txt disallows"
             )
-        return super().redirect_request(req, fp, code, msg, headers, newurl)  # type: ignore[arg-type]
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 class PageFetcher:

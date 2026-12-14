@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you refer to this software, please cite it as below."
+title: "callback: deterministic checks for AI-tailored resumes and cover letters"
+type: software
+authors:
+  - family-names: Karas
+    given-names: Aidan
+license: MIT
+repository-code: "https://github.com/aidankaras/callback"
+version: 0.1.0
+date-released: 2026-10-12

@@ -392,10 +392,16 @@ class Eligibility:
 
     @property
     def verdict(self) -> Literal["eligible", "knockout", "unknown", "stretch"]:
+        """The most severe level among the findings, in the order knockout, unknown, stretch."""
         levels = {f.level for f in self.findings}
-        for level in ("knockout", "unknown", "stretch"):
+        worst_first: tuple[Literal["knockout", "unknown", "stretch"], ...] = (
+            "knockout",
+            "unknown",
+            "stretch",
+        )
+        for level in worst_first:
             if level in levels:
-                return level  # type: ignore[return-value]
+                return level
         return "eligible"
 
 

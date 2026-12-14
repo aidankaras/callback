@@ -1,3 +1,5 @@
 # The write guard's launcher runs under sh, which reads a carriage return as part
 # of a word; a Windows checkout with autocrlf would otherwise break it.
 *.sh text eol=lf
+# Committed results are compared byte for byte by `--check`; keep them LF everywhere.
+*.csv text eol=lf

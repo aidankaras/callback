@@ -49,7 +49,10 @@ by design rather than merely unimplemented.
   rewritten, and is refused outright if it names a protected file anywhere; PowerShell has more
   ways to reach a path than those rules model, so it is the weaker of the two. Still not caught:
   a symlink made earlier in the same command and written through, a `cd` that `CDPATH`
-  redirects, and anything run from a script file.
+  redirects, and anything run from a script file. The rule about directories above the data home
+  also refuses some harmless commands, accepted as the price of closing `rm -rf ~`:
+  `tar czf backup.tgz ~`, `chmod -R u+w ~`, and `find ~ ... -exec ...` even when the command it
+  runs only reads (`-exec` can run anything, and the guard does not judge what).
   It guards against accidental writes, not a determined process.
 - **The careers-page reader** refuses a host that resolves to a private, loopback or link-local
   address, but checks the address before connecting and the connection resolves the name again, so
