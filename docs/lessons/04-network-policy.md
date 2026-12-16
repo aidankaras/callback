@@ -79,6 +79,6 @@ rather than claims to solve.
 **"The allowlist is four hosts; isn't this too strict to be useful?"** The
 alternative that was measured is worse. Most postings a candidate finds on a job
 site are reposts of an employer's own board, so the board is reachable; and when
-it is not, pasting the text costs one step and keeps the gates' guarantees
+it is not, pasting the text costs one step and keeps what the gates check
 intact, because every check downstream treats the posting as untrusted input
 either way.

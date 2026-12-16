@@ -22,7 +22,7 @@
 <text class="out" x="18" y="332">- claims: skill 'Kubernetes' is backed by no confirmed fact</text>
 <text class="out" x="18" y="350"></text>
 <text class="out" x="18" y="368"><tspan fill="#79c0ff">$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed</tspan></text>
-<text class="out" x="18" y="386"><tspan fill="#56d364" font-weight="bold">PASS</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
+<text class="out" x="18" y="386">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
 <text class="out" x="18" y="404">  grounding  no unsupported number or name found; meaning not checked</text>
 <text class="out" x="18" y="422">  claims     <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="440">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
@@ -33,13 +33,13 @@
 <text class="out" x="18" y="530">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
 <text class="out" x="18" y="548"></text>
 <text class="out" x="18" y="566"><tspan fill="#79c0ff">$ callback build resume-slips.yaml --job acme-ml   # bullet 1 now claims something else</tspan></text>
-<text class="out" x="18" y="584"><tspan fill="#56d364" font-weight="bold">PASS</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
+<text class="out" x="18" y="584">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
 <text class="out" x="18" y="602">  grounding  no unsupported number or name found; meaning not checked</text>
 <text class="out" x="18" y="620"></text>
 <text class="out" x="18" y="638">Read these yourself:</text>
 <text class="out" x="18" y="656">- entry 1 (Northwind Analytics), bullet 1: Led 300 engineers using Python</text>
 <text class="out" x="18" y="674">  - fact: Cut the review queue to 300 items using Python</text>
 <text class="out" x="18" y="692"></text>
-<text class="out" x="18" y="710">matches the README: one refused, one let through, one let through that is false</text>
+<text class="out" x="18" y="710">as documented: one refused, one true one let through, one false one let through</text>
 </g>
 </svg>

@@ -1,13 +1,14 @@
-"""One command that checks what the README claims. No network, no model, no key.
+"""One command that checks what the README measures. No network, no model, no key.
 
     uv run python scripts/check.py
 
 1. The shipped grounding check gives the answers worked out by hand in
    `evals/invented-text/fixtures.yaml`.
 2. The scoring code gives the rates worked out by hand there.
-3. Run again now, every detector gives the verdicts saved in `pairs.csv`.
-4. Every measured number in the README is what the saved verdicts give.
-5. The worked example builds as the README shows it (`scripts/demo.py`).
+3. Run again now, every detector gives the verdicts saved in `pairs.csv` and `more.csv`.
+4. Every measured block both READMEs must hold is there, and is what the saved verdicts give.
+   Numbers in the running text around the blocks are not read.
+5. The worked example builds as documented (`scripts/demo.py`).
 
 Exits 1 and names the step when any of them fails. What it can't do offline:
 rebuild `ragtruth-test.csv`, which needs the dataset
@@ -31,6 +32,7 @@ sys.path[:0] = [str(ROOT), str(FOLDER), str(ROOT / "scripts")]
 
 import demo  # noqa: E402
 import detectors  # noqa: E402
+import more  # noqa: E402
 import pairs  # noqa: E402
 import score  # noqa: E402
 
@@ -78,18 +80,25 @@ def scoring() -> list[str]:
 
 
 def resume_bullets() -> list[str]:
-    saved = score.load(FOLDER / "pairs.csv")
-    fresh = pairs.judged(pairs.load())
-    if len(saved) != len(fresh):
-        return [f"{len(saved)} saved, {len(fresh)} built now"]
-    return [f"{f['bullet']!r} differs" for s, f in zip(saved, fresh, strict=True) if s != f]
+    wrong: list[str] = []
+    for name, fresh in (
+        ("pairs.csv", pairs.judged(pairs.load())),
+        ("more.csv", more.judged(pairs.load())),
+    ):
+        saved = score.load(FOLDER / name)
+        if len(saved) != len(fresh):
+            wrong.append(f"{name}: {len(saved)} saved, {len(fresh)} built now")
+            continue
+        both = zip(saved, fresh, strict=True)
+        wrong += [f"{name}: {f['bullet']!r} differs" for s, f in both if s != f]
+    return wrong
 
 
 def readme_numbers() -> list[str]:
     made = score.blocks(score.load(FOLDER / "ragtruth-test.csv"), score.load(FOLDER / "pairs.csv"))
     wrong: list[str] = []
-    for page in score.PAGES:
-        for name in score.mismatches(page.read_text(encoding="utf-8"), made):
+    for page, needed in score.PAGES.items():
+        for name in score.mismatches(page.read_text(encoding="utf-8"), made, needed):
             wrong.append(f"{page.relative_to(ROOT).as_posix()}, block {name}")
     return wrong
 

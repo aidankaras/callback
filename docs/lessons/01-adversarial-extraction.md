@@ -1,7 +1,7 @@
 # 01 — Adversarial extraction
 
 **Decision.** The text extractor behind the round-trip gate is deliberately bad
-at reading PDFs, and must stay bad. Improving it weakens the guarantee it
+at reading PDFs, and must stay bad. Improving it weakens the check it
 supports.
 
 ## The problem
@@ -47,7 +47,7 @@ gate accepts. A scrambled two-column layout that currently fails would re-cohere
 into readable order under a better extractor, and the gate would pass it while
 reporting the same green verdict it reports for a genuinely clean document. That
 is why the reasoning lives here and in the module docstring rather than in a
-review comment: the change that destroys this guarantee looks like an
+review comment: the change that destroys this property looks like an
 improvement.
 
 ## The question a reviewer asks

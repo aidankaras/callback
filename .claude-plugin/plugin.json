@@ -1,6 +1,6 @@
 {
   "name": "callback",
-  "description": "Tailor a resume to a job posting with deterministic checks: every number, date, tool and name traced to a fact the candidate confirmed (meaning is left to the candidate), the rendered PDF re-extracted and checked for every critical field, and no hidden text.",
+  "description": "Tailor a resume to a job posting and check it with a program that calls no model: it refuses a number, date, known tool or name that no confirmed fact backs, and does not check meaning. The rendered PDF is read back and screened for hidden text.",
   "version": "0.1.0",
   "author": {
     "name": "Aidan Karas"

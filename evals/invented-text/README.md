@@ -16,6 +16,16 @@ By kind of text, for callback's check:
 | question answering | 7,009 | 7% | 30.0% [22.5, 38.5] | 21.8% [15.4, 28.6] | 7.7% [6.4, 9.1] |
 <!-- /measured -->
 
+How often a refusal points at the invented words, of all refusals:
+
+<!-- measured:pointing -->
+| | Refusals pointing at the invention |
+|---|---|
+| callback's check | 14.8% [12.6, 17.3] |
+| plain lookup | 15.8% [13.2, 18.5] |
+| word novelty | 16.1% [14.2, 18.0] |
+<!-- /measured -->
+
 With one part removed, and against the plain lookup:
 
 <!-- measured:parts -->
@@ -47,8 +57,52 @@ In 112 marked sentences the annotators noted that the added words are true, only
 
 ## Results on the resume bullets
 
-The two tables are on the [front page](../../README.md#on-resume-bullets). The order of the review
-list failed the bar of 75%:
+The front page has [the short version](../../README.md#on-resume-bullets). First set, one wording per
+fact and change. The direction bullets also swap the two numbers, so that the sentence stays
+coherent:
+
+<!-- measured:changes -->
+| One thing changed | callback refuses | Plain lookup refuses |
+|---|---|---|
+| a number ("640 to 480" becomes "640 to 320") | 40 of 40 | 40 of 40 |
+| the tool, for another one | 40 of 40 | 39 of 40 |
+| who did it ("worked on" becomes "ran") | 0 of 40 | 0 of 40 |
+| the direction ("cut from 640 to 480" becomes "raised from 480 to 640") | 0 of 40 | 0 of 40 |
+| a "not" is dropped | 0 of 40 | 0 of 40 |
+| the scope ("one clinic" becomes "every clinic") | 0 of 40 | 0 of 40 |
+<!-- /measured -->
+
+The true bullets, with each extra rule removed in turn:
+
+<!-- measured:true_forms -->
+| True bullet | callback | Plain lookup | without rounding | without worked-out figures | without name forms |
+|---|---|---|---|---|---|
+| the fact's own words, reordered | 0 of 40 | 0 of 40 | 0 of 40 | 0 of 40 | 1 of 40 |
+| reworded ("cut" becomes "reduced") | 0 of 40 | 0 of 40 | 0 of 40 | 0 of 40 | 1 of 40 |
+| a percentage worked out from two numbers ("by 25%") | 0 of 40 | 39 of 40 | 1 of 40 | 39 of 40 | 1 of 40 |
+| rounded ("12,400" becomes "12K") | 0 of 11 | 11 of 11 | 4 of 11 | 0 of 11 | 0 of 11 |
+| a tool's short name ("Postgres") | 2 of 13 | 11 of 13 | 2 of 13 | 2 of 13 | 13 of 13 |
+<!-- /measured -->
+
+Without name forms the check also refuses the fact whose tool is stored as "Apache Airflow", because
+it looks at one word at a time.
+
+Second set, both sets together, by wording:
+
+<!-- measured:wordings -->
+| What was changed | Ordinary words | A phrase on the list | The same without the list |
+|---|---|---|---|
+| who did it | 0 of 187 | 80 of 80 | 0 of 80 |
+| the direction | 0 of 160 | 80 of 80 | 0 of 80 |
+| a "not" dropped or overtaken | 0 of 160 | 80 of 80 | 0 of 80 |
+| the scope | 0 of 199 | 80 of 80 | 0 of 80 |
+<!-- /measured -->
+
+What the extra rules let in stands on the front page. The rule for worked-out figures compares a percentage by size alone and doesn't look at what it is
+said about. The lookup refuses nearly every worked-out percentage, true or false, because none of
+them stands in the fact.
+
+The order of the review list failed the bar of 75%:
 
 <!-- measured:order -->
 160 changed and 142 true bullets got through. Over all pairs of one of each, the changed bullet had more differing words in 31% (ties count half).
@@ -72,7 +126,7 @@ Added after the results above were known, as a comparison only. On the resume bu
 | changed: a number ("640 to 480" becomes "640 to 320") | 36 of 40 | 40 of 40 |
 | changed: the tool, for another one | 38 of 40 | 40 of 40 |
 | changed: who did it ("worked on" becomes "ran") | 0 of 40 | 0 of 40 |
-| changed: the direction ("cut" becomes "raised") | 40 of 40 | 0 of 40 |
+| changed: the direction ("cut from 640 to 480" becomes "raised from 480 to 640") | 40 of 40 | 0 of 40 |
 | changed: a "not" is dropped | 40 of 40 | 0 of 40 |
 | changed: the scope ("one clinic" becomes "every clinic") | 34 of 40 | 0 of 40 |
 <!-- /measured -->
@@ -96,7 +150,7 @@ allowed, so the intervals are wide:
 | small entailment model | 84.5% [75.0, 92.6] | 8.4% [5.8, 10.9] | 80.8% [74.6, 86.0] |
 <!-- /measured -->
 
-It refuses most of everything there. The bullets are one sentence against one sentence, in the same
+It refuses most of everything there, and on the bullets it misses every change of who did the work. The bullets are one sentence against one sentence, in the same
 words, which is what such a model was trained on. A sentence that sums up a web page or a table of
 business data is not. No limit was tuned and no larger model was tried, so this says nothing about
 models in general.
@@ -110,6 +164,7 @@ models in general.
 | `ragtruth-test.csv` | 20,330 sentences as ids, offsets and verdicts: 0 let through, 1 refused, 2 refused and pointing at a marked span |
 | `facts.csv`, `pairs.py`, `pairs.csv` | the invented facts, the templates, the bullets with verdicts |
 | `entailment.py`, `entailment.csv`, `entailment-ragtruth.csv` | the small model's answers |
+| `more.py`, `more.csv` | the second set: near misses of the extra rules, and six wordings of each change |
 | `fixtures.yaml` | small cases worked out by hand, for `scripts/check.py` |
 | `score.py` | every rate, interval and table |
 
@@ -121,6 +176,7 @@ RAGTruth's MIT license can't pass on.
 ```bash
 uv run python scripts/check.py                       # everything that needs no download
 uv run python evals/invented-text/pairs.py           # rebuild pairs.csv
+uv run python evals/invented-text/more.py            # rebuild more.csv
 uv run python evals/invented-text/score.py --write   # refill the measured numbers in both READMEs
 ```
 

@@ -57,6 +57,7 @@ def test_the_rates_on_ten_sentences_counted_by_hand() -> None:
     rows += [_row("b", 0, 1) for _ in range(3)] + [_row("c", 0, 0) for _ in range(3)]
     assert score.count(rows, "shipped").rates() == {
         "recall": 2 / 4,
+        "located": 1 / 4,
         "precision": 2 / 5,
         "pointing": 1 / 5,
         "false_refusals": 3 / 6,
@@ -98,9 +99,10 @@ def test_a_source_interval_contains_the_point_estimate() -> None:
 
 def test_the_readme_comparison_sees_an_edited_number() -> None:
     page = "<!-- measured:x -->\n27% caught\n<!-- /measured -->"
-    assert score.mismatches(page, {"x": "27% caught"}) == []
-    assert score.mismatches(page.replace("27", "72"), {"x": "27% caught"}) == ["x"]
-    assert score.mismatches("no blocks", {"x": "27% caught"}) == ["no measured block found"]
+    right = {"x": "27% caught"}
+    assert score.mismatches(page, right, ["x"]) == []
+    assert score.mismatches(page.replace("27", "72"), right, ["x"]) == ["x"]
+    assert score.mismatches("the block was deleted", right, ["x"]) == ["x (missing)"]
     assert score.fill(page.replace("27", "72"), {"x": "27% caught"}) == page
 
 

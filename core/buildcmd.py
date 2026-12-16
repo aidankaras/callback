@@ -22,7 +22,7 @@ from pathlib import Path
 
 from core.briefs import BriefError, load_checked_brief
 from core.draft import RESUME_ARTIFACTS
-from core.gates import GateOutcome, GateReport, run_gates
+from core.gates import GateOutcome, GateReport, headline, run_gates
 from core.paths import private_dir, write_private, write_private_bytes
 from core.profile.store import load_facts_judged
 from core.render.typst import RenderError, render, stamp_draft
@@ -60,7 +60,7 @@ def _actions(outcomes: tuple[GateOutcome, ...]) -> list[str]:
 def render_report(report: GateReport) -> str:
     """Markdown: the verdict, at most three things to fix, every gate in full, then
     each bullet grounding let through beside the facts it cites."""
-    lines = [f"# {report.verdict.upper()}", ""]
+    lines = [f"# {headline(report.verdict)}", ""]
     actions = _actions(report.outcomes)
     if actions:
         lines += ["## Fix first", "", *(f"- {a}" for a in actions), ""]

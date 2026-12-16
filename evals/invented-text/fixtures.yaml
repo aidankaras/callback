@@ -50,4 +50,4 @@ scoring:
     - {source_id: c, marked: 0, said: 0}
     - {source_id: c, marked: 0, said: 0}
     - {source_id: c, marked: 0, said: 0}
-  rates: {recall: 0.5, precision: 0.4, pointing: 0.2, false_refusals: 0.5, prevalence: 0.4}
+  rates: {recall: 0.5, located: 0.25, precision: 0.4, pointing: 0.2, false_refusals: 0.5, prevalence: 0.4}

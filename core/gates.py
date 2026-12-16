@@ -57,6 +57,19 @@ _KNOWN: dict[str, Outcome] = {"pass": "pass", "warn": "warn", "fail": "fail"}
 # The check reads numbers, dates and names; "led" for "helped with" goes through it
 # (the README measures how much does).
 GROUNDING_PASSED = "no unsupported number or name found; meaning not checked"
+# The first word a reader sees. A false bullet can stand in a document whose gates all
+# passed, so that document is never headed "PASS".
+_HEADLINES: dict[Outcome, str] = {"pass": "NOTHING FLAGGED", "warn": "WARN", "fail": "FAIL"}
+
+
+def headline(verdict: Outcome) -> str:
+    """A document's verdict as printed above everything else."""
+    return _HEADLINES[verdict]
+
+
+def means(verdict: Outcome) -> str:
+    """What a text's verdict covers, for the tools that return one beside it."""
+    return "refused: see findings" if verdict == "fail" else GROUNDING_PASSED
 
 
 @dataclass(frozen=True)

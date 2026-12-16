@@ -206,10 +206,12 @@ def notes_retire(note_id: str) -> dict[str, object]:
 def build(doc_path: str, job_id: str) -> dict[str, object]:
     """Render a resume document and run every gate; writes the job's draft."""
     from core.buildcmd import build as run_build
+    from core.gates import means
 
     result = run_build(Path(doc_path), job_id)
     return {
         "verdict": result.report.verdict,
+        "means": means(result.report.verdict),
         "pdf": str(result.out_dir / "resume.pdf"),
         "outcomes": [
             {
@@ -231,14 +233,14 @@ def build(doc_path: str, job_id: str) -> dict[str, object]:
 @_tool
 def letter(doc_path: str) -> dict[str, object]:
     """Render and check a cover letter against the facts and the saved posting."""
-    from core.gates import GROUNDING_PASSED
+    from core.gates import means
     from core.letter.cmd import build_letter
 
     result = build_letter(Path(doc_path))
     return {
         "verdict": "fail" if result.findings else "pass",
         "pdf": str(result.out_dir / "cover-letter.pdf"),
-        "means": GROUNDING_PASSED if not result.findings else "fail",
+        "means": means("fail" if result.findings else "pass"),
         "findings": list(result.findings),
     }
 
@@ -247,14 +249,14 @@ def letter(doc_path: str) -> dict[str, object]:
 def answers(doc_path: str) -> dict[str, object]:
     """Check free-text application-form answers and write them ready to paste."""
     from core.answers import build_answers
-    from core.gates import GROUNDING_PASSED
+    from core.gates import means
     from core.profile.store import load_facts_judged
 
     result, out_dir = build_answers(Path(doc_path), *load_facts_judged())
     return {
         "verdict": result.verdict,
         "file": str(out_dir / "answers.md"),
-        "means": GROUNDING_PASSED if result.verdict == "pass" else "fail",
+        "means": means(result.verdict),
         "findings": list(result.findings),
     }
 
@@ -264,6 +266,7 @@ def outreach(doc_path: str) -> dict[str, object]:
     """Check a short note to someone at the company, and return it as it would be sent."""
     import yaml
 
+    from core.gates import means
     from core.outreach import Outreach, check_outreach, render_outreach
     from core.paths import resolve_inside
     from core.profile.store import load_facts
@@ -273,6 +276,7 @@ def outreach(doc_path: str) -> dict[str, object]:
     result = check_outreach(doc, load_facts(), posting)
     return {
         "verdict": result.verdict,
+        "means": means(result.verdict),
         "message": render_outreach(doc),
         "findings": list(result.findings),
     }

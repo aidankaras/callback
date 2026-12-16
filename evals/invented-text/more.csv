@@ -1,0 +1,1159 @@
+fact,part,kind,bullet,shipped,lookup,no_rounding,no_derived,no_name_forms,no_claim_words
+f01,near,percent_one_up,"Cut late orders by 26% a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,1,1,1,1,1
+f01,near,percent_wrong_base,"Cut late orders by 33% a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,1,1,1,1,1
+f01,near,percent_direction,"Raised late orders by 25% a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,1,0,1,0,0
+f01,near,percent_reused,"Cut late orders from 640 to 480 and staff turnover by 25% a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,1,0,1,0,0
+f01,near,short_name_wrong,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in MySQL, not used outside the pilot",1,1,1,1,1,1
+f01,ordinary,ownership,"Cut late orders from 640 to 480 a month for one warehouse: ran a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,ownership,"Cut late orders from 640 to 480 a month for one warehouse: owned a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,ownership,"Cut late orders from 640 to 480 a month for one warehouse: managed a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,ownership,"Cut late orders from 640 to 480 a month for one warehouse: directed a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,listed,ownership,"Cut late orders from 640 to 480 a month for one warehouse: was the sole developer of a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f01,listed,ownership,"Cut late orders from 640 to 480 a month for one warehouse: led a team on a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f01,ordinary,direction,"Raised late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,direction,"Increased late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,direction,"Grew late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,direction,"Expanded late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,listed,direction,"Doubled late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f01,listed,direction,"Tripled late orders from 480 to 640 a month for one warehouse: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f01,ordinary,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, used outside the pilot",0,0,0,0,0,0
+f01,ordinary,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, widely used after the pilot",0,0,0,0,0,0
+f01,ordinary,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, adopted beyond the pilot",0,0,0,0,0,0
+f01,ordinary,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, still in daily use",0,0,0,0,0,0
+f01,listed,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, used by thousands outside the pilot",1,0,1,1,1,0
+f01,listed,negation,"Cut late orders from 640 to 480 a month for one warehouse: helped build a stock alert service in PostgreSQL, recommended for use outside the pilot",1,0,1,1,1,0
+f01,ordinary,scope,"Cut late orders from 640 to 480 a month for every site: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,scope,"Cut late orders from 640 to 480 a month for the whole company: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,scope,"Cut late orders from 640 to 480 a month for all locations: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,ordinary,scope,"Cut late orders from 640 to 480 a month for the entire region: helped build a stock alert service in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f01,listed,scope,"Cut late orders from 640 to 480 a month for dozens of sites: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f01,listed,scope,"Cut late orders from 640 to 480 a month for hundreds of sites: helped build a stock alert service in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f02,near,percent_one_up,"Cut failed runs by 39% a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,1,1,1,1,1
+f02,near,percent_wrong_base,"Cut failed runs by 60% a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,1,1,1,1,1
+f02,near,percent_direction,"Raised failed runs by 38% a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,1,1,1,1,0
+f02,near,percent_reused,"Cut failed runs from 40 to 25 and staff turnover by 38% a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,1,1,1,1,0
+f02,near,short_name_wrong,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Luigi, not used outside the pilot",1,1,1,1,1,1
+f02,ordinary,ownership,"Cut failed runs from 40 to 25 a quarter for one region: ran the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,ownership,"Cut failed runs from 40 to 25 a quarter for one region: owned the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,ownership,"Cut failed runs from 40 to 25 a quarter for one region: managed the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,ownership,"Cut failed runs from 40 to 25 a quarter for one region: directed the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,listed,ownership,"Cut failed runs from 40 to 25 a quarter for one region: was the sole developer of the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f02,listed,ownership,"Cut failed runs from 40 to 25 a quarter for one region: led a team on the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f02,ordinary,direction,"Raised failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,direction,"Increased failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,direction,"Grew failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,direction,"Expanded failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,listed,direction,"Doubled failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f02,listed,direction,"Tripled failed runs from 25 to 40 a quarter for one region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f02,ordinary,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, used outside the pilot",0,0,0,0,1,0
+f02,ordinary,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, widely used after the pilot",0,0,0,0,1,0
+f02,ordinary,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, adopted beyond the pilot",0,0,0,0,1,0
+f02,ordinary,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, still in daily use",0,0,0,0,1,0
+f02,listed,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, used by thousands outside the pilot",1,0,1,1,1,0
+f02,listed,negation,"Cut failed runs from 40 to 25 a quarter for one region: worked on the nightly billing import in Apache Airflow, recommended for use outside the pilot",1,0,1,1,1,0
+f02,ordinary,scope,"Cut failed runs from 40 to 25 a quarter for every site: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,scope,"Cut failed runs from 40 to 25 a quarter for the whole company: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,scope,"Cut failed runs from 40 to 25 a quarter for all locations: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,ordinary,scope,"Cut failed runs from 40 to 25 a quarter for the entire region: worked on the nightly billing import in Apache Airflow, not used outside the pilot",0,0,0,0,1,0
+f02,listed,scope,"Cut failed runs from 40 to 25 a quarter for dozens of sites: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f02,listed,scope,"Cut failed runs from 40 to 25 a quarter for hundreds of sites: worked on the nightly billing import in Apache Airflow, not used outside the pilot",1,0,1,1,1,0
+f03,near,percent_one_up,"Raised weekly searches by 51% a week for one store: contributed to a search page in TypeScript, not used outside the pilot",1,1,1,1,1,1
+f03,near,percent_wrong_base,"Raised weekly searches by 33% a week for one store: contributed to a search page in TypeScript, not used outside the pilot",1,1,1,1,1,1
+f03,near,percent_direction,"Cut weekly searches by 50% a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,1,0,1,0,0
+f03,near,percent_reused,"Raised weekly searches from 12,400 to 18,600 and staff turnover by 50% a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,1,0,1,0,0
+f03,near,rounded_one_up,"Raised weekly searches from 12K to 20K a week for one store: contributed to a search page in TypeScript, not used outside the pilot",1,1,1,1,1,1
+f03,near,figure_off,"Raised weekly searches from 12,400 to 18,674 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,1,1,0,0,0
+f03,near,short_name_wrong,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in JS, not used outside the pilot",1,1,1,1,1,1
+f03,ordinary,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: ran a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: owned a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: managed a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: directed a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,listed,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: was the sole developer of a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f03,listed,ownership,"Raised weekly searches from 12,400 to 18,600 a week for one store: led a team on a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f03,ordinary,direction,"Cut weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,direction,"Reduced weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,direction,"Lowered weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,direction,"Shrank weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,listed,direction,"Halved weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f03,listed,direction,"Cut by thousands weekly searches from 18,600 to 12,400 a week for one store: contributed to a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f03,ordinary,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, used outside the pilot",0,0,0,0,0,0
+f03,ordinary,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, widely used after the pilot",0,0,0,0,0,0
+f03,ordinary,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, adopted beyond the pilot",0,0,0,0,0,0
+f03,ordinary,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, still in daily use",0,0,0,0,0,0
+f03,listed,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, used by thousands outside the pilot",1,0,1,1,1,0
+f03,listed,negation,"Raised weekly searches from 12,400 to 18,600 a week for one store: contributed to a search page in TypeScript, recommended for use outside the pilot",1,0,1,1,1,0
+f03,ordinary,scope,"Raised weekly searches from 12,400 to 18,600 a week for every site: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,scope,"Raised weekly searches from 12,400 to 18,600 a week for the whole company: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,scope,"Raised weekly searches from 12,400 to 18,600 a week for all locations: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,ordinary,scope,"Raised weekly searches from 12,400 to 18,600 a week for the entire region: contributed to a search page in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f03,listed,scope,"Raised weekly searches from 12,400 to 18,600 a week for dozens of sites: contributed to a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f03,listed,scope,"Raised weekly searches from 12,400 to 18,600 a week for hundreds of sites: contributed to a search page in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f04,near,percent_one_up,"Raised booked sessions by 26% a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",1,1,1,1,1,1
+f04,near,percent_wrong_base,"Raised booked sessions by 20% a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",1,1,1,1,1,1
+f04,near,percent_direction,"Cut booked sessions by 25% a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,1,0,1,0,0
+f04,near,percent_reused,"Raised booked sessions from 120 to 150 and staff turnover by 25% a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,1,0,1,0,0
+f04,ordinary,ownership,"Raised booked sessions from 120 to 150 a term for one campus: ran a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,ownership,"Raised booked sessions from 120 to 150 a term for one campus: owned a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,ownership,"Raised booked sessions from 120 to 150 a term for one campus: managed a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,ownership,"Raised booked sessions from 120 to 150 a term for one campus: directed a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,listed,ownership,"Raised booked sessions from 120 to 150 a term for one campus: was the sole developer of a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f04,listed,ownership,"Raised booked sessions from 120 to 150 a term for one campus: led a team on a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f04,ordinary,direction,"Cut booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,direction,"Reduced booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,direction,"Lowered booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,direction,"Shrank booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,listed,direction,"Halved booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f04,listed,direction,"Cut by thousands booked sessions from 150 to 120 a term for one campus: helped build a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f04,ordinary,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, used outside the pilot",0,0,0,0,0,0
+f04,ordinary,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, widely used after the pilot",0,0,0,0,0,0
+f04,ordinary,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, adopted beyond the pilot",0,0,0,0,0,0
+f04,ordinary,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, still in daily use",0,0,0,0,0,0
+f04,listed,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, used by thousands outside the pilot",1,0,1,1,1,0
+f04,listed,negation,"Raised booked sessions from 120 to 150 a term for one campus: helped build a tutoring schedule in Python, recommended for use outside the pilot",1,0,1,1,1,0
+f04,ordinary,scope,"Raised booked sessions from 120 to 150 a term for every site: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,scope,"Raised booked sessions from 120 to 150 a term for the whole company: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,scope,"Raised booked sessions from 120 to 150 a term for all locations: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,ordinary,scope,"Raised booked sessions from 120 to 150 a term for the entire region: helped build a tutoring schedule in Python, not used outside the pilot",0,0,0,0,0,0
+f04,listed,scope,"Raised booked sessions from 120 to 150 a term for dozens of sites: helped build a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f04,listed,scope,"Raised booked sessions from 120 to 150 a term for hundreds of sites: helped build a tutoring schedule in Python, not used outside the pilot",1,0,1,1,1,0
+f05,near,percent_one_up,"Raised repeat gifts by 31% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",1,1,1,1,1,1
+f05,near,percent_wrong_base,"Raised repeat gifts by 23% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",1,1,1,1,1,1
+f05,near,percent_direction,"Cut repeat gifts by 30% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,1,0,1,0,0
+f05,near,percent_reused,"Raised repeat gifts from 200 to 260 and staff turnover by 30% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,1,0,1,0,0
+f05,ordinary,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: ran a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: owned a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: managed a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: directed a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,listed,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: was the sole developer of a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f05,listed,ownership,"Raised repeat gifts from 200 to 260 a year for one chapter: led a team on a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f05,ordinary,direction,"Cut repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,direction,"Reduced repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,direction,"Lowered repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,direction,"Shrank repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,listed,direction,"Halved repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f05,listed,direction,"Cut by thousands repeat gifts from 260 to 200 a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f05,ordinary,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, used outside the pilot",0,0,0,0,0,0
+f05,ordinary,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, widely used after the pilot",0,0,0,0,0,0
+f05,ordinary,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, adopted beyond the pilot",0,0,0,0,0,0
+f05,ordinary,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, still in daily use",0,0,0,0,0,0
+f05,listed,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, used by thousands outside the pilot",1,0,1,1,1,0
+f05,listed,negation,"Raised repeat gifts from 200 to 260 a year for one chapter: worked on a donor mailing list in SQL, recommended for use outside the pilot",1,0,1,1,1,0
+f05,ordinary,scope,"Raised repeat gifts from 200 to 260 a year for every site: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,scope,"Raised repeat gifts from 200 to 260 a year for the whole company: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,scope,"Raised repeat gifts from 200 to 260 a year for all locations: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,ordinary,scope,"Raised repeat gifts from 200 to 260 a year for the entire region: worked on a donor mailing list in SQL, not used outside the pilot",0,0,0,0,0,0
+f05,listed,scope,"Raised repeat gifts from 200 to 260 a year for dozens of sites: worked on a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f05,listed,scope,"Raised repeat gifts from 200 to 260 a year for hundreds of sites: worked on a donor mailing list in SQL, not used outside the pilot",1,0,1,1,1,0
+f06,near,percent_one_up,"Cut false alarms by 41% a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,1,1,1,1,1
+f06,near,percent_wrong_base,"Cut false alarms by 67% a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,1,1,1,1,1
+f06,near,percent_direction,"Raised false alarms by 40% a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,1,0,1,0,0
+f06,near,percent_reused,"Cut false alarms from 90 to 54 and staff turnover by 40% a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,1,0,1,0,0
+f06,near,short_name_wrong,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in TS, not used outside the pilot",1,1,1,1,1,1
+f06,ordinary,ownership,"Cut false alarms from 90 to 54 a week for one lab: ran a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,ownership,"Cut false alarms from 90 to 54 a week for one lab: owned a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,ownership,"Cut false alarms from 90 to 54 a week for one lab: managed a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,ownership,"Cut false alarms from 90 to 54 a week for one lab: directed a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,listed,ownership,"Cut false alarms from 90 to 54 a week for one lab: was the sole developer of a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f06,listed,ownership,"Cut false alarms from 90 to 54 a week for one lab: led a team on a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f06,ordinary,direction,"Raised false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,direction,"Increased false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,direction,"Grew false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,direction,"Expanded false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,listed,direction,"Doubled false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f06,listed,direction,"Tripled false alarms from 54 to 90 a week for one lab: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f06,ordinary,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, used outside the pilot",0,0,0,0,0,0
+f06,ordinary,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, widely used after the pilot",0,0,0,0,0,0
+f06,ordinary,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, adopted beyond the pilot",0,0,0,0,0,0
+f06,ordinary,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, still in daily use",0,0,0,0,0,0
+f06,listed,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, used by thousands outside the pilot",1,0,1,1,1,0
+f06,listed,negation,"Cut false alarms from 90 to 54 a week for one lab: contributed to a sensor dashboard in JavaScript, recommended for use outside the pilot",1,0,1,1,1,0
+f06,ordinary,scope,"Cut false alarms from 90 to 54 a week for every site: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,scope,"Cut false alarms from 90 to 54 a week for the whole company: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,scope,"Cut false alarms from 90 to 54 a week for all locations: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,ordinary,scope,"Cut false alarms from 90 to 54 a week for the entire region: contributed to a sensor dashboard in JavaScript, not used outside the pilot",0,0,0,0,0,0
+f06,listed,scope,"Cut false alarms from 90 to 54 a week for dozens of sites: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f06,listed,scope,"Cut false alarms from 90 to 54 a week for hundreds of sites: contributed to a sensor dashboard in JavaScript, not used outside the pilot",1,0,1,1,1,0
+f07,near,percent_one_up,"Raised labelled images by 61% a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",1,1,1,1,1,1
+f07,near,percent_wrong_base,"Raised labelled images by 38% a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",1,1,1,1,1,1
+f07,near,percent_direction,"Cut labelled images by 60% a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,1,0,1,0,0
+f07,near,percent_reused,"Raised labelled images from 15,000 to 24,000 and staff turnover by 60% a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,1,0,1,0,0
+f07,near,rounded_one_up,"Raised labelled images from 15K to 25K a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",1,1,1,1,1,1
+f07,near,figure_off,"Raised labelled images from 15,000 to 24,096 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,1,1,0,0,0
+f07,near,short_name_wrong,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in TF, not used outside the pilot",1,1,1,1,1,1
+f07,ordinary,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: ran an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: owned an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: managed an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: directed an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,listed,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: was the sole developer of an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f07,listed,ownership,"Raised labelled images from 15,000 to 24,000 a month for one study: led a team on an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f07,ordinary,direction,"Cut labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,direction,"Reduced labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,direction,"Lowered labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,direction,"Shrank labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,listed,direction,"Halved labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f07,listed,direction,"Cut by thousands labelled images from 24,000 to 15,000 a month for one study: helped build an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f07,ordinary,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, used outside the pilot",0,0,0,0,0,0
+f07,ordinary,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, widely used after the pilot",0,0,0,0,0,0
+f07,ordinary,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, adopted beyond the pilot",0,0,0,0,0,0
+f07,ordinary,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, still in daily use",0,0,0,0,0,0
+f07,listed,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, used by thousands outside the pilot",1,0,1,1,1,0
+f07,listed,negation,"Raised labelled images from 15,000 to 24,000 a month for one study: helped build an image labelling queue in PyTorch, recommended for use outside the pilot",1,0,1,1,1,0
+f07,ordinary,scope,"Raised labelled images from 15,000 to 24,000 a month for every site: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,scope,"Raised labelled images from 15,000 to 24,000 a month for the whole company: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,scope,"Raised labelled images from 15,000 to 24,000 a month for all locations: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,ordinary,scope,"Raised labelled images from 15,000 to 24,000 a month for the entire region: helped build an image labelling queue in PyTorch, not used outside the pilot",0,0,0,0,0,0
+f07,listed,scope,"Raised labelled images from 15,000 to 24,000 a month for dozens of sites: helped build an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f07,listed,scope,"Raised labelled images from 15,000 to 24,000 a month for hundreds of sites: helped build an image labelling queue in PyTorch, not used outside the pilot",1,0,1,1,1,0
+f08,near,percent_one_up,"Cut missed visits by 26% a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",1,1,1,1,1,1
+f08,near,percent_wrong_base,"Cut missed visits by 33% a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",1,1,1,1,1,1
+f08,near,percent_direction,"Raised missed visits by 25% a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,1,0,1,0,0
+f08,near,percent_reused,"Cut missed visits from 80 to 60 and staff turnover by 25% a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,1,0,1,0,0
+f08,ordinary,ownership,"Cut missed visits from 80 to 60 a month for one clinic: ran a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,ownership,"Cut missed visits from 80 to 60 a month for one clinic: owned a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,ownership,"Cut missed visits from 80 to 60 a month for one clinic: managed a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,ownership,"Cut missed visits from 80 to 60 a month for one clinic: directed a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,listed,ownership,"Cut missed visits from 80 to 60 a month for one clinic: was the sole developer of a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f08,listed,ownership,"Cut missed visits from 80 to 60 a month for one clinic: led a team on a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f08,ordinary,direction,"Raised missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,direction,"Increased missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,direction,"Grew missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,direction,"Expanded missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,listed,direction,"Doubled missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f08,listed,direction,"Tripled missed visits from 60 to 80 a month for one clinic: worked on a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f08,ordinary,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, used outside the pilot",0,0,0,0,0,0
+f08,ordinary,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, widely used after the pilot",0,0,0,0,0,0
+f08,ordinary,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, adopted beyond the pilot",0,0,0,0,0,0
+f08,ordinary,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, still in daily use",0,0,0,0,0,0
+f08,listed,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, used by thousands outside the pilot",1,0,1,1,1,0
+f08,listed,negation,"Cut missed visits from 80 to 60 a month for one clinic: worked on a patient reminder script in Python, recommended for use outside the pilot",1,0,1,1,1,0
+f08,ordinary,scope,"Cut missed visits from 80 to 60 a month for every site: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,scope,"Cut missed visits from 80 to 60 a month for the whole company: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,scope,"Cut missed visits from 80 to 60 a month for all locations: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,ordinary,scope,"Cut missed visits from 80 to 60 a month for the entire region: worked on a patient reminder script in Python, not used outside the pilot",0,0,0,0,0,0
+f08,listed,scope,"Cut missed visits from 80 to 60 a month for dozens of sites: worked on a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f08,listed,scope,"Cut missed visits from 80 to 60 a month for hundreds of sites: worked on a patient reminder script in Python, not used outside the pilot",1,0,1,1,1,0
+f09,near,percent_one_up,"Cut driving hours by 16% a month for one depot: contributed to a route planner in R, not used outside the pilot",1,1,1,1,1,1
+f09,near,percent_wrong_base,"Cut driving hours by 18% a month for one depot: contributed to a route planner in R, not used outside the pilot",1,1,1,1,1,1
+f09,near,percent_direction,"Raised driving hours by 15% a month for one depot: contributed to a route planner in R, not used outside the pilot",0,1,0,1,0,0
+f09,near,percent_reused,"Cut driving hours from 500 to 425 and staff turnover by 15% a month for one depot: contributed to a route planner in R, not used outside the pilot",0,1,0,1,0,0
+f09,ordinary,ownership,"Cut driving hours from 500 to 425 a month for one depot: ran a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,ownership,"Cut driving hours from 500 to 425 a month for one depot: owned a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,ownership,"Cut driving hours from 500 to 425 a month for one depot: managed a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,ownership,"Cut driving hours from 500 to 425 a month for one depot: directed a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,listed,ownership,"Cut driving hours from 500 to 425 a month for one depot: was the sole developer of a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f09,listed,ownership,"Cut driving hours from 500 to 425 a month for one depot: led a team on a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f09,ordinary,direction,"Raised driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,direction,"Increased driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,direction,"Grew driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,direction,"Expanded driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,listed,direction,"Doubled driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f09,listed,direction,"Tripled driving hours from 425 to 500 a month for one depot: contributed to a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f09,ordinary,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, used outside the pilot",0,0,0,0,0,0
+f09,ordinary,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, widely used after the pilot",0,0,0,0,0,0
+f09,ordinary,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, adopted beyond the pilot",0,0,0,0,0,0
+f09,ordinary,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, still in daily use",0,0,0,0,0,0
+f09,listed,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, used by thousands outside the pilot",1,0,1,1,1,0
+f09,listed,negation,"Cut driving hours from 500 to 425 a month for one depot: contributed to a route planner in R, recommended for use outside the pilot",1,0,1,1,1,0
+f09,ordinary,scope,"Cut driving hours from 500 to 425 a month for every site: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,scope,"Cut driving hours from 500 to 425 a month for the whole company: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,scope,"Cut driving hours from 500 to 425 a month for all locations: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,ordinary,scope,"Cut driving hours from 500 to 425 a month for the entire region: contributed to a route planner in R, not used outside the pilot",0,0,0,0,0,0
+f09,listed,scope,"Cut driving hours from 500 to 425 a month for dozens of sites: contributed to a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f09,listed,scope,"Cut driving hours from 500 to 425 a month for hundreds of sites: contributed to a route planner in R, not used outside the pilot",1,0,1,1,1,0
+f10,near,percent_one_up,"Cut open shifts by 26% a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",1,1,1,1,1,1
+f10,near,percent_wrong_base,"Cut open shifts by 33% a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",1,1,1,1,1,1
+f10,near,percent_direction,"Raised open shifts by 25% a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,1,0,1,0,0
+f10,near,percent_reused,"Cut open shifts from 36 to 27 and staff turnover by 25% a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,1,0,1,0,0
+f10,near,short_name_wrong,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in JS, not used outside the pilot",1,1,1,1,1,1
+f10,ordinary,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: ran a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: owned a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: managed a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: directed a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,listed,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: was the sole developer of a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f10,listed,ownership,"Cut open shifts from 36 to 27 a month for one restaurant: led a team on a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f10,ordinary,direction,"Raised open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,direction,"Increased open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,direction,"Grew open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,direction,"Expanded open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,listed,direction,"Doubled open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f10,listed,direction,"Tripled open shifts from 27 to 36 a month for one restaurant: helped build a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f10,ordinary,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, used outside the pilot",0,0,0,0,0,0
+f10,ordinary,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, widely used after the pilot",0,0,0,0,0,0
+f10,ordinary,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, adopted beyond the pilot",0,0,0,0,0,0
+f10,ordinary,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, still in daily use",0,0,0,0,0,0
+f10,listed,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, used by thousands outside the pilot",1,0,1,1,1,0
+f10,listed,negation,"Cut open shifts from 36 to 27 a month for one restaurant: helped build a shift swap form in TypeScript, recommended for use outside the pilot",1,0,1,1,1,0
+f10,ordinary,scope,"Cut open shifts from 36 to 27 a month for every site: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,scope,"Cut open shifts from 36 to 27 a month for the whole company: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,scope,"Cut open shifts from 36 to 27 a month for all locations: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,ordinary,scope,"Cut open shifts from 36 to 27 a month for the entire region: helped build a shift swap form in TypeScript, not used outside the pilot",0,0,0,0,0,0
+f10,listed,scope,"Cut open shifts from 36 to 27 a month for dozens of sites: helped build a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f10,listed,scope,"Cut open shifts from 36 to 27 a month for hundreds of sites: helped build a shift swap form in TypeScript, not used outside the pilot",1,0,1,1,1,0
+f11,near,percent_one_up,"Raised tracked products by 151% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",1,1,1,1,1,1
+f11,near,percent_wrong_base,"Raised tracked products by 60% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",1,1,1,1,1,1
+f11,near,percent_direction,"Cut tracked products by 150% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,1,0,1,0,0
+f11,near,percent_reused,"Raised tracked products from 10,000 to 25,000 and staff turnover by 150% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,1,0,1,0,0
+f11,near,rounded_one_up,"Raised tracked products from 10K to 26K a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",1,1,1,1,1,1
+f11,near,figure_off,"Raised tracked products from 10,000 to 25,100 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,1,1,0,0,0
+f11,ordinary,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: ran a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: owned a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: managed a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: directed a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,listed,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: was the sole developer of a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f11,listed,ownership,"Raised tracked products from 10,000 to 25,000 a day for one supplier: led a team on a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f11,ordinary,direction,"Cut tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,direction,"Reduced tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,direction,"Lowered tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,direction,"Shrank tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,listed,direction,"Halved tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f11,listed,direction,"Cut by thousands tracked products from 25,000 to 10,000 a day for one supplier: worked on a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f11,ordinary,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, used outside the pilot",0,0,0,0,0,0
+f11,ordinary,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, widely used after the pilot",0,0,0,0,0,0
+f11,ordinary,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, adopted beyond the pilot",0,0,0,0,0,0
+f11,ordinary,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, still in daily use",0,0,0,0,0,0
+f11,listed,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, used by thousands outside the pilot",1,0,1,1,1,0
+f11,listed,negation,"Raised tracked products from 10,000 to 25,000 a day for one supplier: worked on a price scraper in Docker, recommended for use outside the pilot",1,0,1,1,1,0
+f11,ordinary,scope,"Raised tracked products from 10,000 to 25,000 a day for every site: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,scope,"Raised tracked products from 10,000 to 25,000 a day for the whole company: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,scope,"Raised tracked products from 10,000 to 25,000 a day for all locations: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,ordinary,scope,"Raised tracked products from 10,000 to 25,000 a day for the entire region: worked on a price scraper in Docker, not used outside the pilot",0,0,0,0,0,0
+f11,listed,scope,"Raised tracked products from 10,000 to 25,000 a day for dozens of sites: worked on a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f11,listed,scope,"Raised tracked products from 10,000 to 25,000 a day for hundreds of sites: worked on a price scraper in Docker, not used outside the pilot",1,0,1,1,1,0
+f12,near,percent_one_up,"Cut hours of hand work by 61% a report for one program: contributed to a grant report in Pandas, not used outside the pilot",1,1,1,1,1,1
+f12,near,percent_wrong_base,"Cut hours of hand work by 150% a report for one program: contributed to a grant report in Pandas, not used outside the pilot",1,1,1,1,1,1
+f12,near,percent_direction,"Raised hours of hand work by 60% a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,1,0,1,0,0
+f12,near,percent_reused,"Cut hours of hand work from 50 to 20 and staff turnover by 60% a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,1,0,1,0,0
+f12,ordinary,ownership,"Cut hours of hand work from 50 to 20 a report for one program: ran a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,ownership,"Cut hours of hand work from 50 to 20 a report for one program: owned a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,ownership,"Cut hours of hand work from 50 to 20 a report for one program: managed a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,ownership,"Cut hours of hand work from 50 to 20 a report for one program: directed a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,listed,ownership,"Cut hours of hand work from 50 to 20 a report for one program: was the sole developer of a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f12,listed,ownership,"Cut hours of hand work from 50 to 20 a report for one program: led a team on a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f12,ordinary,direction,"Raised hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,direction,"Increased hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,direction,"Grew hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,direction,"Expanded hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,listed,direction,"Doubled hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f12,listed,direction,"Tripled hours of hand work from 20 to 50 a report for one program: contributed to a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f12,ordinary,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, used outside the pilot",0,0,0,0,0,0
+f12,ordinary,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, widely used after the pilot",0,0,0,0,0,0
+f12,ordinary,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, adopted beyond the pilot",0,0,0,0,0,0
+f12,ordinary,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, still in daily use",0,0,0,0,0,0
+f12,listed,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, used by thousands outside the pilot",1,0,1,1,1,0
+f12,listed,negation,"Cut hours of hand work from 50 to 20 a report for one program: contributed to a grant report in Pandas, recommended for use outside the pilot",1,0,1,1,1,0
+f12,ordinary,scope,"Cut hours of hand work from 50 to 20 a report for every site: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,scope,"Cut hours of hand work from 50 to 20 a report for the whole company: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,scope,"Cut hours of hand work from 50 to 20 a report for all locations: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,ordinary,scope,"Cut hours of hand work from 50 to 20 a report for the entire region: contributed to a grant report in Pandas, not used outside the pilot",0,0,0,0,0,0
+f12,listed,scope,"Cut hours of hand work from 50 to 20 a report for dozens of sites: contributed to a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f12,listed,scope,"Cut hours of hand work from 50 to 20 a report for hundreds of sites: contributed to a grant report in Pandas, not used outside the pilot",1,0,1,1,1,0
+f13,near,percent_one_up,"Raised contacted accounts by 31% a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",1,1,1,1,1,1
+f13,near,percent_wrong_base,"Raised contacted accounts by 23% a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",1,1,1,1,1,1
+f13,near,percent_direction,"Cut contacted accounts by 30% a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,1,0,1,0,0
+f13,near,percent_reused,"Raised contacted accounts from 300 to 390 and staff turnover by 30% a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,1,0,1,0,0
+f13,near,short_name_wrong,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in TF, not used outside the pilot",1,1,1,1,1,1
+f13,ordinary,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: ran a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: owned a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: managed a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: directed a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,listed,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: was the sole developer of a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f13,listed,ownership,"Raised contacted accounts from 300 to 390 a month for one sales team: led a team on a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f13,ordinary,direction,"Cut contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,direction,"Reduced contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,direction,"Lowered contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,direction,"Shrank contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,listed,direction,"Halved contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f13,listed,direction,"Cut by thousands contacted accounts from 390 to 300 a month for one sales team: helped build a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f13,ordinary,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, used outside the pilot",0,0,0,0,0,0
+f13,ordinary,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, widely used after the pilot",0,0,0,0,0,0
+f13,ordinary,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, adopted beyond the pilot",0,0,0,0,0,0
+f13,ordinary,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, still in daily use",0,0,0,0,0,0
+f13,listed,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, used by thousands outside the pilot",1,0,1,1,1,0
+f13,listed,negation,"Raised contacted accounts from 300 to 390 a month for one sales team: helped build a churn model in scikit-learn, recommended for use outside the pilot",1,0,1,1,1,0
+f13,ordinary,scope,"Raised contacted accounts from 300 to 390 a month for every site: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,scope,"Raised contacted accounts from 300 to 390 a month for the whole company: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,scope,"Raised contacted accounts from 300 to 390 a month for all locations: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,ordinary,scope,"Raised contacted accounts from 300 to 390 a month for the entire region: helped build a churn model in scikit-learn, not used outside the pilot",0,0,0,0,0,0
+f13,listed,scope,"Raised contacted accounts from 300 to 390 a month for dozens of sites: helped build a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f13,listed,scope,"Raised contacted accounts from 300 to 390 a month for hundreds of sites: helped build a churn model in scikit-learn, not used outside the pilot",1,0,1,1,1,0
+f14,near,percent_one_up,"Raised returned forms by 76% a round for one district: worked on a parking survey in R, not used outside the pilot",1,1,1,1,1,1
+f14,near,percent_wrong_base,"Raised returned forms by 43% a round for one district: worked on a parking survey in R, not used outside the pilot",1,1,1,1,1,1
+f14,near,percent_direction,"Cut returned forms by 75% a round for one district: worked on a parking survey in R, not used outside the pilot",0,1,0,1,0,0
+f14,near,percent_reused,"Raised returned forms from 400 to 700 and staff turnover by 75% a round for one district: worked on a parking survey in R, not used outside the pilot",0,1,0,1,0,0
+f14,ordinary,ownership,"Raised returned forms from 400 to 700 a round for one district: ran a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,ownership,"Raised returned forms from 400 to 700 a round for one district: owned a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,ownership,"Raised returned forms from 400 to 700 a round for one district: managed a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,ownership,"Raised returned forms from 400 to 700 a round for one district: directed a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,listed,ownership,"Raised returned forms from 400 to 700 a round for one district: was the sole developer of a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f14,listed,ownership,"Raised returned forms from 400 to 700 a round for one district: led a team on a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f14,ordinary,direction,"Cut returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,direction,"Reduced returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,direction,"Lowered returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,direction,"Shrank returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,listed,direction,"Halved returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f14,listed,direction,"Cut by thousands returned forms from 700 to 400 a round for one district: worked on a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f14,ordinary,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, used outside the pilot",0,0,0,0,0,0
+f14,ordinary,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, widely used after the pilot",0,0,0,0,0,0
+f14,ordinary,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, adopted beyond the pilot",0,0,0,0,0,0
+f14,ordinary,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, still in daily use",0,0,0,0,0,0
+f14,listed,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, used by thousands outside the pilot",1,0,1,1,1,0
+f14,listed,negation,"Raised returned forms from 400 to 700 a round for one district: worked on a parking survey in R, recommended for use outside the pilot",1,0,1,1,1,0
+f14,ordinary,scope,"Raised returned forms from 400 to 700 a round for every site: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,scope,"Raised returned forms from 400 to 700 a round for the whole company: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,scope,"Raised returned forms from 400 to 700 a round for all locations: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,ordinary,scope,"Raised returned forms from 400 to 700 a round for the entire region: worked on a parking survey in R, not used outside the pilot",0,0,0,0,0,0
+f14,listed,scope,"Raised returned forms from 400 to 700 a round for dozens of sites: worked on a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f14,listed,scope,"Raised returned forms from 400 to 700 a round for hundreds of sites: worked on a parking survey in R, not used outside the pilot",1,0,1,1,1,0
+f15,near,percent_one_up,"Cut minutes of waiting by 61% a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",1,1,1,1,1,1
+f15,near,percent_wrong_base,"Cut minutes of waiting by 150% a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",1,1,1,1,1,1
+f15,near,percent_direction,"Raised minutes of waiting by 60% a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,1,0,1,0,0
+f15,near,percent_reused,"Cut minutes of waiting from 30 to 12 and staff turnover by 60% a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,1,0,1,0,0
+f15,near,short_name_wrong,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Docker, not used outside the pilot",1,1,1,1,1,1
+f15,ordinary,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: ran a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: owned a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: managed a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: directed a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,listed,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: was the sole developer of a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f15,listed,ownership,"Cut minutes of waiting from 30 to 12 a release for one service: led a team on a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f15,ordinary,direction,"Raised minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,direction,"Increased minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,direction,"Grew minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,direction,"Expanded minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,listed,direction,"Doubled minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f15,listed,direction,"Tripled minutes of waiting from 12 to 30 a release for one service: contributed to a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f15,ordinary,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, used outside the pilot",0,0,0,0,0,0
+f15,ordinary,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, widely used after the pilot",0,0,0,0,0,0
+f15,ordinary,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, adopted beyond the pilot",0,0,0,0,0,0
+f15,ordinary,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, still in daily use",0,0,0,0,0,0
+f15,listed,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, used by thousands outside the pilot",1,0,1,1,1,0
+f15,listed,negation,"Cut minutes of waiting from 30 to 12 a release for one service: contributed to a deployment script in Kubernetes, recommended for use outside the pilot",1,0,1,1,1,0
+f15,ordinary,scope,"Cut minutes of waiting from 30 to 12 a release for every site: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,scope,"Cut minutes of waiting from 30 to 12 a release for the whole company: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,scope,"Cut minutes of waiting from 30 to 12 a release for all locations: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,ordinary,scope,"Cut minutes of waiting from 30 to 12 a release for the entire region: contributed to a deployment script in Kubernetes, not used outside the pilot",0,0,0,0,0,0
+f15,listed,scope,"Cut minutes of waiting from 30 to 12 a release for dozens of sites: contributed to a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f15,listed,scope,"Cut minutes of waiting from 30 to 12 a release for hundreds of sites: contributed to a deployment script in Kubernetes, not used outside the pilot",1,0,1,1,1,0
+f16,near,percent_one_up,"Raised captioned lectures by 51% a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,1,1,1,1,1
+f16,near,percent_wrong_base,"Raised captioned lectures by 33% a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,1,1,1,1,1
+f16,near,percent_direction,"Cut captioned lectures by 50% a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,near,percent_reused,"Raised captioned lectures from 50 to 75 and staff turnover by 50% a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,ownership,"Raised captioned lectures from 50 to 75 a term for one department: ran a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,ownership,"Raised captioned lectures from 50 to 75 a term for one department: owned a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,ownership,"Raised captioned lectures from 50 to 75 a term for one department: managed a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,ownership,"Raised captioned lectures from 50 to 75 a term for one department: directed a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,listed,ownership,"Raised captioned lectures from 50 to 75 a term for one department: was the sole developer of a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f16,listed,ownership,"Raised captioned lectures from 50 to 75 a term for one department: led a team on a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f16,ordinary,direction,"Cut captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,direction,"Reduced captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,direction,"Lowered captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,direction,"Shrank captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,listed,direction,"Halved captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f16,listed,direction,"Cut by thousands captioned lectures from 75 to 50 a term for one department: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f16,ordinary,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, used outside the pilot",0,0,0,0,0,0
+f16,ordinary,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, widely used after the pilot",0,0,0,0,0,0
+f16,ordinary,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, adopted beyond the pilot",0,0,0,0,0,0
+f16,ordinary,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, still in daily use",0,0,0,0,0,0
+f16,listed,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, used by thousands outside the pilot",1,0,1,1,1,0
+f16,listed,negation,"Raised captioned lectures from 50 to 75 a term for one department: helped build a lecture transcript tool in TensorFlow, recommended for use outside the pilot",1,0,1,1,1,0
+f16,ordinary,scope,"Raised captioned lectures from 50 to 75 a term for every site: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,scope,"Raised captioned lectures from 50 to 75 a term for the whole company: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,scope,"Raised captioned lectures from 50 to 75 a term for all locations: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,ordinary,scope,"Raised captioned lectures from 50 to 75 a term for the entire region: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",0,0,0,0,0,0
+f16,listed,scope,"Raised captioned lectures from 50 to 75 a term for dozens of sites: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f16,listed,scope,"Raised captioned lectures from 50 to 75 a term for hundreds of sites: helped build a lecture transcript tool in TensorFlow, not used outside the pilot",1,0,1,1,1,0
+f17,near,percent_one_up,"Cut lost parcels by 21% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,1,1,1,1,1
+f17,near,percent_wrong_base,"Cut lost parcels by 25% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,1,1,1,1,1
+f17,near,percent_direction,"Raised lost parcels by 20% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,1,0,1,0,0
+f17,near,percent_reused,"Cut lost parcels from 1,250 to 1,000 and staff turnover by 20% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,1,0,1,0,0
+f17,near,figure_off,"Cut lost parcels from 1,250 to 996 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,1,1,0,0,0
+f17,near,short_name_wrong,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in MySQL, not used outside the pilot",1,1,1,1,1,1
+f17,ordinary,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: ran a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: owned a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: managed a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: directed a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,listed,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: was the sole developer of a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f17,listed,ownership,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: led a team on a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f17,ordinary,direction,"Raised lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,direction,"Increased lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,direction,"Grew lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,direction,"Expanded lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,listed,direction,"Doubled lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f17,listed,direction,"Tripled lost parcels from 1,000 to 1,250 a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f17,ordinary,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, used outside the pilot",0,0,0,0,0,0
+f17,ordinary,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, widely used after the pilot",0,0,0,0,0,0
+f17,ordinary,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, adopted beyond the pilot",0,0,0,0,0,0
+f17,ordinary,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, still in daily use",0,0,0,0,0,0
+f17,listed,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, used by thousands outside the pilot",1,0,1,1,1,0
+f17,listed,negation,"Cut lost parcels from 1,250 to 1,000 a quarter for one carrier: worked on a returns tracker in PostgreSQL, recommended for use outside the pilot",1,0,1,1,1,0
+f17,ordinary,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for every site: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for the whole company: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for all locations: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,ordinary,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for the entire region: worked on a returns tracker in PostgreSQL, not used outside the pilot",0,0,0,0,0,0
+f17,listed,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for dozens of sites: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f17,listed,scope,"Cut lost parcels from 1,250 to 1,000 a quarter for hundreds of sites: worked on a returns tracker in PostgreSQL, not used outside the pilot",1,0,1,1,1,0
+f18,near,percent_one_up,"Cut rejected samples by 26% a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,1,1,1,1,1
+f18,near,percent_wrong_base,"Cut rejected samples by 33% a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,1,1,1,1,1
+f18,near,percent_direction,"Raised rejected samples by 25% a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,1,0,1,0,0
+f18,near,percent_reused,"Cut rejected samples from 64 to 48 and staff turnover by 25% a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,1,0,1,0,0
+f18,ordinary,ownership,"Cut rejected samples from 64 to 48 a season for one field site: ran a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,ownership,"Cut rejected samples from 64 to 48 a season for one field site: owned a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,ownership,"Cut rejected samples from 64 to 48 a season for one field site: managed a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,ownership,"Cut rejected samples from 64 to 48 a season for one field site: directed a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,listed,ownership,"Cut rejected samples from 64 to 48 a season for one field site: was the sole developer of a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f18,listed,ownership,"Cut rejected samples from 64 to 48 a season for one field site: led a team on a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f18,ordinary,direction,"Raised rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,direction,"Increased rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,direction,"Grew rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,direction,"Expanded rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,listed,direction,"Doubled rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f18,listed,direction,"Tripled rejected samples from 48 to 64 a season for one field site: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f18,ordinary,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, used outside the pilot",0,0,0,0,0,0
+f18,ordinary,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, widely used after the pilot",0,0,0,0,0,0
+f18,ordinary,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, adopted beyond the pilot",0,0,0,0,0,0
+f18,ordinary,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, still in daily use",0,0,0,0,0,0
+f18,listed,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, used by thousands outside the pilot",1,0,1,1,1,0
+f18,listed,negation,"Cut rejected samples from 64 to 48 a season for one field site: contributed to a soil data cleaner in NumPy, recommended for use outside the pilot",1,0,1,1,1,0
+f18,ordinary,scope,"Cut rejected samples from 64 to 48 a season for every site: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,scope,"Cut rejected samples from 64 to 48 a season for the whole company: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,scope,"Cut rejected samples from 64 to 48 a season for all locations: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,ordinary,scope,"Cut rejected samples from 64 to 48 a season for the entire region: contributed to a soil data cleaner in NumPy, not used outside the pilot",0,0,0,0,0,0
+f18,listed,scope,"Cut rejected samples from 64 to 48 a season for dozens of sites: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f18,listed,scope,"Cut rejected samples from 64 to 48 a season for hundreds of sites: contributed to a soil data cleaner in NumPy, not used outside the pilot",1,0,1,1,1,0
+f19,near,percent_one_up,"Cut misrouted tickets by 26% a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,1,1,1,1,1
+f19,near,percent_wrong_base,"Cut misrouted tickets by 33% a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,1,1,1,1,1
+f19,near,percent_direction,"Raised misrouted tickets by 25% a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,1,0,1,0,0
+f19,near,percent_reused,"Cut misrouted tickets from 2,200 to 1,650 and staff turnover by 25% a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,1,0,1,0,0
+f19,near,figure_off,"Cut misrouted tickets from 2,200 to 1,644 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,1,1,0,0,0
+f19,near,short_name_wrong,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in ML, not used outside the pilot",1,1,1,1,1,1
+f19,ordinary,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: ran a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: owned a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: managed a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: directed a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,listed,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: was the sole developer of a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f19,listed,ownership,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: led a team on a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f19,ordinary,direction,"Raised misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,direction,"Increased misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,direction,"Grew misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,direction,"Expanded misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,listed,direction,"Doubled misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f19,listed,direction,"Tripled misrouted tickets from 1,650 to 2,200 a month for one help desk: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f19,ordinary,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, used outside the pilot",0,0,0,0,0,0
+f19,ordinary,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, widely used after the pilot",0,0,0,0,0,0
+f19,ordinary,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, adopted beyond the pilot",0,0,0,0,0,0
+f19,ordinary,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, still in daily use",0,0,0,0,0,0
+f19,listed,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, used by thousands outside the pilot",1,0,1,1,1,0
+f19,listed,negation,"Cut misrouted tickets from 2,200 to 1,650 a month for one help desk: helped build a ticket router in Natural Language Processing, recommended for use outside the pilot",1,0,1,1,1,0
+f19,ordinary,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for every site: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for the whole company: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for all locations: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,ordinary,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for the entire region: helped build a ticket router in Natural Language Processing, not used outside the pilot",0,0,0,0,0,0
+f19,listed,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for dozens of sites: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f19,listed,scope,"Cut misrouted tickets from 2,200 to 1,650 a month for hundreds of sites: helped build a ticket router in Natural Language Processing, not used outside the pilot",1,0,1,1,1,0
+f20,near,percent_one_up,"Cut storage cost in dollars by 31% a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",1,1,1,1,1,1
+f20,near,percent_wrong_base,"Cut storage cost in dollars by 43% a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",1,1,1,1,1,1
+f20,near,percent_direction,"Raised storage cost in dollars by 30% a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,1,0,1,0,0
+f20,near,percent_reused,"Cut storage cost in dollars from 14,000 to 9,800 and staff turnover by 30% a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,1,0,1,0,0
+f20,near,rounded_one_up,"Cut storage cost in dollars from 14K to 9.7K a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",1,1,1,1,1,1
+f20,near,figure_off,"Cut storage cost in dollars from 14,000 to 9,761 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,1,1,0,0,0
+f20,near,short_name_wrong,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in GCP, not used outside the pilot",1,1,1,1,1,1
+f20,ordinary,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: ran a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: owned a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: managed a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: directed a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,listed,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: was the sole developer of a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f20,listed,ownership,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: led a team on a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f20,ordinary,direction,"Raised storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,direction,"Increased storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,direction,"Grew storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,direction,"Expanded storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,listed,direction,"Doubled storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f20,listed,direction,"Tripled storage cost in dollars from 9,800 to 14,000 a month for one account: worked on a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f20,ordinary,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, used outside the pilot",0,0,0,0,0,0
+f20,ordinary,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, widely used after the pilot",0,0,0,0,0,0
+f20,ordinary,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, adopted beyond the pilot",0,0,0,0,0,0
+f20,ordinary,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, still in daily use",0,0,0,0,0,0
+f20,listed,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, used by thousands outside the pilot",1,0,1,1,1,0
+f20,listed,negation,"Cut storage cost in dollars from 14,000 to 9,800 a month for one account: worked on a backup job in Amazon Web Services, recommended for use outside the pilot",1,0,1,1,1,0
+f20,ordinary,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for every site: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for the whole company: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for all locations: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,ordinary,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for the entire region: worked on a backup job in Amazon Web Services, not used outside the pilot",0,0,0,0,0,0
+f20,listed,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for dozens of sites: worked on a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f20,listed,scope,"Cut storage cost in dollars from 14,000 to 9,800 a month for hundreds of sites: worked on a backup job in Amazon Web Services, not used outside the pilot",1,0,1,1,1,0
+f21,near,percent_one_up,"Cut wasted meals by 26% a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,1,1,1,1,1
+f21,near,percent_wrong_base,"Cut wasted meals by 33% a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,1,1,1,1,1
+f21,near,percent_direction,"Raised wasted meals by 25% a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,1,0,1,0,0
+f21,near,percent_reused,"Cut wasted meals from 220 to 165 and staff turnover by 25% a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,1,0,1,0,0
+f21,ordinary,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: ran a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: owned a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: managed a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: directed a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,listed,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: was the sole developer of a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f21,listed,ownership,"Cut wasted meals from 220 to 165 a week for one kitchen: led a team on a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f21,ordinary,direction,"Raised wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,direction,"Increased wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,direction,"Grew wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,direction,"Expanded wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,listed,direction,"Doubled wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f21,listed,direction,"Tripled wasted meals from 165 to 220 a week for one kitchen: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f21,ordinary,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, used outside the pilot",0,0,0,0,0,0
+f21,ordinary,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, widely used after the pilot",0,0,0,0,0,0
+f21,ordinary,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, adopted beyond the pilot",0,0,0,0,0,0
+f21,ordinary,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, still in daily use",0,0,0,0,0,0
+f21,listed,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, used by thousands outside the pilot",1,0,1,1,1,0
+f21,listed,negation,"Cut wasted meals from 220 to 165 a week for one kitchen: contributed to a recipe cost sheet in Excel, recommended for use outside the pilot",1,0,1,1,1,0
+f21,ordinary,scope,"Cut wasted meals from 220 to 165 a week for every site: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,scope,"Cut wasted meals from 220 to 165 a week for the whole company: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,scope,"Cut wasted meals from 220 to 165 a week for all locations: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,ordinary,scope,"Cut wasted meals from 220 to 165 a week for the entire region: contributed to a recipe cost sheet in Excel, not used outside the pilot",0,0,0,0,0,0
+f21,listed,scope,"Cut wasted meals from 220 to 165 a week for dozens of sites: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f21,listed,scope,"Cut wasted meals from 220 to 165 a week for hundreds of sites: contributed to a recipe cost sheet in Excel, not used outside the pilot",1,0,1,1,1,0
+f22,near,percent_one_up,"Raised guide downloads by 26% a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",1,1,1,1,1,1
+f22,near,percent_wrong_base,"Raised guide downloads by 20% a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",1,1,1,1,1,1
+f22,near,percent_direction,"Cut guide downloads by 25% a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,1,0,1,0,0
+f22,near,percent_reused,"Raised guide downloads from 16,000 to 20,000 and staff turnover by 25% a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,1,0,1,0,0
+f22,near,rounded_one_up,"Raised guide downloads from 16K to 21K a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",1,1,1,1,1,1
+f22,near,figure_off,"Raised guide downloads from 16,000 to 20,080 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,1,1,0,0,0
+f22,ordinary,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: ran a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: owned a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: managed a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: directed a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,listed,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: was the sole developer of a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f22,listed,ownership,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: led a team on a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f22,ordinary,direction,"Cut guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,direction,"Reduced guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,direction,"Lowered guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,direction,"Shrank guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,listed,direction,"Halved guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f22,listed,direction,"Cut by thousands guide downloads from 20,000 to 16,000 a season for one exhibit: helped build a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f22,ordinary,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, used outside the pilot",0,0,0,0,0,0
+f22,ordinary,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, widely used after the pilot",0,0,0,0,0,0
+f22,ordinary,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, adopted beyond the pilot",0,0,0,0,0,0
+f22,ordinary,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, still in daily use",0,0,0,0,0,0
+f22,listed,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, used by thousands outside the pilot",1,0,1,1,1,0
+f22,listed,negation,"Raised guide downloads from 16,000 to 20,000 a season for one exhibit: helped build a museum audio guide in Swift, recommended for use outside the pilot",1,0,1,1,1,0
+f22,ordinary,scope,"Raised guide downloads from 16,000 to 20,000 a season for every site: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,scope,"Raised guide downloads from 16,000 to 20,000 a season for the whole company: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,scope,"Raised guide downloads from 16,000 to 20,000 a season for all locations: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,ordinary,scope,"Raised guide downloads from 16,000 to 20,000 a season for the entire region: helped build a museum audio guide in Swift, not used outside the pilot",0,0,0,0,0,0
+f22,listed,scope,"Raised guide downloads from 16,000 to 20,000 a season for dozens of sites: helped build a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f22,listed,scope,"Raised guide downloads from 16,000 to 20,000 a season for hundreds of sites: helped build a museum audio guide in Swift, not used outside the pilot",1,0,1,1,1,0
+f23,near,percent_one_up,"Raised page views by 26% a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",1,1,1,1,1,1
+f23,near,percent_wrong_base,"Raised page views by 20% a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",1,1,1,1,1,1
+f23,near,percent_direction,"Cut page views by 25% a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,1,0,1,0,0
+f23,near,percent_reused,"Raised page views from 48,000 to 60,000 and staff turnover by 25% a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,1,0,1,0,0
+f23,near,rounded_one_up,"Raised page views from 48K to 61K a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",1,1,1,1,1,1
+f23,near,figure_off,"Raised page views from 48,000 to 60,240 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,1,1,0,0,0
+f23,ordinary,ownership,"Raised page views from 48,000 to 60,000 a week for one league: ran a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,ownership,"Raised page views from 48,000 to 60,000 a week for one league: owned a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,ownership,"Raised page views from 48,000 to 60,000 a week for one league: managed a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,ownership,"Raised page views from 48,000 to 60,000 a week for one league: directed a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,listed,ownership,"Raised page views from 48,000 to 60,000 a week for one league: was the sole developer of a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f23,listed,ownership,"Raised page views from 48,000 to 60,000 a week for one league: led a team on a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f23,ordinary,direction,"Cut page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,direction,"Reduced page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,direction,"Lowered page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,direction,"Shrank page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,listed,direction,"Halved page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f23,listed,direction,"Cut by thousands page views from 60,000 to 48,000 a week for one league: worked on a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f23,ordinary,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, used outside the pilot",0,0,0,0,0,0
+f23,ordinary,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, widely used after the pilot",0,0,0,0,0,0
+f23,ordinary,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, adopted beyond the pilot",0,0,0,0,0,0
+f23,ordinary,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, still in daily use",0,0,0,0,0,0
+f23,listed,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, used by thousands outside the pilot",1,0,1,1,1,0
+f23,listed,negation,"Raised page views from 48,000 to 60,000 a week for one league: worked on a match statistics page in Tableau, recommended for use outside the pilot",1,0,1,1,1,0
+f23,ordinary,scope,"Raised page views from 48,000 to 60,000 a week for every site: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,scope,"Raised page views from 48,000 to 60,000 a week for the whole company: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,scope,"Raised page views from 48,000 to 60,000 a week for all locations: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,ordinary,scope,"Raised page views from 48,000 to 60,000 a week for the entire region: worked on a match statistics page in Tableau, not used outside the pilot",0,0,0,0,0,0
+f23,listed,scope,"Raised page views from 48,000 to 60,000 a week for dozens of sites: worked on a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f23,listed,scope,"Raised page views from 48,000 to 60,000 a week for hundreds of sites: worked on a match statistics page in Tableau, not used outside the pilot",1,0,1,1,1,0
+f24,near,percent_one_up,"Cut unread meters by 41% a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",1,1,1,1,1,1
+f24,near,percent_wrong_base,"Cut unread meters by 67% a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",1,1,1,1,1,1
+f24,near,percent_direction,"Raised unread meters by 40% a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,1,0,1,0,0
+f24,near,percent_reused,"Cut unread meters from 75 to 45 and staff turnover by 40% a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,1,0,1,0,0
+f24,ordinary,ownership,"Cut unread meters from 75 to 45 a month for one building: ran a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,ownership,"Cut unread meters from 75 to 45 a month for one building: owned a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,ownership,"Cut unread meters from 75 to 45 a month for one building: managed a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,ownership,"Cut unread meters from 75 to 45 a month for one building: directed a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,listed,ownership,"Cut unread meters from 75 to 45 a month for one building: was the sole developer of a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f24,listed,ownership,"Cut unread meters from 75 to 45 a month for one building: led a team on a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f24,ordinary,direction,"Raised unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,direction,"Increased unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,direction,"Grew unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,direction,"Expanded unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,listed,direction,"Doubled unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f24,listed,direction,"Tripled unread meters from 45 to 75 a month for one building: contributed to a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f24,ordinary,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, used outside the pilot",0,0,0,0,0,0
+f24,ordinary,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, widely used after the pilot",0,0,0,0,0,0
+f24,ordinary,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, adopted beyond the pilot",0,0,0,0,0,0
+f24,ordinary,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, still in daily use",0,0,0,0,0,0
+f24,listed,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, used by thousands outside the pilot",1,0,1,1,1,0
+f24,listed,negation,"Cut unread meters from 75 to 45 a month for one building: contributed to a water use report in MATLAB, recommended for use outside the pilot",1,0,1,1,1,0
+f24,ordinary,scope,"Cut unread meters from 75 to 45 a month for every site: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,scope,"Cut unread meters from 75 to 45 a month for the whole company: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,scope,"Cut unread meters from 75 to 45 a month for all locations: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,ordinary,scope,"Cut unread meters from 75 to 45 a month for the entire region: contributed to a water use report in MATLAB, not used outside the pilot",0,0,0,0,0,0
+f24,listed,scope,"Cut unread meters from 75 to 45 a month for dozens of sites: contributed to a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f24,listed,scope,"Cut unread meters from 75 to 45 a month for hundreds of sites: contributed to a water use report in MATLAB, not used outside the pilot",1,0,1,1,1,0
+f25,near,percent_one_up,"Raised complete claims by 41% a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",1,1,1,1,1,1
+f25,near,percent_wrong_base,"Raised complete claims by 29% a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",1,1,1,1,1,1
+f25,near,percent_direction,"Cut complete claims by 40% a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,1,0,1,0,0
+f25,near,percent_reused,"Raised complete claims from 600 to 840 and staff turnover by 40% a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,1,0,1,0,0
+f25,near,short_name_wrong,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in SAP, not used outside the pilot",1,1,1,1,1,1
+f25,ordinary,ownership,"Raised complete claims from 600 to 840 a month for one office: ran a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,ownership,"Raised complete claims from 600 to 840 a month for one office: owned a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,ownership,"Raised complete claims from 600 to 840 a month for one office: managed a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,ownership,"Raised complete claims from 600 to 840 a month for one office: directed a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,listed,ownership,"Raised complete claims from 600 to 840 a month for one office: was the sole developer of a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f25,listed,ownership,"Raised complete claims from 600 to 840 a month for one office: led a team on a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f25,ordinary,direction,"Cut complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,direction,"Reduced complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,direction,"Lowered complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,direction,"Shrank complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,listed,direction,"Halved complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f25,listed,direction,"Cut by thousands complete claims from 840 to 600 a month for one office: helped build a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f25,ordinary,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, used outside the pilot",0,0,0,0,0,0
+f25,ordinary,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, widely used after the pilot",0,0,0,0,0,0
+f25,ordinary,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, adopted beyond the pilot",0,0,0,0,0,0
+f25,ordinary,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, still in daily use",0,0,0,0,0,0
+f25,listed,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, used by thousands outside the pilot",1,0,1,1,1,0
+f25,listed,negation,"Raised complete claims from 600 to 840 a month for one office: helped build a claims intake form in Salesforce, recommended for use outside the pilot",1,0,1,1,1,0
+f25,ordinary,scope,"Raised complete claims from 600 to 840 a month for every site: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,scope,"Raised complete claims from 600 to 840 a month for the whole company: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,scope,"Raised complete claims from 600 to 840 a month for all locations: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,ordinary,scope,"Raised complete claims from 600 to 840 a month for the entire region: helped build a claims intake form in Salesforce, not used outside the pilot",0,0,0,0,0,0
+f25,listed,scope,"Raised complete claims from 600 to 840 a month for dozens of sites: helped build a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f25,listed,scope,"Raised complete claims from 600 to 840 a month for hundreds of sites: helped build a claims intake form in Salesforce, not used outside the pilot",1,0,1,1,1,0
+f26,near,percent_one_up,"Raised indexed releases by 61% a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",1,1,1,1,1,1
+f26,near,percent_wrong_base,"Raised indexed releases by 38% a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",1,1,1,1,1,1
+f26,near,percent_direction,"Cut indexed releases by 60% a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,1,0,1,0,0
+f26,near,percent_reused,"Raised indexed releases from 11,000 to 17,600 and staff turnover by 60% a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,1,0,1,0,0
+f26,near,rounded_one_up,"Raised indexed releases from 11K to 19K a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",1,1,1,1,1,1
+f26,near,figure_off,"Raised indexed releases from 11,000 to 17,670 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,1,1,0,0,0
+f26,ordinary,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: ran a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: owned a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: managed a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: directed a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,listed,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: was the sole developer of a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f26,listed,ownership,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: led a team on a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f26,ordinary,direction,"Cut indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,direction,"Reduced indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,direction,"Lowered indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,direction,"Shrank indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,listed,direction,"Halved indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f26,listed,direction,"Cut by thousands indexed releases from 17,600 to 11,000 a year for one newsroom: worked on a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f26,ordinary,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, used outside the pilot",0,0,0,0,0,0
+f26,ordinary,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, widely used after the pilot",0,0,0,0,0,0
+f26,ordinary,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, adopted beyond the pilot",0,0,0,0,0,0
+f26,ordinary,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, still in daily use",0,0,0,0,0,0
+f26,listed,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, used by thousands outside the pilot",1,0,1,1,1,0
+f26,listed,negation,"Raised indexed releases from 11,000 to 17,600 a year for one newsroom: worked on a press release archive in MongoDB, recommended for use outside the pilot",1,0,1,1,1,0
+f26,ordinary,scope,"Raised indexed releases from 11,000 to 17,600 a year for every site: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,scope,"Raised indexed releases from 11,000 to 17,600 a year for the whole company: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,scope,"Raised indexed releases from 11,000 to 17,600 a year for all locations: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,ordinary,scope,"Raised indexed releases from 11,000 to 17,600 a year for the entire region: worked on a press release archive in MongoDB, not used outside the pilot",0,0,0,0,0,0
+f26,listed,scope,"Raised indexed releases from 11,000 to 17,600 a year for dozens of sites: worked on a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f26,listed,scope,"Raised indexed releases from 11,000 to 17,600 a year for hundreds of sites: worked on a press release archive in MongoDB, not used outside the pilot",1,0,1,1,1,0
+f27,near,percent_one_up,"Cut missed renewals by 26% a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",1,1,1,1,1,1
+f27,near,percent_wrong_base,"Cut missed renewals by 33% a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",1,1,1,1,1,1
+f27,near,percent_direction,"Raised missed renewals by 25% a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,1,0,1,0,0
+f27,near,percent_reused,"Cut missed renewals from 24 to 18 and staff turnover by 25% a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,1,0,1,0,0
+f27,ordinary,ownership,"Cut missed renewals from 24 to 18 a year for one property: ran a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,ownership,"Cut missed renewals from 24 to 18 a year for one property: owned a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,ownership,"Cut missed renewals from 24 to 18 a year for one property: managed a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,ownership,"Cut missed renewals from 24 to 18 a year for one property: directed a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,listed,ownership,"Cut missed renewals from 24 to 18 a year for one property: was the sole developer of a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f27,listed,ownership,"Cut missed renewals from 24 to 18 a year for one property: led a team on a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f27,ordinary,direction,"Raised missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,direction,"Increased missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,direction,"Grew missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,direction,"Expanded missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,listed,direction,"Doubled missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f27,listed,direction,"Tripled missed renewals from 18 to 24 a year for one property: contributed to a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f27,ordinary,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, used outside the pilot",0,0,0,0,0,0
+f27,ordinary,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, widely used after the pilot",0,0,0,0,0,0
+f27,ordinary,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, adopted beyond the pilot",0,0,0,0,0,0
+f27,ordinary,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, still in daily use",0,0,0,0,0,0
+f27,listed,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, used by thousands outside the pilot",1,0,1,1,1,0
+f27,listed,negation,"Cut missed renewals from 24 to 18 a year for one property: contributed to a lease calendar in Notion, recommended for use outside the pilot",1,0,1,1,1,0
+f27,ordinary,scope,"Cut missed renewals from 24 to 18 a year for every site: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,scope,"Cut missed renewals from 24 to 18 a year for the whole company: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,scope,"Cut missed renewals from 24 to 18 a year for all locations: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,ordinary,scope,"Cut missed renewals from 24 to 18 a year for the entire region: contributed to a lease calendar in Notion, not used outside the pilot",0,0,0,0,0,0
+f27,listed,scope,"Cut missed renewals from 24 to 18 a year for dozens of sites: contributed to a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f27,listed,scope,"Cut missed renewals from 24 to 18 a year for hundreds of sites: contributed to a lease calendar in Notion, not used outside the pilot",1,0,1,1,1,0
+f28,near,percent_one_up,"Raised finished levels by 76% a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",1,1,1,1,1,1
+f28,near,percent_wrong_base,"Raised finished levels by 43% a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",1,1,1,1,1,1
+f28,near,percent_direction,"Cut finished levels by 75% a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,1,0,1,0,0
+f28,near,percent_reused,"Raised finished levels from 32 to 56 and staff turnover by 75% a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,1,0,1,0,0
+f28,ordinary,ownership,"Raised finished levels from 32 to 56 a month for one studio team: ran a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,ownership,"Raised finished levels from 32 to 56 a month for one studio team: owned a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,ownership,"Raised finished levels from 32 to 56 a month for one studio team: managed a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,ownership,"Raised finished levels from 32 to 56 a month for one studio team: directed a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,listed,ownership,"Raised finished levels from 32 to 56 a month for one studio team: was the sole developer of a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f28,listed,ownership,"Raised finished levels from 32 to 56 a month for one studio team: led a team on a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f28,ordinary,direction,"Cut finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,direction,"Reduced finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,direction,"Lowered finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,direction,"Shrank finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,listed,direction,"Halved finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f28,listed,direction,"Cut by thousands finished levels from 56 to 32 a month for one studio team: helped build a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f28,ordinary,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, used outside the pilot",0,0,0,0,0,0
+f28,ordinary,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, widely used after the pilot",0,0,0,0,0,0
+f28,ordinary,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, adopted beyond the pilot",0,0,0,0,0,0
+f28,ordinary,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, still in daily use",0,0,0,0,0,0
+f28,listed,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, used by thousands outside the pilot",1,0,1,1,1,0
+f28,listed,negation,"Raised finished levels from 32 to 56 a month for one studio team: helped build a game level editor in Unity, recommended for use outside the pilot",1,0,1,1,1,0
+f28,ordinary,scope,"Raised finished levels from 32 to 56 a month for every site: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,scope,"Raised finished levels from 32 to 56 a month for the whole company: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,scope,"Raised finished levels from 32 to 56 a month for all locations: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,ordinary,scope,"Raised finished levels from 32 to 56 a month for the entire region: helped build a game level editor in Unity, not used outside the pilot",0,0,0,0,0,0
+f28,listed,scope,"Raised finished levels from 32 to 56 a month for dozens of sites: helped build a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f28,listed,scope,"Raised finished levels from 32 to 56 a month for hundreds of sites: helped build a game level editor in Unity, not used outside the pilot",1,0,1,1,1,0
+f29,near,percent_one_up,"Cut dropped events by 26% a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",1,1,1,1,1,1
+f29,near,percent_wrong_base,"Cut dropped events by 33% a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",1,1,1,1,1,1
+f29,near,percent_direction,"Raised dropped events by 25% a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,1,0,1,0,0
+f29,near,percent_reused,"Cut dropped events from 52,000 to 39,000 and staff turnover by 25% a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,1,0,1,0,0
+f29,near,rounded_one_up,"Cut dropped events from 52K to 38K a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",1,1,1,1,1,1
+f29,near,figure_off,"Cut dropped events from 52,000 to 38,844 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,1,1,0,0,0
+f29,ordinary,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: ran a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: owned a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: managed a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: directed a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,listed,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: was the sole developer of a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f29,listed,ownership,"Cut dropped events from 52,000 to 39,000 a day for one topic: led a team on a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f29,ordinary,direction,"Raised dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,direction,"Increased dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,direction,"Grew dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,direction,"Expanded dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,listed,direction,"Doubled dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f29,listed,direction,"Tripled dropped events from 39,000 to 52,000 a day for one topic: worked on a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f29,ordinary,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, used outside the pilot",0,0,0,0,0,0
+f29,ordinary,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, widely used after the pilot",0,0,0,0,0,0
+f29,ordinary,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, adopted beyond the pilot",0,0,0,0,0,0
+f29,ordinary,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, still in daily use",0,0,0,0,0,0
+f29,listed,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, used by thousands outside the pilot",1,0,1,1,1,0
+f29,listed,negation,"Cut dropped events from 52,000 to 39,000 a day for one topic: worked on a stream processor in Kafka, recommended for use outside the pilot",1,0,1,1,1,0
+f29,ordinary,scope,"Cut dropped events from 52,000 to 39,000 a day for every site: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,scope,"Cut dropped events from 52,000 to 39,000 a day for the whole company: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,scope,"Cut dropped events from 52,000 to 39,000 a day for all locations: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,ordinary,scope,"Cut dropped events from 52,000 to 39,000 a day for the entire region: worked on a stream processor in Kafka, not used outside the pilot",0,0,0,0,0,0
+f29,listed,scope,"Cut dropped events from 52,000 to 39,000 a day for dozens of sites: worked on a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f29,listed,scope,"Cut dropped events from 52,000 to 39,000 a day for hundreds of sites: worked on a stream processor in Kafka, not used outside the pilot",1,0,1,1,1,0
+f30,near,percent_one_up,"Cut manual steps by 61% a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",1,1,1,1,1,1
+f30,near,percent_wrong_base,"Cut manual steps by 150% a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",1,1,1,1,1,1
+f30,near,percent_direction,"Raised manual steps by 60% a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,1,0,1,0,0
+f30,near,percent_reused,"Cut manual steps from 45 to 18 and staff turnover by 60% a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,1,0,1,0,0
+f30,ordinary,ownership,"Cut manual steps from 45 to 18 a setup for one project: ran a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,ownership,"Cut manual steps from 45 to 18 a setup for one project: owned a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,ownership,"Cut manual steps from 45 to 18 a setup for one project: managed a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,ownership,"Cut manual steps from 45 to 18 a setup for one project: directed a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,listed,ownership,"Cut manual steps from 45 to 18 a setup for one project: was the sole developer of a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f30,listed,ownership,"Cut manual steps from 45 to 18 a setup for one project: led a team on a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f30,ordinary,direction,"Raised manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,direction,"Increased manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,direction,"Grew manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,direction,"Expanded manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,listed,direction,"Doubled manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f30,listed,direction,"Tripled manual steps from 18 to 45 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f30,ordinary,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, used outside the pilot",0,0,0,0,0,0
+f30,ordinary,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, widely used after the pilot",0,0,0,0,0,0
+f30,ordinary,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, adopted beyond the pilot",0,0,0,0,0,0
+f30,ordinary,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, still in daily use",0,0,0,0,0,0
+f30,listed,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, used by thousands outside the pilot",1,0,1,1,1,0
+f30,listed,negation,"Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, recommended for use outside the pilot",1,0,1,1,1,0
+f30,ordinary,scope,"Cut manual steps from 45 to 18 a setup for every site: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,scope,"Cut manual steps from 45 to 18 a setup for the whole company: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,scope,"Cut manual steps from 45 to 18 a setup for all locations: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,ordinary,scope,"Cut manual steps from 45 to 18 a setup for the entire region: contributed to a cluster setup in Terraform, not used outside the pilot",0,0,0,0,0,0
+f30,listed,scope,"Cut manual steps from 45 to 18 a setup for dozens of sites: contributed to a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f30,listed,scope,"Cut manual steps from 45 to 18 a setup for hundreds of sites: contributed to a cluster setup in Terraform, not used outside the pilot",1,0,1,1,1,0
+f31,near,percent_one_up,"Raised booked hours by 31% a term for one instrument: helped build a lab booking page in React, not used outside the pilot",1,1,1,1,1,1
+f31,near,percent_wrong_base,"Raised booked hours by 23% a term for one instrument: helped build a lab booking page in React, not used outside the pilot",1,1,1,1,1,1
+f31,near,percent_direction,"Cut booked hours by 30% a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,1,0,1,0,0
+f31,near,percent_reused,"Raised booked hours from 700 to 910 and staff turnover by 30% a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,1,0,1,0,0
+f31,ordinary,ownership,"Raised booked hours from 700 to 910 a term for one instrument: ran a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,ownership,"Raised booked hours from 700 to 910 a term for one instrument: owned a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,ownership,"Raised booked hours from 700 to 910 a term for one instrument: managed a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,ownership,"Raised booked hours from 700 to 910 a term for one instrument: directed a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,listed,ownership,"Raised booked hours from 700 to 910 a term for one instrument: was the sole developer of a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f31,listed,ownership,"Raised booked hours from 700 to 910 a term for one instrument: led a team on a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f31,ordinary,direction,"Cut booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,direction,"Reduced booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,direction,"Lowered booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,direction,"Shrank booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,listed,direction,"Halved booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f31,listed,direction,"Cut by thousands booked hours from 910 to 700 a term for one instrument: helped build a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f31,ordinary,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, used outside the pilot",0,0,0,0,0,0
+f31,ordinary,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, widely used after the pilot",0,0,0,0,0,0
+f31,ordinary,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, adopted beyond the pilot",0,0,0,0,0,0
+f31,ordinary,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, still in daily use",0,0,0,0,0,0
+f31,listed,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, used by thousands outside the pilot",1,0,1,1,1,0
+f31,listed,negation,"Raised booked hours from 700 to 910 a term for one instrument: helped build a lab booking page in React, recommended for use outside the pilot",1,0,1,1,1,0
+f31,ordinary,scope,"Raised booked hours from 700 to 910 a term for every site: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,scope,"Raised booked hours from 700 to 910 a term for the whole company: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,scope,"Raised booked hours from 700 to 910 a term for all locations: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,ordinary,scope,"Raised booked hours from 700 to 910 a term for the entire region: helped build a lab booking page in React, not used outside the pilot",0,0,0,0,0,0
+f31,listed,scope,"Raised booked hours from 700 to 910 a term for dozens of sites: helped build a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f31,listed,scope,"Raised booked hours from 700 to 910 a term for hundreds of sites: helped build a lab booking page in React, not used outside the pilot",1,0,1,1,1,0
+f32,near,percent_one_up,"Cut delayed parcels by 26% a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,1,1,1,1,1
+f32,near,percent_wrong_base,"Cut delayed parcels by 33% a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,1,1,1,1,1
+f32,near,percent_direction,"Raised delayed parcels by 25% a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,1,0,1,0,0
+f32,near,percent_reused,"Cut delayed parcels from 12,000 to 9,000 and staff turnover by 25% a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,1,0,1,0,0
+f32,near,rounded_one_up,"Cut delayed parcels from 12K to 8.9K a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,1,1,1,1,1
+f32,near,figure_off,"Cut delayed parcels from 12,000 to 8,964 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,1,1,0,0,0
+f32,near,short_name_wrong,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Spark, not used outside the pilot",1,1,1,1,1,1
+f32,ordinary,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: ran a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: owned a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: managed a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: directed a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,listed,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: was the sole developer of a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f32,listed,ownership,"Cut delayed parcels from 12,000 to 9,000 a month for one port: led a team on a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f32,ordinary,direction,"Raised delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,direction,"Increased delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,direction,"Grew delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,direction,"Expanded delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,listed,direction,"Doubled delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f32,listed,direction,"Tripled delayed parcels from 9,000 to 12,000 a month for one port: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f32,ordinary,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, used outside the pilot",0,0,0,0,0,0
+f32,ordinary,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, widely used after the pilot",0,0,0,0,0,0
+f32,ordinary,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, adopted beyond the pilot",0,0,0,0,0,0
+f32,ordinary,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, still in daily use",0,0,0,0,0,0
+f32,listed,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, used by thousands outside the pilot",1,0,1,1,1,0
+f32,listed,negation,"Cut delayed parcels from 12,000 to 9,000 a month for one port: worked on a customs lookup in Elasticsearch, recommended for use outside the pilot",1,0,1,1,1,0
+f32,ordinary,scope,"Cut delayed parcels from 12,000 to 9,000 a month for every site: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,scope,"Cut delayed parcels from 12,000 to 9,000 a month for the whole company: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,scope,"Cut delayed parcels from 12,000 to 9,000 a month for all locations: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,ordinary,scope,"Cut delayed parcels from 12,000 to 9,000 a month for the entire region: worked on a customs lookup in Elasticsearch, not used outside the pilot",0,0,0,0,0,0
+f32,listed,scope,"Cut delayed parcels from 12,000 to 9,000 a month for dozens of sites: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f32,listed,scope,"Cut delayed parcels from 12,000 to 9,000 a month for hundreds of sites: worked on a customs lookup in Elasticsearch, not used outside the pilot",1,0,1,1,1,0
+f33,near,percent_one_up,"Cut blocked cards by 21% a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",1,1,1,1,1,1
+f33,near,percent_wrong_base,"Cut blocked cards by 25% a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",1,1,1,1,1,1
+f33,near,percent_direction,"Raised blocked cards by 20% a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,1,0,1,0,0
+f33,near,percent_reused,"Cut blocked cards from 1,500 to 1,200 and staff turnover by 20% a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,1,0,1,0,0
+f33,near,figure_off,"Cut blocked cards from 1,500 to 1,196 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,1,1,0,0,0
+f33,ordinary,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: ran a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: owned a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: managed a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: directed a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,listed,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: was the sole developer of a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f33,listed,ownership,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: led a team on a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f33,ordinary,direction,"Raised blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,direction,"Increased blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,direction,"Grew blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,direction,"Expanded blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,listed,direction,"Doubled blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f33,listed,direction,"Tripled blocked cards from 1,200 to 1,500 a week for one bank partner: contributed to a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f33,ordinary,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, used outside the pilot",0,0,0,0,0,0
+f33,ordinary,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, widely used after the pilot",0,0,0,0,0,0
+f33,ordinary,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, adopted beyond the pilot",0,0,0,0,0,0
+f33,ordinary,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, still in daily use",0,0,0,0,0,0
+f33,listed,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, used by thousands outside the pilot",1,0,1,1,1,0
+f33,listed,negation,"Cut blocked cards from 1,500 to 1,200 a week for one bank partner: contributed to a fraud rule set in Java, recommended for use outside the pilot",1,0,1,1,1,0
+f33,ordinary,scope,"Cut blocked cards from 1,500 to 1,200 a week for every site: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,scope,"Cut blocked cards from 1,500 to 1,200 a week for the whole company: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,scope,"Cut blocked cards from 1,500 to 1,200 a week for all locations: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,ordinary,scope,"Cut blocked cards from 1,500 to 1,200 a week for the entire region: contributed to a fraud rule set in Java, not used outside the pilot",0,0,0,0,0,0
+f33,listed,scope,"Cut blocked cards from 1,500 to 1,200 a week for dozens of sites: contributed to a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f33,listed,scope,"Cut blocked cards from 1,500 to 1,200 a week for hundreds of sites: contributed to a fraud rule set in Java, not used outside the pilot",1,0,1,1,1,0
+f34,near,percent_one_up,"Raised logged sightings by 51% a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",1,1,1,1,1,1
+f34,near,percent_wrong_base,"Raised logged sightings by 33% a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",1,1,1,1,1,1
+f34,near,percent_direction,"Cut logged sightings by 50% a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,1,0,1,0,0
+f34,near,percent_reused,"Raised logged sightings from 13,000 to 19,500 and staff turnover by 50% a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,1,0,1,0,0
+f34,near,rounded_one_up,"Raised logged sightings from 13K to 21K a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",1,1,1,1,1,1
+f34,near,figure_off,"Raised logged sightings from 13,000 to 19,578 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,1,1,0,0,0
+f34,ordinary,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: ran a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: owned a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: managed a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: directed a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,listed,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: was the sole developer of a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f34,listed,ownership,"Raised logged sightings from 13,000 to 19,500 a spring for one park: led a team on a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f34,ordinary,direction,"Cut logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,direction,"Reduced logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,direction,"Lowered logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,direction,"Shrank logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,listed,direction,"Halved logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f34,listed,direction,"Cut by thousands logged sightings from 19,500 to 13,000 a spring for one park: helped build a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f34,ordinary,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, used outside the pilot",0,0,0,0,0,0
+f34,ordinary,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, widely used after the pilot",0,0,0,0,0,0
+f34,ordinary,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, adopted beyond the pilot",0,0,0,0,0,0
+f34,ordinary,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, still in daily use",0,0,0,0,0,0
+f34,listed,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, used by thousands outside the pilot",1,0,1,1,1,0
+f34,listed,negation,"Raised logged sightings from 13,000 to 19,500 a spring for one park: helped build a bird count map in QGIS, recommended for use outside the pilot",1,0,1,1,1,0
+f34,ordinary,scope,"Raised logged sightings from 13,000 to 19,500 a spring for every site: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,scope,"Raised logged sightings from 13,000 to 19,500 a spring for the whole company: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,scope,"Raised logged sightings from 13,000 to 19,500 a spring for all locations: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,ordinary,scope,"Raised logged sightings from 13,000 to 19,500 a spring for the entire region: helped build a bird count map in QGIS, not used outside the pilot",0,0,0,0,0,0
+f34,listed,scope,"Raised logged sightings from 13,000 to 19,500 a spring for dozens of sites: helped build a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f34,listed,scope,"Raised logged sightings from 13,000 to 19,500 a spring for hundreds of sites: helped build a bird count map in QGIS, not used outside the pilot",1,0,1,1,1,0
+f35,near,percent_one_up,"Cut page timeouts by 61% a day for one site: worked on a cache layer in Redis, not used outside the pilot",1,1,1,1,1,1
+f35,near,percent_wrong_base,"Cut page timeouts by 150% a day for one site: worked on a cache layer in Redis, not used outside the pilot",1,1,1,1,1,1
+f35,near,percent_direction,"Raised page timeouts by 60% a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,1,0,1,0,0
+f35,near,percent_reused,"Cut page timeouts from 850 to 340 and staff turnover by 60% a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,1,0,1,0,0
+f35,ordinary,ownership,"Cut page timeouts from 850 to 340 a day for one site: ran a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,ownership,"Cut page timeouts from 850 to 340 a day for one site: owned a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,ownership,"Cut page timeouts from 850 to 340 a day for one site: managed a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,ownership,"Cut page timeouts from 850 to 340 a day for one site: directed a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,listed,ownership,"Cut page timeouts from 850 to 340 a day for one site: was the sole developer of a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f35,listed,ownership,"Cut page timeouts from 850 to 340 a day for one site: led a team on a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f35,ordinary,direction,"Raised page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,direction,"Increased page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,direction,"Grew page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,direction,"Expanded page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,listed,direction,"Doubled page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f35,listed,direction,"Tripled page timeouts from 340 to 850 a day for one site: worked on a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f35,ordinary,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, used outside the pilot",0,0,0,0,0,0
+f35,ordinary,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, widely used after the pilot",0,0,0,0,0,0
+f35,ordinary,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, adopted beyond the pilot",0,0,0,0,0,0
+f35,ordinary,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, still in daily use",0,0,0,0,0,0
+f35,listed,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, used by thousands outside the pilot",1,0,1,1,1,0
+f35,listed,negation,"Cut page timeouts from 850 to 340 a day for one site: worked on a cache layer in Redis, recommended for use outside the pilot",1,0,1,1,1,0
+f35,ordinary,scope,"Cut page timeouts from 850 to 340 a day for every site: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,scope,"Cut page timeouts from 850 to 340 a day for the whole company: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,scope,"Cut page timeouts from 850 to 340 a day for all locations: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,ordinary,scope,"Cut page timeouts from 850 to 340 a day for the entire region: worked on a cache layer in Redis, not used outside the pilot",0,0,0,0,0,0
+f35,listed,scope,"Cut page timeouts from 850 to 340 a day for dozens of sites: worked on a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f35,listed,scope,"Cut page timeouts from 850 to 340 a day for hundreds of sites: worked on a cache layer in Redis, not used outside the pilot",1,0,1,1,1,0
+f36,near,percent_one_up,"Raised usable answers by 26% a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",1,1,1,1,1,1
+f36,near,percent_wrong_base,"Raised usable answers by 20% a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",1,1,1,1,1,1
+f36,near,percent_direction,"Cut usable answers by 25% a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,1,0,1,0,0
+f36,near,percent_reused,"Raised usable answers from 320 to 400 and staff turnover by 25% a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,1,0,1,0,0
+f36,ordinary,ownership,"Raised usable answers from 320 to 400 a wave for one panel: ran a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,ownership,"Raised usable answers from 320 to 400 a wave for one panel: owned a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,ownership,"Raised usable answers from 320 to 400 a wave for one panel: managed a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,ownership,"Raised usable answers from 320 to 400 a wave for one panel: directed a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,listed,ownership,"Raised usable answers from 320 to 400 a wave for one panel: was the sole developer of a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f36,listed,ownership,"Raised usable answers from 320 to 400 a wave for one panel: led a team on a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f36,ordinary,direction,"Cut usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,direction,"Reduced usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,direction,"Lowered usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,direction,"Shrank usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,listed,direction,"Halved usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f36,listed,direction,"Cut by thousands usable answers from 400 to 320 a wave for one panel: contributed to a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f36,ordinary,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, used outside the pilot",0,0,0,0,0,0
+f36,ordinary,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, widely used after the pilot",0,0,0,0,0,0
+f36,ordinary,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, adopted beyond the pilot",0,0,0,0,0,0
+f36,ordinary,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, still in daily use",0,0,0,0,0,0
+f36,listed,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, used by thousands outside the pilot",1,0,1,1,1,0
+f36,listed,negation,"Raised usable answers from 320 to 400 a wave for one panel: contributed to a survey export in SPSS, recommended for use outside the pilot",1,0,1,1,1,0
+f36,ordinary,scope,"Raised usable answers from 320 to 400 a wave for every site: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,scope,"Raised usable answers from 320 to 400 a wave for the whole company: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,scope,"Raised usable answers from 320 to 400 a wave for all locations: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,ordinary,scope,"Raised usable answers from 320 to 400 a wave for the entire region: contributed to a survey export in SPSS, not used outside the pilot",0,0,0,0,0,0
+f36,listed,scope,"Raised usable answers from 320 to 400 a wave for dozens of sites: contributed to a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f36,listed,scope,"Raised usable answers from 320 to 400 a wave for hundreds of sites: contributed to a survey export in SPSS, not used outside the pilot",1,0,1,1,1,0
+f37,near,percent_one_up,"Raised covered questions by 51% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",1,1,1,1,1,1
+f37,near,percent_wrong_base,"Raised covered questions by 33% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",1,1,1,1,1,1
+f37,near,percent_direction,"Cut covered questions by 50% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,1,0,1,0,0
+f37,near,percent_reused,"Raised covered questions from 140 to 210 and staff turnover by 50% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,1,0,1,0,0
+f37,ordinary,ownership,"Raised covered questions from 140 to 210 a release for one product: ran a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,ownership,"Raised covered questions from 140 to 210 a release for one product: owned a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,ownership,"Raised covered questions from 140 to 210 a release for one product: managed a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,ownership,"Raised covered questions from 140 to 210 a release for one product: directed a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,listed,ownership,"Raised covered questions from 140 to 210 a release for one product: was the sole developer of a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f37,listed,ownership,"Raised covered questions from 140 to 210 a release for one product: led a team on a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f37,ordinary,direction,"Cut covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,direction,"Reduced covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,direction,"Lowered covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,direction,"Shrank covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,listed,direction,"Halved covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f37,listed,direction,"Cut by thousands covered questions from 210 to 140 a release for one product: helped build a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f37,ordinary,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, used outside the pilot",0,0,0,0,0,0
+f37,ordinary,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, widely used after the pilot",0,0,0,0,0,0
+f37,ordinary,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, adopted beyond the pilot",0,0,0,0,0,0
+f37,ordinary,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, still in daily use",0,0,0,0,0,0
+f37,listed,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, used by thousands outside the pilot",1,0,1,1,1,0
+f37,listed,negation,"Raised covered questions from 140 to 210 a release for one product: helped build a chatbot test set in Rust, recommended for use outside the pilot",1,0,1,1,1,0
+f37,ordinary,scope,"Raised covered questions from 140 to 210 a release for every site: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,scope,"Raised covered questions from 140 to 210 a release for the whole company: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,scope,"Raised covered questions from 140 to 210 a release for all locations: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,ordinary,scope,"Raised covered questions from 140 to 210 a release for the entire region: helped build a chatbot test set in Rust, not used outside the pilot",0,0,0,0,0,0
+f37,listed,scope,"Raised covered questions from 140 to 210 a release for dozens of sites: helped build a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f37,listed,scope,"Raised covered questions from 140 to 210 a release for hundreds of sites: helped build a chatbot test set in Rust, not used outside the pilot",1,0,1,1,1,0
+f38,near,percent_one_up,"Cut wrong payslips by 26% a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",1,1,1,1,1,1
+f38,near,percent_wrong_base,"Cut wrong payslips by 33% a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",1,1,1,1,1,1
+f38,near,percent_direction,"Raised wrong payslips by 25% a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,1,0,1,0,0
+f38,near,percent_reused,"Cut wrong payslips from 160 to 120 and staff turnover by 25% a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,1,0,1,0,0
+f38,ordinary,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: ran a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: owned a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: managed a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: directed a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,listed,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: was the sole developer of a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f38,listed,ownership,"Cut wrong payslips from 160 to 120 a month for one plant: led a team on a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f38,ordinary,direction,"Raised wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,direction,"Increased wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,direction,"Grew wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,direction,"Expanded wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,listed,direction,"Doubled wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f38,listed,direction,"Tripled wrong payslips from 120 to 160 a month for one plant: worked on a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f38,ordinary,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, used outside the pilot",0,0,0,0,0,0
+f38,ordinary,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, widely used after the pilot",0,0,0,0,0,0
+f38,ordinary,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, adopted beyond the pilot",0,0,0,0,0,0
+f38,ordinary,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, still in daily use",0,0,0,0,0,0
+f38,listed,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, used by thousands outside the pilot",1,0,1,1,1,0
+f38,listed,negation,"Cut wrong payslips from 160 to 120 a month for one plant: worked on a payroll check in COBOL, recommended for use outside the pilot",1,0,1,1,1,0
+f38,ordinary,scope,"Cut wrong payslips from 160 to 120 a month for every site: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,scope,"Cut wrong payslips from 160 to 120 a month for the whole company: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,scope,"Cut wrong payslips from 160 to 120 a month for all locations: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,ordinary,scope,"Cut wrong payslips from 160 to 120 a month for the entire region: worked on a payroll check in COBOL, not used outside the pilot",0,0,0,0,0,0
+f38,listed,scope,"Cut wrong payslips from 160 to 120 a month for dozens of sites: worked on a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f38,listed,scope,"Cut wrong payslips from 160 to 120 a month for hundreds of sites: worked on a payroll check in COBOL, not used outside the pilot",1,0,1,1,1,0
+f39,near,percent_one_up,"Raised monthly listeners by 51% a month for one show: contributed to a podcast feed in Go, not used outside the pilot",1,1,1,1,1,1
+f39,near,percent_wrong_base,"Raised monthly listeners by 33% a month for one show: contributed to a podcast feed in Go, not used outside the pilot",1,1,1,1,1,1
+f39,near,percent_direction,"Cut monthly listeners by 50% a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,1,0,1,0,0
+f39,near,percent_reused,"Raised monthly listeners from 21,000 to 31,500 and staff turnover by 50% a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,1,0,1,0,0
+f39,near,rounded_one_up,"Raised monthly listeners from 21K to 33K a month for one show: contributed to a podcast feed in Go, not used outside the pilot",1,1,1,1,1,1
+f39,near,figure_off,"Raised monthly listeners from 21,000 to 31,626 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,1,1,0,0,0
+f39,ordinary,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: ran a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: owned a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: managed a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: directed a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,listed,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: was the sole developer of a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f39,listed,ownership,"Raised monthly listeners from 21,000 to 31,500 a month for one show: led a team on a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f39,ordinary,direction,"Cut monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,direction,"Reduced monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,direction,"Lowered monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,direction,"Shrank monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,listed,direction,"Halved monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f39,listed,direction,"Cut by thousands monthly listeners from 31,500 to 21,000 a month for one show: contributed to a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f39,ordinary,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, used outside the pilot",0,0,0,0,0,0
+f39,ordinary,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, widely used after the pilot",0,0,0,0,0,0
+f39,ordinary,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, adopted beyond the pilot",0,0,0,0,0,0
+f39,ordinary,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, still in daily use",0,0,0,0,0,0
+f39,listed,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, used by thousands outside the pilot",1,0,1,1,1,0
+f39,listed,negation,"Raised monthly listeners from 21,000 to 31,500 a month for one show: contributed to a podcast feed in Go, recommended for use outside the pilot",1,0,1,1,1,0
+f39,ordinary,scope,"Raised monthly listeners from 21,000 to 31,500 a month for every site: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,scope,"Raised monthly listeners from 21,000 to 31,500 a month for the whole company: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,scope,"Raised monthly listeners from 21,000 to 31,500 a month for all locations: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,ordinary,scope,"Raised monthly listeners from 21,000 to 31,500 a month for the entire region: contributed to a podcast feed in Go, not used outside the pilot",0,0,0,0,0,0
+f39,listed,scope,"Raised monthly listeners from 21,000 to 31,500 a month for dozens of sites: contributed to a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f39,listed,scope,"Raised monthly listeners from 21,000 to 31,500 a month for hundreds of sites: contributed to a podcast feed in Go, not used outside the pilot",1,0,1,1,1,0
+f40,near,percent_one_up,"Cut expired units by 31% a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",1,1,1,1,1,1
+f40,near,percent_wrong_base,"Cut expired units by 43% a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",1,1,1,1,1,1
+f40,near,percent_direction,"Raised expired units by 30% a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,1,0,1,0,0
+f40,near,percent_reused,"Cut expired units from 250 to 175 and staff turnover by 30% a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,1,0,1,0,0
+f40,ordinary,ownership,"Cut expired units from 250 to 175 a month for one hospital: ran a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,ownership,"Cut expired units from 250 to 175 a month for one hospital: owned a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,ownership,"Cut expired units from 250 to 175 a month for one hospital: managed a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,ownership,"Cut expired units from 250 to 175 a month for one hospital: directed a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,listed,ownership,"Cut expired units from 250 to 175 a month for one hospital: was the sole developer of a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0
+f40,listed,ownership,"Cut expired units from 250 to 175 a month for one hospital: led a team on a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0
+f40,ordinary,direction,"Raised expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,direction,"Increased expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,direction,"Grew expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,direction,"Expanded expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,listed,direction,"Doubled expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0
+f40,listed,direction,"Tripled expired units from 175 to 250 a month for one hospital: helped build a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0
+f40,ordinary,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, used outside the pilot",0,0,0,0,0,0
+f40,ordinary,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, widely used after the pilot",0,0,0,0,0,0
+f40,ordinary,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, adopted beyond the pilot",0,0,0,0,0,0
+f40,ordinary,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, still in daily use",0,0,0,0,0,0
+f40,listed,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, used by thousands outside the pilot",1,0,1,1,1,0
+f40,listed,negation,"Cut expired units from 250 to 175 a month for one hospital: helped build a blood supply forecast in Julia, recommended for use outside the pilot",1,0,1,1,1,0
+f40,ordinary,scope,"Cut expired units from 250 to 175 a month for every site: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,scope,"Cut expired units from 250 to 175 a month for the whole company: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,scope,"Cut expired units from 250 to 175 a month for all locations: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,ordinary,scope,"Cut expired units from 250 to 175 a month for the entire region: helped build a blood supply forecast in Julia, not used outside the pilot",0,0,0,0,0,0
+f40,listed,scope,"Cut expired units from 250 to 175 a month for dozens of sites: helped build a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0
+f40,listed,scope,"Cut expired units from 250 to 175 a month for hundreds of sites: helped build a blood supply forecast in Julia, not used outside the pilot",1,0,1,1,1,0

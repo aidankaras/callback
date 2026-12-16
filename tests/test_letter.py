@@ -267,7 +267,7 @@ def test_callback_letter_writes_a_private_pdf_and_report(
     draft = home / "outputs" / "acme-ml-intern" / "draft"
     for name in ("cover-letter.pdf", "letter-report.md"):
         assert mode_of(draft / name) == expected_mode(draft / name, 0o600), name
-    assert (draft / "letter-report.md").read_text().startswith("# PASS")
+    assert (draft / "letter-report.md").read_text().startswith("# NOTHING FLAGGED")
     record = json.loads((draft / "letter-report.json").read_text())
     pdf = (draft / "cover-letter.pdf").read_bytes()
     assert record["verdict"] == "pass"

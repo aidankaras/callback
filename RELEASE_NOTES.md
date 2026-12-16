@@ -24,11 +24,13 @@ can't judge. The README leads with both. The release also fixes the defects belo
 
 - `evals/invented-text/`: the check scored on 20,330 sentences in which people marked the invented
   parts (RAGTruth's test split), against a plain lookup and word novelty, and on resume bullets
-  built from 40 invented facts with one thing changed. The rules were committed before the results.
-- `scripts/check.py` recomputes every number in the README offline, and CI runs it.
-- `scripts/demo.py` rebuilds the README's worked example in a temporary data home and exits 1 if
-  any verdict or "Fix first" line differs from the README.
-- `scripts/demo_svg.py` draws the terminal picture at the top of the README from that output, and
+  built from 40 invented facts: what it refuses, what its extra rules save and what they let in. The
+  rules were committed before the results.
+- `scripts/check.py` compares the measured numbers in both READMEs with the saved data, offline, and
+  CI runs it.
+- `scripts/demo.py` rebuilds the worked example in a temporary data home and exits 1 if any verdict
+  or "Fix first" line differs from the documentation.
+- `scripts/demo_svg.py` draws the terminal picture in the README from that output, and
   `tests/test_demo.py` fails if the picture and the output differ.
 - `evals/grounding-probes/`: 36 constructed bullets with labels, in two versions, with each
   version's results and `scripts/probe_grounding.py` to rerun them. The labels were written by an
@@ -39,6 +41,7 @@ can't judge. The README leads with both. The release also fixes the defects belo
 
 ### Changed
 
+- A document no gate objects to is headed "NOTHING FLAGGED", no longer "PASS".
 - A grounding pass reads "no unsupported number or name found; meaning not checked" in `callback build`,
   letters, answers, outreach notes and the MCP tools. The build report lists each bullet that got
   through beside the facts it cites.

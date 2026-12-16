@@ -1,22 +1,22 @@
-"""Reproduce the README's worked example and check it says what the README says.
+"""Build the worked example and check it says what the documentation says.
 
-    uv run python scripts/demo.py           # prints both builds, exits 0 if they match
+    uv run python scripts/demo.py           # prints three builds, exits 0 if they match
     uv run python scripts/demo.py --keep    # also keeps the data home and prints its path
 
 It copies the synthetic persona (`evals/persona/home/`) into a temporary data
 home, then builds three drafts against the persona's posting:
 
 1. `docs/example/resume.yaml`, which carries one invented bullet and one
-   unbacked skill. The README shows it refused, with grounding and claims
-   failing and exactly three lines under "Fix first".
-2. The same draft with every line naming Kubernetes removed. The README shows
-   it passing all seven gates.
-3. That passing draft with its first bullet turned into a claim nobody
+   unbacked skill. `docs/how-it-works.md` shows it refused, with grounding and
+   claims failing and exactly three lines under "Fix first".
+2. The same draft with every line naming Kubernetes removed. Nothing is
+   flagged, and the grounding line says that meaning was not checked.
+3. That second draft with its first bullet turned into a claim nobody
    confirmed, using only the number and tool its fact holds. It gets through,
    and the report lists it beside the fact for the candidate to read.
 
-Every expected value below is the one the README prints, and
-`tests/test_demo.py` checks that the README still prints them, so the README,
+Every expected value below is the one `docs/how-it-works.md` prints or the README's picture
+shows, and `tests/test_demo.py` checks that they still do, so the documents,
 this script and the code cannot drift apart without a test failing. No
 network, no model and no key: the build is the same `callback build` the
 plugin runs.
@@ -40,7 +40,7 @@ DRAFT = ROOT / "docs" / "example" / "resume.yaml"
 JOB = "acme-ml"
 GATES = ("grounding", "claims", "roundtrip", "hidden", "skills", "lints", "style")
 
-# What the README shows for the draft with the invented bullet.
+# What `docs/how-it-works.md` shows for the draft with the invented bullet.
 EXPECTED_FAIL = {
     "grounding": "fail",
     "claims": "fail",
@@ -134,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         found = fix_first(home)
         print("\nFix first:\n" + "\n".join(found) + "\n")
         if code != 2:
-            problems.append(f"draft with the invented bullet: exit {code}, README shows 2 (fail)")
+            problems.append(f"draft with the invented bullet: exit {code}, documented as 2 (fail)")
         if verdicts != EXPECTED_FAIL:
             problems.append(f"draft with the invented bullet: gates {verdicts}")
         if found != EXPECTED_FIX_FIRST:
@@ -166,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nRead these yourself:\n" + "\n".join(read))
         if code != 0 or verdicts != EXPECTED_PASS:
             problems.append(f"draft that says something else: exit {code}, gates {verdicts}")
+        if not out.startswith("NOTHING FLAGGED  "):
+            problems.append(f"draft that says something else: headed {out.splitlines()[0]!r}")
         if read != EXPECTED_READ:
             problems.append(f"draft that says something else: the report lists {read}")
     finally:
@@ -175,9 +177,9 @@ def main(argv: list[str] | None = None) -> int:
             shutil.rmtree(scratch, ignore_errors=True)
 
     if problems:
-        print("\nDOES NOT MATCH THE README:", *problems, sep="\n- ", file=sys.stderr)
+        print("\nNOT AS DOCUMENTED:", *problems, sep="\n- ", file=sys.stderr)
         return 1
-    print("\nmatches the README: one refused, one let through, one let through that is false")
+    print("\nas documented: one refused, one true one let through, one false one let through")
     return 0
 
 

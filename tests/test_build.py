@@ -212,7 +212,7 @@ def test_the_cli_exit_code_is_the_verdict(
     bad.write_text(dump_doc(sample_doc("Cut the review queue to 999 items")), encoding="utf-8")
     assert main(["build", str(bad), "--job", "bad"]) == 2
     assert main(["build", str(tmp_path / "missing.yaml"), "--job", "x"]) == 3
-    assert "PASS" in capsys.readouterr().out
+    assert "NOTHING FLAGGED" in capsys.readouterr().out
 
 
 @pytest.mark.slow
@@ -240,7 +240,7 @@ def test_a_render_failure_leaves_no_stale_report_behind(
 
     source = _write(tmp_path, sample_doc())
     first = build(source, "stale")
-    assert (first.out_dir / "report.md").read_text().startswith("# PASS")
+    assert (first.out_dir / "report.md").read_text().startswith("# NOTHING FLAGGED")
 
     def broken(*_args: object, **_kwargs: object) -> None:
         raise RenderError("requested font is not embedded")

@@ -1,4 +1,4 @@
-"""Draw `docs/images/demo.svg`, the terminal picture at the top of the README.
+"""Draw `docs/images/demo.svg`, the terminal picture in the README.
 
     uv run python scripts/demo_svg.py
 
@@ -62,9 +62,9 @@ def _spans(line: str) -> str:
     words = line.split(" ")
     if line.startswith("$ "):
         return f'<tspan fill="{COLOURS["prompt"]}">{escape(line)}</tspan>'
-    if words[0] in ("PASS", "FAIL"):
-        head = f'<tspan fill="{COLOURS[words[0].lower()]}" font-weight="bold">{words[0]}</tspan>'
-        return head + escape(line[len(words[0]) :])
+    if words[0] == "FAIL":
+        head = f'<tspan fill="{COLOURS["fail"]}" font-weight="bold">FAIL</tspan>'
+        return head + escape(line[len("FAIL") :])
     stripped = line.rstrip()
     last = stripped.rsplit(" ", 1)[-1]
     if line.startswith("  ") and last in ("pass", "warn", "fail"):

@@ -45,12 +45,12 @@ with an argv front end.
 | Property | Mechanism |
 |---|---|
 | Only facts the candidate confirmed can back a document | `callback facts confirm` reads its answers from the controlling terminal, not from input a program can pipe in; a write-guard hook refuses an assistant's edits to the fact store through the Write, Edit, Bash and PowerShell tools, and its attempts to run confirm through a wrapper that fakes a terminal. This stops accidents and a model steered by a posting; it is not a boundary against a program built to get round it (`docs/limitations.md`) |
-| Every number, date, recognised technology, mid-sentence name and listed claim word in a bullet appears in its cited facts | numbers match at their printed precision or through a declared derivation (a percentage recomputed from two cited figures); a count cannot rest on a percentage, nor a percentage on a count with a unit. Meaning is not compared: the [README](../README.md) says how much gets through |
-| Entry headers are not inflated | every header field an entry prints (employer, title, location, dates) must equal the same cited fact's; a bullet may cite only its own entry's facts |
+| Every number, date, recognised technology, mid-sentence name and listed claim word in a bullet appears in its cited facts | numbers match at their printed precision, within 0.5%, or through a declared derivation (a percentage recomputed from two cited figures); a count cannot rest on a percentage, nor a percentage on a count with a unit. Meaning is not compared: the [README](../README.md) says how much gets through |
+| Entry headers match a fact | every header field an entry prints (employer, title, location, dates) must equal the same cited fact's; a bullet may cite only its own entry's facts |
 | Nothing is added around the content | the identity block must match a confirmed contact fact; section titles come from a fixed list; every listed skill needs confirmed backing |
 | A naive parser can read the PDF | the rendered PDF is re-extracted with a deliberately naive, position-based parser, and every critical field must be recovered in its own entry's region of the page, in order. This claims no compatibility with any real applicant-tracking system |
 | Nothing hidden | in documents callback renders: no invisible, tiny, off-page or unpainted text, no suspicious Unicode, no unexpected metadata; anything the screen cannot judge fails rather than passes. For an imported PDF, `core/checks/hidden.py` lists the channels it cannot see |
-| Cover letters stay honest | each sentence declares what it is about: claims about the candidate rest on their facts and never on the posting, names, numbers and claim words about the employer only on the posting; commitment language (salary, availability, relocation, sponsorship) fails |
+| Each cover-letter sentence says what it rests on | each sentence declares what it is about: claims about the candidate rest on their facts and never on the posting, names, numbers and claim words about the employer only on the posting; commitment language (salary, availability, relocation, sponsorship) fails |
 | Wording avoids stock phrases | a fixed list of stock phrases fails in every bullet and in every letter, answer and outreach sentence except a fixed set of courtesy lines; a document that names a field brief also fails that brief's phrases to avoid and any six consecutive words copied from its exemplars, and a brief whose sources and citations do not check is refused |
 | Postings come from the source | discovery reads employers' documented public posting APIs over HTTPS, politely, and refuses LinkedIn, Indeed, Handshake, Workday and Glassdoor by name, country domains included; an employer's own careers page is read only from the `schema.org/JobPosting` data it publishes, honouring `robots.txt` |
 | Applications stay reasonable | at most 10 in 24 hours, and none within 90 days to a posting with the same URL, or the same company, title and location after punctuation, a legal suffix and a parenthetical are dropped. A title worded differently ("SWE Intern") counts as a new posting. `callback void` removes the record of an application never submitted (refused once a reply is recorded), and it then counts toward neither limit. A packet is only built from a draft that passed, or whose warnings the candidate accepted |
@@ -96,10 +96,10 @@ and the report it names opens with what to fix:
 The PDF still exists in `draft/`, stamped across its top edge as a draft that did not pass its
 gates: the document is always written, and only a draft that fails is stamped; one that passes
 with warnings is not. The gates judge the unstamped render; the stamp is added afterwards. With the
-invented bullet and skill removed, the same facts build to the page below with every gate passing.
-`scripts/demo.py` runs both builds in a temporary copy of the persona, printed as `~/.callback`
+invented bullet and skill removed, the same facts build to the page below with nothing flagged.
+`scripts/demo.py` runs both builds, and a third whose false bullet gets through, in a temporary copy of the persona, printed as `~/.callback`
 and deleted afterwards (`--keep` keeps it and prints where it is); CI runs it on Linux and
-Windows. `scripts/demo_svg.py` draws the terminal picture at the top from that script's output.
+Windows. `scripts/demo_svg.py` draws the terminal picture in the README from that script's output.
 
 ![The passing one-page resume for the synthetic candidate Dana Vex](images/example-resume.png)
 

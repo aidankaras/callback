@@ -22,7 +22,9 @@ by design rather than merely unimplemented.
   facts' entities; it does not judge whether a sentence is good.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,
   not by position, and a number matches any cited value that rounds to it at its last printed
-  digit: "1.2M" matches 1,234,000, and "1M" would match 1,400,000. A quantity recorded with a percent unit cannot back a plain count, but a quantity
+  digit: "1.2M" matches 1,234,000, and "1M" would match 1,400,000. A figure within 0.5% of a cited one matches too.
+  A percentage worked out from two cited figures matches whatever it is said about, and with the direction
+  reversed. A quantity recorded with a percent unit cannot back a plain count, but a quantity
   recorded with no unit can back either.
 - **Whether a saved posting is the real one.** A cover letter's claims about the employer are held
   to the posting saved in `inbox/<job>.md`. `callback postings take` writes the text a board's API

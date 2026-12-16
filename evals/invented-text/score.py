@@ -24,7 +24,24 @@ import pairs as resume_bullets
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-PAGES = (ROOT / "README.md", HERE / "README.md")
+# The pages with measured numbers, and the blocks each must hold.
+PAGES = {
+    ROOT / "README.md": ("headline", "ragtruth", "seen", "rules", "model_line"),
+    HERE / "README.md": (
+        "tasks",
+        "pointing",
+        "parts",
+        "gap",
+        "implicit",
+        "changes",
+        "true_forms",
+        "wordings",
+        "order",
+        "entailment",
+        "model_size",
+        "model",
+    ),
+}
 MODEL_ROWS = HERE / "entailment-ragtruth.csv"
 
 # The share of new words above which the word-novelty baseline refuses. Chosen
@@ -67,6 +84,8 @@ class Counts:
         return {
             # Of the sentences people marked, the share refused.
             "recall": share(self.caught, self.marked),
+            # The same, counting only refusals that point at the marked words.
+            "located": share(self.pointing, self.marked),
             # Of the sentences refused, the share people marked.
             "precision": share(self.caught, self.refused),
             # Of the sentences refused, the share where a refused word stands
@@ -214,16 +233,16 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     out["headline"] = (
         f"On {s.marked + s.unmarked:,} sentences written by language models, in which people had "
         f"marked the invented parts, the check caught **{_pct(r['recall'])}** of the "
-        f"{s.marked:,} sentences with an invention and let {_pct(1 - r['recall'])} through. "
-        f"Of the {s.refused:,} sentences it refused, **{_pct(r['precision'])}** held an "
-        f"invention, and in {_pct(r['pointing'])} it pointed at the invented words."
+        f"{s.marked:,} sentences with an invention, {_pct(r['located'])} by pointing at the "
+        f"invented words, and let {_pct(1 - r['recall'])} through. "
+        f"Of the {s.refused:,} sentences it refused, **{_pct(r['precision'])}** held an invention."
     )
     table = [
-        "| | Inventions caught | Refusals that held an invention | Refusals pointing at it "
+        "| | Inventions caught | Caught at the invented words | Refusals that held an invention "
         "| Unmarked sentences refused |",
         "|---|---|---|---|---|",
     ]
-    order = ("recall", "precision", "pointing", "false_refusals")
+    order = ("recall", "located", "precision", "false_refusals")
     for d in main:
         rates = got[d].rates()
         table.append(
@@ -231,10 +250,17 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
         )
     rate = s.refused / (s.marked + s.unmarked)
     table.append(
-        f"| refusing at random, as often | {100 * rate:.1f}% | {100 * r['prevalence']:.1f}% "
-        f"| | {100 * rate:.1f}% |"
+        f"| refusing at random, as often | {100 * rate:.1f}% | | {100 * r['prevalence']:.1f}% "
+        f"| {100 * rate:.1f}% |"
     )
     out["ragtruth"] = "\n".join(table)
+    out["pointing"] = "\n".join(
+        ["| | Refusals pointing at the invention |", "|---|---|"]
+        + [
+            f"| {NAMES[d]} | {_with(got[d].rates()['pointing'], bounds[d]['pointing'])} |"
+            for d in main
+        ]
+    )
     tasks = [
         "| Text | Sentences | With an invention | Caught | Refusals that held one "
         "| Unmarked refused |",
@@ -303,9 +329,14 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     meaning = [x for x in answers if x["kind"] in ("direction", "negation", "scope")]
     seen = sum(int(x["entailment"]) for x in meaning)
     m = c.rates()
+    owner = len([x for x in answers if x["kind"] == "ownership" and x["entailment"] == "0"])
+    percents = [x for x in answers if x["kind"] == "percent"]
+    wrong = sum(int(x["entailment"]) for x in percents)
     out["model_line"] = (
         f"A small open entailment model, asked about the same bullets, refused {seen} of the "
-        f'{len(meaning)} with a changed direction, "not" or scope. It is no way out yet: on '
+        f'{len(meaning)} with a changed direction, "not" or scope. It missed all {owner} '
+        f"where only who did the work changed, and refused {wrong} of {len(percents)} true "
+        f"percentages. On "
         f"{c.marked + c.unmarked:,} of the RAGTruth sentences it also refused "
         f"{_pct(m['false_refusals'])} of those nobody had marked."
     )
@@ -316,7 +347,7 @@ CHANGE_NAMES = {
     "quantity": 'a number ("640 to 480" becomes "640 to 320")',
     "tool": "the tool, for another one",
     "ownership": 'who did it ("worked on" becomes "ran")',
-    "direction": 'the direction ("cut" becomes "raised")',
+    "direction": 'the direction ("cut from 640 to 480" becomes "raised from 480 to 640")',
     "negation": 'a "not" is dropped',
     "scope": 'the scope ("one clinic" becomes "every clinic")',
 }
@@ -364,6 +395,7 @@ def pair_blocks(pairs: Sequence[Saved]) -> dict[str, str]:
             prefix = "true: " if supported == "1" else "changed: "
             model.append(f"| {prefix}{label} | {said} | {refused(supported, kind, 'shipped')} |")
     return {
+        **more_blocks(pairs, load(HERE / "more.csv")),
         "changes": "\n".join(changes),
         "true_forms": "\n".join(forms),
         "order": order,
@@ -371,15 +403,99 @@ def pair_blocks(pairs: Sequence[Saved]) -> dict[str, str]:
     }
 
 
+# What each extra rule is for: the true bullets it should save, the false ones it might let in.
+RULES = (
+    ("percent", "no_derived", "worked-out percentages"),
+    ("rounded", "no_rounding", "rounded figures"),
+    ("short_name", "no_name_forms", "short tool names"),
+)
+NEAR_NAMES = {
+    "percent_direction": ("no_derived", "the right percentage, direction reversed"),
+    "percent_reused": (
+        "no_derived",
+        "the right percentage, said of something the fact never names",
+    ),
+    "percent_one_up": ("no_derived", "the percentage plus one point"),
+    "percent_wrong_base": ("no_derived", "the percentage of the wrong number"),
+    "figure_off": ("no_rounding", "a figure off by 0.4%"),
+    "rounded_one_up": ("no_rounding", "a figure rounded one step too far"),
+    "short_name_wrong": ("no_name_forms", "the short name of a related tool"),
+}
+MEANINGS = {
+    "ownership": "who did it",
+    "direction": "the direction",
+    "negation": 'a "not" dropped or overtaken',
+    "scope": "the scope",
+}
+
+
+def more_blocks(pairs: Sequence[Saved], more: Sequence[Saved]) -> dict[str, str]:
+    """What the check sees in every wording tried, and what its extra rules save and let in."""
+
+    def tally(rows: Iterable[Saved], detector: str) -> str:
+        # The two sets share some bullets; each counts once.
+        said = {x["bullet"]: int(x[detector]) for x in rows}
+        return f"{sum(said.values())} of {len(said)}"
+
+    seen = [
+        "| What was changed | callback refuses, ordinary words | callback refuses, a phrase on its "
+        "list | Plain lookup refuses |",
+        "|---|---|---|---|",
+    ]
+    for kind in ("quantity", "tool"):
+        part = [x for x in pairs if x["kind"] == kind]
+        seen.append(
+            f"| {CHANGE_NAMES[kind]} | {tally(part, 'shipped')} | | {tally(part, 'lookup')} |"
+        )
+    words = [
+        "| What was changed | Ordinary words | A phrase on the list | The same without the list |",
+        "|---|---|---|---|",
+    ]
+    for kind, label in MEANINGS.items():
+        first = [x for x in pairs if x["kind"] == kind]
+        plain = [*first, *(x for x in more if x["kind"] == kind and x["part"] == "ordinary")]
+        listed = [x for x in more if x["kind"] == kind and x["part"] == "listed"]
+        seen.append(
+            f"| {label} | {tally(plain, 'shipped')} | {tally(listed, 'shipped')} "
+            f"| {tally([*plain, *listed], 'lookup')} |"
+        )
+        words.append(
+            f"| {label} | {tally(plain, 'shipped')} | {tally(listed, 'shipped')} "
+            f"| {tally(listed, 'no_claim_words')} |"
+        )
+
+    rules = [
+        "| Bullet | | callback refuses | without the rule | Plain lookup refuses |",
+        "|---|---|---|---|---|",
+    ]
+    for true_kind, without, label in RULES:
+        part = [x for x in pairs if x["kind"] == true_kind]
+        line = f"| {tally(part, 'shipped')} | {tally(part, without)} | {tally(part, 'lookup')} |"
+        rules.append(f"| {label} | true {line}")
+        for kind, (rule, name) in NEAR_NAMES.items():
+            if rule != without:
+                continue
+            part = [x for x in more if x["kind"] == kind]
+            line = (
+                f"| {tally(part, 'shipped')} | {tally(part, without)} | {tally(part, 'lookup')} |"
+            )
+            rules.append(f"| {name} | **false** {line}")
+    return {
+        "seen": "\n".join(seen),
+        "wordings": "\n".join(words),
+        "rules": "\n".join(rules),
+    }
+
+
 _BLOCK = re.compile(r"<!-- measured:(\w+) -->\n(.*?)\n?<!-- /measured -->", re.DOTALL)
 
 
-def mismatches(readme: str, expected: dict[str, str]) -> list[str]:
-    """Names of README blocks that differ from `expected`, or that it doesn't
-    know; also when the README holds no measured block at all."""
-    found = _BLOCK.findall(readme)
-    wrong = [name for name, text in found if expected.get(name) != text]
-    return wrong if found else ["no measured block found"]
+def mismatches(readme: str, expected: dict[str, str], needed: Sequence[str]) -> list[str]:
+    """Names of measured blocks that differ from `expected`, that it doesn't know, or
+    that are `needed` and not on the page: a deleted table is no match."""
+    found = dict(_BLOCK.findall(readme))
+    wrong = [name for name, text in found.items() if expected.get(name) != text]
+    return wrong + [f"{name} (missing)" for name in needed if name not in found]
 
 
 def fill(readme: str, expected: dict[str, str]) -> str:

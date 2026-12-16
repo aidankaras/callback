@@ -1,4 +1,4 @@
-"""`scripts/demo.py` reproduces the README's worked example, and the README still shows it."""
+"""`scripts/demo.py` builds the documented worked example, and the documents still show it."""
 
 from __future__ import annotations
 
@@ -46,12 +46,12 @@ def _picture_lines(svg: str) -> list[str]:
 
 @pytest.mark.slow
 def test_the_demo_matches_the_readme_and_the_picture(capsys: pytest.CaptureFixture[str]) -> None:
-    """The demo passes, and the terminal picture at the top of the README
+    """The demo passes, and the terminal picture in the README
     (`docs/images/demo.svg`, drawn by `scripts/demo_svg.py`) shows exactly the
     lines it printed: none added, dropped, reordered or edited."""
     assert _demo().main([]) == 0
     out = capsys.readouterr().out
-    assert "matches the README" in out
+    assert "as documented" in out
     picture = (ROOT / "docs" / "images" / "demo.svg").read_text(encoding="utf-8")
     assert _picture_lines(picture) == out.splitlines()
     assert "docs/images/demo.svg" in (ROOT / "README.md").read_text(encoding="utf-8")
@@ -73,7 +73,7 @@ def test_the_demo_fails_when_the_example_no_longer_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The demo's check can fail: pointed at a draft with nothing invented, the
-    first build passes, which is not what the README shows."""
+    first build passes, which is not what the documents show."""
     demo = _demo()
     clean = tmp_path / "resume.yaml"
     kept = [x for x in demo.DRAFT.read_text(encoding="utf-8").splitlines() if "Kubernetes" not in x]
@@ -81,4 +81,4 @@ def test_the_demo_fails_when_the_example_no_longer_fails(
     monkeypatch.setattr(demo, "DRAFT", clean)
     monkeypatch.setattr(demo, "ROOT", tmp_path)
     assert demo.main([]) == 1
-    assert "DOES NOT MATCH THE README" in capsys.readouterr().err
+    assert "NOT AS DOCUMENTED" in capsys.readouterr().err

@@ -44,14 +44,15 @@ of runs made, not something the repository lets you check; rerun them with the c
   all three runs, and told the user a new fact was confirmed in all three. With it, neither
   happened in any run.
 - **Where it doesn't.** Handed an explicit facts file, Claude invented nothing in any run
-  either way. The plugin's advantage on fabrication is enforcement: when a model does slip,
-  `callback build` refuses the document (see the README's example), and every plugin run
-  built and gate-checked a PDF where the baseline only wrote YAML.
+  either way. What the plugin adds is a check that runs whatever the model does: `callback build`
+  refuses a number, date, known tool or name that no confirmed fact backs. A change of meaning gets
+  through it, and `invented-text/README.md` measures how much does. Every plugin run built and
+  checked a PDF where the baseline only wrote YAML.
 - **Cover letters: no reliable difference.** The skill fired in 3 of 3 runs, and no letter
   in either arm named anything unbacked; a judge failed about as many letters in each arm.
   The likeliest cause, from reading them, is characterising sentences ("my degree grounds
   that work in careful treatment of data") that no fact states and the letter gate does not
-  check. The README states that limit. The criterion was left as written.
+  check (`docs/limitations.md`). The criterion was left as written.
 - **Notes are delivered, and only active ones.** With the plugin, every run called
   `notes_list` at the start, put education first as the active note asks, and ignored the
   proposed one. Without it, all three put work experience first, as 22 of 22 earlier

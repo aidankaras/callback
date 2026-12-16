@@ -21,7 +21,7 @@ from core.briefs import BriefError, load_checked_brief
 from core.buildcmd import BuildError
 from core.checks.hidden import check_hidden
 from core.draft import LETTER_ARTIFACTS
-from core.gates import GROUNDING_PASSED
+from core.gates import GROUNDING_PASSED, headline
 from core.letter.checks import check_letter
 from core.letter.io import parse_letter
 from core.letter.render import render_letter
@@ -85,7 +85,7 @@ def build_letter(path: Path) -> LetterBuild:
         shutil.rmtree(staging, ignore_errors=True)
 
     write_private_bytes(out_dir / "cover-letter.pdf", pdf_bytes)
-    report = ["# FAIL" if findings else "# PASS", ""]
+    report = [f"# {headline('fail' if findings else 'pass')}", ""]
     report += [f"- {f}" for f in findings] or [f"- {GROUNDING_PASSED}"]
     write_private(out_dir / "letter-report.md", "\n".join(report) + "\n")
     record = {
