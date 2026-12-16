@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1191" height="590" viewBox="0 0 1191 590" role="img" aria-labelledby="t">
-<title id="t">Output of scripts/demo.py on a synthetic candidate's resume draft. First build: the draft with one invented bullet. Second build: the same draft with the lines naming Kubernetes removed.</title>
-<rect width="1191" height="590" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1191" height="734" viewBox="0 0 1191 734" role="img" aria-labelledby="t">
+<title id="t">Output of scripts/demo.py on a synthetic candidate's resume draft. First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</title>
+<rect width="1191" height="734" rx="8" fill="#0d1117"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e6edf3">
 <text class="title" x="18" y="30" fill="#9da7b3">Output of scripts/demo.py on a synthetic candidate's resume draft.</text>
-<text class="title" x="18" y="48" fill="#9da7b3">First build: the draft with one invented bullet. Second build: the same draft with the lines naming Kubernetes removed.</text>
+<text class="title" x="18" y="48" fill="#9da7b3">First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</text>
 <line x1="18" y1="60" x2="1173" y2="60" stroke="#9da7b3" stroke-width="1"/>
 <text class="out" x="18" y="80"><tspan fill="#79c0ff">$ callback build docs/example/resume.yaml --job acme-ml</tspan></text>
 <text class="out" x="18" y="98"><tspan fill="#ff7b72" font-weight="bold">FAIL</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
@@ -23,7 +23,7 @@
 <text class="out" x="18" y="350"></text>
 <text class="out" x="18" y="368"><tspan fill="#79c0ff">$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed</tspan></text>
 <text class="out" x="18" y="386"><tspan fill="#56d364" font-weight="bold">PASS</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="404">  grounding  <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="404">  grounding  no unsupported number or name found; meaning not checked</text>
 <text class="out" x="18" y="422">  claims     <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="440">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="458">  hidden     <tspan fill="#56d364">pass</tspan></text>
@@ -32,6 +32,14 @@
 <text class="out" x="18" y="512">  style      <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="530">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
 <text class="out" x="18" y="548"></text>
-<text class="out" x="18" y="566">matches the README: refused with 3 fixes named, then passed all 7 gates</text>
+<text class="out" x="18" y="566"><tspan fill="#79c0ff">$ callback build resume-slips.yaml --job acme-ml   # bullet 1 now claims something else</tspan></text>
+<text class="out" x="18" y="584"><tspan fill="#56d364" font-weight="bold">PASS</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
+<text class="out" x="18" y="602">  grounding  no unsupported number or name found; meaning not checked</text>
+<text class="out" x="18" y="620"></text>
+<text class="out" x="18" y="638">Read these yourself:</text>
+<text class="out" x="18" y="656">- entry 1 (Northwind Analytics), bullet 1: Led 300 engineers using Python</text>
+<text class="out" x="18" y="674">  - fact: Cut the review queue to 300 items using Python</text>
+<text class="out" x="18" y="692"></text>
+<text class="out" x="18" y="710">matches the README: one refused, one let through, one let through that is false</text>
 </g>
 </svg>

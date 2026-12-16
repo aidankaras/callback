@@ -17,12 +17,15 @@ import random
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from pathlib import Path
+
+import pairs as resume_bullets
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-README = ROOT / "README.md"
+PAGES = (ROOT / "README.md", HERE / "README.md")
+MODEL_ROWS = HERE / "entailment-ragtruth.csv"
 
 # The share of new words above which the word-novelty baseline refuses. Chosen
 # on the training split so that it refuses as many unmarked sentences there as
@@ -125,11 +128,15 @@ def intervals(
     """
     grouped = {d: per_source(rows, d) for d in detectors}
     ids = sorted(grouped[detectors[0]])
+    plain = {d: [astuple(grouped[d][i]) for i in ids] for d in detectors}
     rng = random.Random(0)
     drawn: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for _ in range(RESAMPLES):
-        picked = rng.choices(ids, k=len(ids))
-        rates = {d: total(grouped[d][i] for i in picked).rates() for d in detectors}
+        picked = rng.choices(range(len(ids)), k=len(ids))
+        rates = {
+            d: Counts(*map(sum, zip(*(plain[d][i] for i in picked), strict=True))).rates()
+            for d in detectors
+        }
         for d, by_rate in rates.items():
             for name, value in by_rate.items():
                 drawn[d][name].append(value)
@@ -186,6 +193,14 @@ NAMES = {
     "no_name_forms": "callback without name forms",
     "no_claim_words": "callback without claim words",
 }
+MODEL = "small entailment model"
+
+
+def with_model(rows: Sequence[Saved]) -> list[Saved]:
+    """The saved sentences the small model was also asked about, with its answer."""
+    said = {(x["response_id"], x["start"]): x["entailment"] for x in load(MODEL_ROWS)}
+    keyed = ((x, said.get((x["response_id"], x["start"]))) for x in rows)
+    return [{**x, "entailment": answer} for x, answer in keyed if answer is not None]
 
 
 def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
@@ -255,7 +270,45 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
         f"refused {100 * (r['false_refusals'] - lk['false_refusals']):+.1f} "
         f"[{100 * gap['false_refusals'][0]:+.1f}, {100 * gap['false_refusals'][1]:+.1f}]."
     )
+    strict = [{**x, "marked": "0"} if x["implicit_only"] == "1" else x for x in rows]
+    dropped = len([x for x in rows if x["implicit_only"] == "1"])
+    i = count(strict, "shipped").rates()
+    out["implicit"] = (
+        f"In {dropped} marked sentences the annotators noted that the added words are true, only "
+        f"absent from the source. Counting those as unmarked, the check catches "
+        f"{100 * i['recall']:.1f}% and {100 * i['precision']:.1f}% of its refusals are right."
+    )
+    both = with_model(rows)
+    compared = ("shipped", "lookup", "entailment")
+    b = intervals(both, compared)
+    lines = [
+        "| | Inventions caught | Refusals that held an invention | Unmarked sentences refused |",
+        "|---|---|---|---|",
+    ]
+    for d in compared:
+        t = count(both, d).rates()
+        lines.append(
+            f"| {NAMES.get(d, MODEL)} | "
+            + " | ".join(_with(t[k], b[d][k]) for k in ("recall", "precision", "false_refusals"))
+            + " |"
+        )
+    out["model"] = "\n".join(lines)
+    c = count(both, "entailment")
+    out["model_size"] = (
+        f"{c.marked + c.unmarked:,} sentences from {len({x['source_id'] for x in both})} sources, "
+        f"{c.marked} of them with an invention."
+    )
     out.update(pair_blocks(pairs))
+    answers = load(HERE / "entailment.csv")
+    meaning = [x for x in answers if x["kind"] in ("direction", "negation", "scope")]
+    seen = sum(int(x["entailment"]) for x in meaning)
+    m = c.rates()
+    out["model_line"] = (
+        f"A small open entailment model, asked about the same bullets, refused {seen} of the "
+        f'{len(meaning)} with a changed direction, "not" or scope. It is no way out yet: on '
+        f"{c.marked + c.unmarked:,} of the RAGTruth sentences it also refused "
+        f"{_pct(m['false_refusals'])} of those nobody had marked."
+    )
     return out
 
 
@@ -296,10 +349,29 @@ def pair_blocks(pairs: Sequence[Saved]) -> dict[str, str]:
         f"| {label} | " + " | ".join(refused("1", kind, d) for d in PAIR_DETECTORS) + " |"
         for kind, label in FORM_NAMES.items()
     ]
-    return {"changes": "\n".join(changes), "true_forms": "\n".join(forms)}
+    sources = {r.id: resume_bullets.fact(r).text for r in resume_bullets.load()}
+    ahead, changed, true = ranking(pairs, sources)
+    order = (
+        f"{changed} changed and {true} true bullets got through. Over all pairs of one of each, "
+        f"the changed bullet had more differing words in {_pct(ahead)} (ties count half)."
+    )
+    answers = load(HERE / "entailment.csv")
+    model = ["| Bullet | Small model refuses | callback refuses |", "|---|---|---|"]
+    for supported, names in (("1", FORM_NAMES), ("0", CHANGE_NAMES)):
+        for kind, label in names.items():
+            part = [x for x in answers if x["supported"] == supported and x["kind"] == kind]
+            said = f"{sum(int(x['entailment']) for x in part)} of {len(part)}"
+            prefix = "true: " if supported == "1" else "changed: "
+            model.append(f"| {prefix}{label} | {said} | {refused(supported, kind, 'shipped')} |")
+    return {
+        "changes": "\n".join(changes),
+        "true_forms": "\n".join(forms),
+        "order": order,
+        "entailment": "\n".join(model),
+    }
 
 
-_BLOCK = re.compile(r"<!-- measured:(\w+) -->\n(.*?)\n<!-- /measured -->", re.DOTALL)
+_BLOCK = re.compile(r"<!-- measured:(\w+) -->\n(.*?)\n?<!-- /measured -->", re.DOTALL)
 
 
 def mismatches(readme: str, expected: dict[str, str]) -> list[str]:
@@ -318,16 +390,16 @@ def fill(readme: str, expected: dict[str, str]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--write", action="store_true", help="update README.md")
+    parser.add_argument("--write", action="store_true", help="update both READMEs")
     parser.add_argument("--rows", type=Path, default=HERE / "ragtruth-test.csv")
     args = parser.parse_args()
     made = blocks(load(args.rows), load(HERE / "pairs.csv"))
     for name, text in made.items():
         print(f"[{name}]\n{text}\n")
     if args.write:
-        README.write_text(
-            fill(README.read_text(encoding="utf-8"), made), encoding="utf-8", newline="\n"
-        )
+        for page in PAGES:
+            text = fill(page.read_text(encoding="utf-8"), made)
+            page.write_text(text, encoding="utf-8", newline="\n")
     return 0
 
 

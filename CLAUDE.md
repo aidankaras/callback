@@ -277,6 +277,7 @@ uv run ruff format --check .      # format, checked separately -- lint alone is 
 uv run pyright                    # strict; never `.venv/bin/pyright`, which resolves a
                                   # different environment and reports phantom errors
 uv run callback --help            # the console entry point
+uv run python scripts/check.py    # the README's numbers and its example, recomputed offline
 ```
 
 With the plugin loaded, the write guard refuses any Bash command naming `facts confirm`

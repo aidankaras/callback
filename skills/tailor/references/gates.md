@@ -1,5 +1,10 @@
 ## What the gates check (so you know what "fix the document" means)
 
+A grounding pass means "no unsupported number or name found; meaning not checked". Never tell the
+user their bullets are verified or true because of it. `build` returns `read_yourself`: each bullet it
+let through beside its facts. Show the user that list and ask whether each bullet claims only what is
+under it.
+
 | Gate | Fails when |
 |---|---|
 | grounding | a bullet's number (spelled-out too), date, tool, mid-sentence capitalised name or claim word (award, promoted, doubled, …) is absent from the facts it cites, or it cites an unconfirmed or unknown fact |

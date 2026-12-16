@@ -212,8 +212,18 @@ def build(doc_path: str, job_id: str) -> dict[str, object]:
         "verdict": result.report.verdict,
         "pdf": str(result.out_dir / "resume.pdf"),
         "outcomes": [
-            {"gate": o.gate, "verdict": o.verdict, "findings": list(o.findings)}
+            {
+                "gate": o.gate,
+                "verdict": o.verdict,
+                "means": o.shown,
+                "findings": list(o.findings),
+            }
             for o in result.report.outcomes
+        ],
+        "read_yourself": [
+            {"where": u.label, "bullet": u.bullet, "facts": list(u.facts)}
+            for o in result.report.outcomes
+            for u in o.unread
         ],
     }
 
@@ -221,12 +231,14 @@ def build(doc_path: str, job_id: str) -> dict[str, object]:
 @_tool
 def letter(doc_path: str) -> dict[str, object]:
     """Render and check a cover letter against the facts and the saved posting."""
+    from core.gates import GROUNDING_PASSED
     from core.letter.cmd import build_letter
 
     result = build_letter(Path(doc_path))
     return {
         "verdict": "fail" if result.findings else "pass",
         "pdf": str(result.out_dir / "cover-letter.pdf"),
+        "means": GROUNDING_PASSED if not result.findings else "fail",
         "findings": list(result.findings),
     }
 
@@ -235,12 +247,14 @@ def letter(doc_path: str) -> dict[str, object]:
 def answers(doc_path: str) -> dict[str, object]:
     """Check free-text application-form answers and write them ready to paste."""
     from core.answers import build_answers
+    from core.gates import GROUNDING_PASSED
     from core.profile.store import load_facts_judged
 
     result, out_dir = build_answers(Path(doc_path), *load_facts_judged())
     return {
         "verdict": result.verdict,
         "file": str(out_dir / "answers.md"),
+        "means": GROUNDING_PASSED if result.verdict == "pass" else "fail",
         "findings": list(result.findings),
     }
 

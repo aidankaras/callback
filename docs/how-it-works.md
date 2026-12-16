@@ -1,0 +1,116 @@
+# How callback works
+
+```mermaid
+flowchart LR
+    facts[("confirmed facts<br/>~/.callback/facts.yaml")]
+    posting["job posting"]
+    skill["tailor skill<br/>in your Claude Code session"]
+    yaml["resume.yaml<br/>each bullet cites fact ids"]
+    render["Typst renders<br/>the PDF"]
+    gates["7 gates<br/>core/gates.py"]
+    pass["resume.pdf<br/>and report.md"]
+    draft["PDF stamped as a draft<br/>and a Fix first list"]
+    posting --> skill
+    facts --> skill
+    skill --> yaml --> render --> gates
+    facts --> gates
+    gates -- "no gate fails" --> pass
+    gates -- "any gate fails" --> draft
+```
+
+The model writes; the program checks. The `tailor` skill runs in the candidate's own Claude Code
+session and writes a resume as YAML in which every bullet names the facts it rests on. `callback
+build` renders it with Typst and runs the seven gates on the rendered PDF, with no model involved.
+The skill reaches the same functions through an MCP server, and the command line is the same code
+with an argv front end.
+
+| File | What it holds |
+|---|---|
+| [`core/buildcmd.py`](../core/buildcmd.py) | `callback build`: render, run the gates, write the report, stamp a failed draft |
+| [`core/gates.py`](../core/gates.py) | runs every gate on one document and folds the seven outcomes into one verdict |
+| [`core/checks/grounding.py`](../core/checks/grounding.py) | numbers, dates, technologies and names in each bullet against its cited facts; [`numbers.py`](../core/checks/numbers.py) and [`derive.py`](../core/checks/derive.py) parse and recompute numbers |
+| [`core/checks/claims.py`](../core/checks/claims.py) | headers, identity block and listed skills against the facts |
+| [`core/checks/roundtrip.py`](../core/checks/roundtrip.py) | re-extracts the PDF with [`naive_extract.py`](../core/checks/naive_extract.py) and checks each field comes back in its own entry |
+| [`core/checks/hidden.py`](../core/checks/hidden.py) | invisible, tiny, off-page or unpainted text, suspicious Unicode and metadata |
+| [`core/checks/skills.py`](../core/checks/skills.py), [`lints.py`](../core/checks/lints.py), [`style.py`](../core/checks/style.py) | unbacked skills, layout advice, stock phrases |
+| [`core/render/typst.py`](../core/render/typst.py), [`templates/`](../templates/) | rendering, and the resume and letter templates |
+| [`core/paths.py`](../core/paths.py) | every path into `$CALLBACK_HOME` goes through `resolve_inside` |
+| [`hooks/write_guard.py`](../hooks/write_guard.py) | refuses an assistant's edits to the fact store and its attempts to confirm facts |
+| [`core/mcp_server.py`](../core/mcp_server.py), [`skills/tailor/`](../skills/tailor/) | the plugin surface: MCP tools and the skill's instructions |
+| [`core/letter/`](../core/letter/), [`core/discovery/`](../core/discovery/) | cover letters; reading postings from employers' public boards |
+| [`scripts/`](../scripts/), [`evals/`](../evals/) | the check command, the demo, the probe runner, the measurement and the with-and-without-plugin eval cases |
+
+## What each check looks at
+
+| Property | Mechanism |
+|---|---|
+| Only facts the candidate confirmed can back a document | `callback facts confirm` reads its answers from the controlling terminal, not from input a program can pipe in; a write-guard hook refuses an assistant's edits to the fact store through the Write, Edit, Bash and PowerShell tools, and its attempts to run confirm through a wrapper that fakes a terminal. This stops accidents and a model steered by a posting; it is not a boundary against a program built to get round it (`docs/limitations.md`) |
+| Every number, date, recognised technology, mid-sentence name and listed claim word in a bullet appears in its cited facts | numbers match at their printed precision or through a declared derivation (a percentage recomputed from two cited figures); a count cannot rest on a percentage, nor a percentage on a count with a unit. Meaning is not compared: the [README](../README.md) says how much gets through |
+| Entry headers are not inflated | every header field an entry prints (employer, title, location, dates) must equal the same cited fact's; a bullet may cite only its own entry's facts |
+| Nothing is added around the content | the identity block must match a confirmed contact fact; section titles come from a fixed list; every listed skill needs confirmed backing |
+| A naive parser can read the PDF | the rendered PDF is re-extracted with a deliberately naive, position-based parser, and every critical field must be recovered in its own entry's region of the page, in order. This claims no compatibility with any real applicant-tracking system |
+| Nothing hidden | in documents callback renders: no invisible, tiny, off-page or unpainted text, no suspicious Unicode, no unexpected metadata; anything the screen cannot judge fails rather than passes. For an imported PDF, `core/checks/hidden.py` lists the channels it cannot see |
+| Cover letters stay honest | each sentence declares what it is about: claims about the candidate rest on their facts and never on the posting, names, numbers and claim words about the employer only on the posting; commitment language (salary, availability, relocation, sponsorship) fails |
+| Wording avoids stock phrases | a fixed list of stock phrases fails in every bullet and in every letter, answer and outreach sentence except a fixed set of courtesy lines; a document that names a field brief also fails that brief's phrases to avoid and any six consecutive words copied from its exemplars, and a brief whose sources and citations do not check is refused |
+| Postings come from the source | discovery reads employers' documented public posting APIs over HTTPS, politely, and refuses LinkedIn, Indeed, Handshake, Workday and Glassdoor by name, country domains included; an employer's own careers page is read only from the `schema.org/JobPosting` data it publishes, honouring `robots.txt` |
+| Applications stay reasonable | at most 10 in 24 hours, and none within 90 days to a posting with the same URL, or the same company, title and location after punctuation, a legal suffix and a parenthetical are dropped. A title worded differently ("SWE Intern") counts as a new posting. `callback void` removes the record of an application never submitted (refused once a reply is recorded), and it then counts toward neither limit. A packet is only built from a draft that passed, or whose warnings the candidate accepted |
+| What was sent stays provable | a sealed document is copied read-only with a signed manifest of its hashes, and every seal and application is appended to a hash-chained, keyed ledger with a signed head. A file changed afterwards, or a ledger rewritten or cut short, is detected, and nothing more is recorded on a ledger that fails that check. Restoring old copies of both ledger files together is not detected |
+
+## The worked example
+
+A synthetic candidate, Dana Vex, has seven confirmed facts (`evals/persona/home/facts.yaml`). The
+posting asks for Kubernetes and "measurable impact". This draft gives it both, with one invented
+bullet:
+
+```yaml
+    bullets:
+    - {text: Cut the review queue to 300 items using Python, sources: [queue]}
+    - {text: Built nightly ETL jobs in Python and SQL feeding the finance dashboards, sources: [etl]}
+    - {text: Cut model-serving latency 40% by migrating the ETL jobs to Kubernetes, sources: [etl]}
+```
+
+`callback build` renders it, runs every gate, and refuses it:
+
+```text
+$ callback build docs/example/resume.yaml --job acme-ml
+FAIL  ~/.callback/outputs/acme-ml/draft/resume.pdf
+  grounding  fail
+  claims     fail
+  roundtrip  pass
+  hidden     pass
+  skills     warn
+  lints      pass
+  style      pass
+report: ~/.callback/outputs/acme-ml/draft/report.md
+```
+
+and the report it names opens with what to fix:
+
+```text
+## Fix first
+- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable from the cited facts
+- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical form 'Kubernetes') appears in no cited fact
+- claims: skill 'Kubernetes' is backed by no confirmed fact
+```
+
+The PDF still exists in `draft/`, stamped across its top edge as a draft that did not pass its
+gates: the document is always written, and only a draft that fails is stamped; one that passes
+with warnings is not. The gates judge the unstamped render; the stamp is added afterwards. With the
+invented bullet and skill removed, the same facts build to the page below with every gate passing.
+`scripts/demo.py` runs both builds in a temporary copy of the persona, printed as `~/.callback`
+and deleted afterwards (`--keep` keeps it and prints where it is); CI runs it on Linux and
+Windows. `scripts/demo_svg.py` draws the terminal picture at the top from that script's output.
+
+![The passing one-page resume for the synthetic candidate Dana Vex](images/example-resume.png)
+
+*The page the gates passed, built from the synthetic persona's seven confirmed facts after the
+invented bullet and skill were removed.*
+
+## Design notes
+
+`docs/lessons/01-adversarial-extraction.md` is the best single read: why the parseability gate uses
+a deliberately bad extractor (a good one reconstructs reading order that a real parser loses, so
+it measures agreement with the renderer). On its two-column test fixture the naive reader puts 9
+of 20 headings out of order. The other lessons record how gate results got their shape, the open
+findings, and the network policy. `CLAUDE.md` holds the repository's non-negotiables and the
+defects it has actually shipped.

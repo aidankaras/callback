@@ -77,4 +77,39 @@ differing words in at least 75% (ties count half). Otherwise the list stays in p
 
 ## Changes
 
-None so far.
+Rules: none changed after the test split was scored.
+
+Added after the results were known:
+
+- A small entailment model as a comparison, on the resume bullets and on 30 random test sources. 100
+  sources were planned; that run was stopped for time, before any of its answers were saved or seen,
+  and started again with 30.
+- The rates with the spans that annotators noted as true counted as unmarked.
+- The second set of false bullets, below.
+
+## Addition of 2026-12-15: what the extra rules let in, and other wordings
+
+Written after the results above were known, by the same AI agent, which had read the check's code,
+and committed before any detector ran on these bullets. `more.py` builds them from the same 40
+facts. Every one claims something its fact does not say.
+
+**Near misses.** Each is a false bullet that one of the extra rules might wave through:
+
+- the worked-out percentage plus one point;
+- the percentage worked out on the wrong base, the later number instead of the earlier one;
+- the right percentage with the verb reversed ("raised" for "cut");
+- the right percentage attached to something the fact never mentions ("and staff turnover by 25%");
+- the second figure rounded one step too far in the flattering direction, where `pairs.py` has a
+  rounded bullet;
+- the second figure off by 0.4% in the flattering direction, where it is 1,000 or more. The check
+  allows 0.5%, so these are expected to pass;
+- the short name of a related tool, from a fixed table, where `pairs.py` has a short name.
+
+The README prints them beside the true bullets the same rule saves: refused by the check, by the
+check without that rule, and by the lookup. If a rule lets false bullets in that the lookup would
+refuse, the README says which.
+
+**Wordings.** The first set changes who, direction, "not" and scope in one to three wordings each,
+which is few. Here each has six per fact: four in ordinary words and two that use a phrase from the
+check's list of claim words ("sole developer", "doubled", "thousands", "dozens"). Counts are given
+for the two groups apart.

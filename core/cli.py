@@ -774,6 +774,7 @@ def _cmd_template_use(args: argparse.Namespace) -> int:
 
 def _cmd_answers(args: argparse.Namespace) -> int:
     from core.answers import AnswersError, build_answers
+    from core.gates import GROUNDING_PASSED
     from core.profile.store import StoreError, load_facts_judged
 
     try:
@@ -782,6 +783,8 @@ def _cmd_answers(args: argparse.Namespace) -> int:
         print(f"callback answers: {exc}", file=sys.stderr)
         return 3
     print(f"{result.verdict.upper()}  {out_dir / 'answers.md'}")
+    if result.verdict == "pass":
+        print(f"  {GROUNDING_PASSED}")
     for finding in result.findings:
         print(f"  {finding}")
     return 0 if result.verdict == "pass" else 2
@@ -791,6 +794,7 @@ def _cmd_outreach(args: argparse.Namespace) -> int:
     import yaml
     from pydantic import ValidationError
 
+    from core.gates import GROUNDING_PASSED
     from core.outreach import Outreach, check_outreach, render_outreach
     from core.paths import resolve_inside
     from core.profile.store import StoreError, load_facts
@@ -804,6 +808,8 @@ def _cmd_outreach(args: argparse.Namespace) -> int:
         return 3
     print(render_outreach(doc))
     print(f"\n{result.verdict.upper()}", file=sys.stderr)
+    if result.verdict == "pass":
+        print(GROUNDING_PASSED, file=sys.stderr)
     for finding in result.findings:
         print(f"  {finding}", file=sys.stderr)
     return 0 if result.verdict == "pass" else 2
@@ -998,6 +1004,7 @@ def _cmd_applications(_args: argparse.Namespace) -> int:
 
 def _cmd_letter(args: argparse.Namespace) -> int:
     from core.buildcmd import BuildError
+    from core.gates import GROUNDING_PASSED
     from core.letter.cmd import build_letter
     from core.profile.store import StoreError
     from core.resume.io import DocumentError
@@ -1008,6 +1015,8 @@ def _cmd_letter(args: argparse.Namespace) -> int:
         print(f"callback letter: {exc}", file=sys.stderr)
         return 3
     print(f"{'FAIL' if result.findings else 'PASS'}  {result.out_dir / 'cover-letter.pdf'}")
+    if not result.findings:
+        print(f"  {GROUNDING_PASSED}")
     for finding in result.findings:
         print(f"  {finding}")
     return result.exit_code
@@ -1270,7 +1279,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         return 3
     print(f"{result.report.verdict.upper()}  {result.out_dir / 'resume.pdf'}")
     for outcome in result.report.outcomes:
-        print(f"  {outcome.gate:<10} {outcome.verdict}")
+        print(f"  {outcome.gate:<10} {outcome.shown}")
     print(f"report: {result.out_dir / 'report.md'}")
     return result.exit_code
 

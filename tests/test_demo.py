@@ -20,19 +20,19 @@ def _demo() -> ModuleType:
     return module
 
 
-def test_the_readme_prints_what_the_demo_checks() -> None:
-    """If the README's example changes, the demo's expectations must change
+def test_the_documented_example_is_what_the_demo_checks() -> None:
+    """If the example in `docs/how-it-works.md` changes, the demo's expectations must change
     with it, or this fails; the demo then checks those against the code.
-    Lines are compared whole, so text added to the end of a README line
+    Lines are compared whole, so text added to the end of a line there
     fails too, which a substring test would let through."""
     demo = _demo()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    lines = readme.splitlines()
+    page = (ROOT / "docs" / "how-it-works.md").read_text(encoding="utf-8")
+    lines = page.splitlines()
     for line in demo.EXPECTED_FIX_FIRST:
         assert line in lines, line
     for gate, verdict in demo.EXPECTED_FAIL.items():
         assert f"  {gate:<10} {verdict}" in lines, (gate, verdict)
-    assert "scripts/demo.py" in readme
+    assert "scripts/demo.py" in page
 
 
 _SVG = "{http://www.w3.org/2000/svg}"

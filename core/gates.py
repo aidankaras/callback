@@ -53,6 +53,11 @@ GATES: tuple[GateName, ...] = (
 
 _KNOWN: dict[str, Outcome] = {"pass": "pass", "warn": "warn", "fail": "fail"}
 
+# What a grounding pass means, in the words every surface prints instead of "pass".
+# The check reads numbers, dates and names; "led" for "helped with" goes through it
+# (the README measures how much does).
+GROUNDING_PASSED = "no unsupported number or name found; meaning not checked"
+
 
 @dataclass(frozen=True)
 class FactFinding:
@@ -68,13 +73,33 @@ class FactFinding:
 
 
 @dataclass(frozen=True)
+class Unread:
+    """A bullet grounding let through, beside the facts it cites. Whether it says
+    what they say is for the candidate to read: no gate compares the two."""
+
+    label: str
+    bullet: str
+    facts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class GateOutcome:
-    """One gate's verdict and its findings as text; grounding adds them per fact."""
+    """One gate's verdict and its findings as text; grounding adds them per fact,
+    and lists the bullets whose meaning is left to the candidate."""
 
     gate: GateName
     verdict: Outcome
     findings: tuple[str, ...]
     fact_findings: tuple[FactFinding, ...] = ()
+    unread: tuple[Unread, ...] = ()
+
+    @property
+    def shown(self) -> str:
+        """The verdict as a reader should see it: a grounding pass says what it
+        covers, since "pass" alone reads as "this bullet is true"."""
+        if self.gate == "grounding" and self.verdict == "pass":
+            return GROUNDING_PASSED
+        return self.verdict
 
 
 def aggregate(outcomes: Sequence[GateOutcome]) -> Outcome:
@@ -119,6 +144,7 @@ def _grounding(doc: ResumeDoc, facts: Mapping[str, Fact]) -> tuple[GateOutcome, 
     findings: list[str] = []
     by_fact: list[FactFinding] = []
     grounded: list[str] = []
+    unread: list[Unread] = []
     failed = False
     bullets = doc.bullets()
     for i, (label, bullet) in enumerate(bullets):
@@ -140,11 +166,13 @@ def _grounding(doc: ResumeDoc, facts: Mapping[str, Fact]) -> tuple[GateOutcome, 
             by_fact.extend(FactFinding(str(f.kind), cited, f.detail) for f in bullet_findings)
         else:
             grounded.append(bullet.text)
+            cited_texts = tuple(facts[s].text for s in bullet.sources)
+            unread.append(Unread(label, bullet.text, cited_texts))
     if not bullets:
         findings.append("document has no bullets to ground")
         failed = True
     outcome = GateOutcome(
-        "grounding", "fail" if failed else "pass", tuple(findings), tuple(by_fact)
+        "grounding", "fail" if failed else "pass", tuple(findings), tuple(by_fact), tuple(unread)
     )
     return outcome, grounded
 

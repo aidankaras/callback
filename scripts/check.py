@@ -1,0 +1,127 @@
+"""One command that checks what the README claims. No network, no model, no key.
+
+    uv run python scripts/check.py
+
+1. The shipped grounding check gives the answers worked out by hand in
+   `evals/invented-text/fixtures.yaml`.
+2. The scoring code gives the rates worked out by hand there.
+3. Run again now, every detector gives the verdicts saved in `pairs.csv`.
+4. Every measured number in the README is what the saved verdicts give.
+5. The worked example builds as the README shows it (`scripts/demo.py`).
+
+Exits 1 and names the step when any of them fails. What it can't do offline:
+rebuild `ragtruth-test.csv`, which needs the dataset
+(`evals/invented-text/README.md`).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+FOLDER = ROOT / "evals" / "invented-text"
+sys.path[:0] = [str(ROOT), str(FOLDER), str(ROOT / "scripts")]
+
+import demo  # noqa: E402
+import detectors  # noqa: E402
+import pairs  # noqa: E402
+import score  # noqa: E402
+
+from core.profile.models import Fact  # noqa: E402
+
+
+def _fixtures() -> dict[str, Any]:
+    return yaml.safe_load((FOLDER / "fixtures.yaml").read_text(encoding="utf-8"))
+
+
+def shipped_check() -> list[str]:
+    data = _fixtures()
+    facts = {
+        name: Fact.model_validate(
+            {
+                "id": name,
+                "kind": "experience_detail",
+                "provenance": {"source": "user:fixture", "trust": "user_confirmed"},
+                **body,
+            }
+        )
+        for name, body in data["facts"].items()
+    }
+    wrong: list[str] = []
+    for case in data["bullets"]:
+        got = detectors.shipped(case["bullet"], [facts[case["fact"]]])
+        if got != case["refused"]:
+            wrong.append(f"{case['bullet']!r}: refused for {got}, by hand {case['refused']}")
+    return wrong
+
+
+def scoring() -> list[str]:
+    data = _fixtures()["scoring"]
+    rows = [
+        {"source_id": r["source_id"], "marked": str(r["marked"]), "shipped": str(r["said"])}
+        for r in data["rows"]
+    ]
+    summed = score.total(score.per_source(rows, "shipped").values()).rates()
+    direct = score.count(rows, "shipped").rates()
+    return [
+        f"{name}: scored {direct[name]}, summed by source {summed[name]}, by hand {value}"
+        for name, value in data["rates"].items()
+        if abs(direct[name] - value) > 1e-9 or abs(summed[name] - value) > 1e-9
+    ]
+
+
+def resume_bullets() -> list[str]:
+    saved = score.load(FOLDER / "pairs.csv")
+    fresh = pairs.judged(pairs.load())
+    if len(saved) != len(fresh):
+        return [f"{len(saved)} saved, {len(fresh)} built now"]
+    return [f"{f['bullet']!r} differs" for s, f in zip(saved, fresh, strict=True) if s != f]
+
+
+def readme_numbers() -> list[str]:
+    made = score.blocks(score.load(FOLDER / "ragtruth-test.csv"), score.load(FOLDER / "pairs.csv"))
+    wrong: list[str] = []
+    for page in score.PAGES:
+        for name in score.mismatches(page.read_text(encoding="utf-8"), made):
+            wrong.append(f"{page.relative_to(ROOT).as_posix()}, block {name}")
+    return wrong
+
+
+def worked_example() -> list[str]:
+    said = io.StringIO()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
+        code = demo.main([])
+    return [said.getvalue().strip()] if code else []
+
+
+STEPS: dict[str, Callable[[], list[str]]] = {
+    "the shipped check, 13 bullets worked out by hand": shipped_check,
+    "the scoring, 10 sentences worked out by hand": scoring,
+    "every detector on the resume bullets, run again": resume_bullets,
+    "measured numbers in both READMEs": readme_numbers,
+    "the worked example": worked_example,
+}
+
+
+def main() -> int:
+    failed = False
+    for name, step in STEPS.items():
+        wrong = step()
+        print(f"{'FAIL' if wrong else 'ok':4}  {name}")
+        for line in wrong[:5]:
+            print(f"      {line}")
+        if len(wrong) > 5:
+            print(f"      and {len(wrong) - 5} more")
+        failed = failed or bool(wrong)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

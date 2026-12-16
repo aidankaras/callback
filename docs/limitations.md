@@ -1,13 +1,13 @@
 # Limitations
 
-What `callback`'s checks do and do not guarantee, what is not built yet, and what is out of scope
+What `callback`'s checks do and do not cover, what is not built yet, and what is out of scope
 by design rather than merely unimplemented.
 
 ## What the checks cannot know
 
-- **Whether a confirmed fact is true.** Every guarantee is about traceability: a document says
-  nothing its cited, candidate-confirmed facts do not. A fact the candidate confirmed but that is
-  false passes everything.
+- **Whether a confirmed fact is true.** The checks hold the numbers, dates, tools and names
+  in a document to facts the candidate confirmed. A fact the candidate confirmed but that is false
+  passes everything.
 - **Ordinary wording.** Bullets and cover-letter sentences are checked for numbers, dates,
   technologies, mid-sentence capitalised names, a fixed list of claim words, and spelled-out
   numbers. A technology is recognised by the alias table or by its spelling; one written in
@@ -16,7 +16,8 @@ by design rather than merely unimplemented.
   `!` or `?` is taken as the start of a sentence and not checked as a name, so a bullet written
   as two sentences ("... in Python. Google adopted it") hides the second one's first word; a
   semicolon, colon or dash does not exempt the word after it. Ordinary verbs and nouns are not compared: "led the migration" and "helped with the
-  migration" ground identically. The `style` gate adds only a fixed list of stock phrases, copying
+  migration" ground identically. How much this lets through is measured in
+  `evals/invented-text/README.md`. The `style` gate adds only a fixed list of stock phrases, copying
   from a brief's exemplars, and a warning on a resume bullet with no digit and none of its cited
   facts' entities; it does not judge whether a sentence is good.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,

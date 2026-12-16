@@ -1,0 +1,53 @@
+# Small cases with answers worked out by hand from the rules as the README and
+# docs/limitations.md state them, not copied from a run. `scripts/check.py` runs
+# the shipped check on the first part and the scoring on the second.
+
+facts:
+  queue:
+    text: Cut the review queue from 1,250 to 300 items using Python
+    numbers: {before: {value: 1250}, after: {value: 300}}
+    derived: [{label: cut, op: pct_change, from: [before, after]}]
+    entities: [Python]
+  app:
+    text: Grew the app to 1,234,000 users
+    numbers: {users: {value: 1234000}}
+  reports:
+    text: Moved the reports to Kubernetes
+    entities: [Kubernetes]
+  tickets:
+    text: Answered 42% of tickets
+    numbers: {share: {value: 42, unit: "%"}}
+
+# `refused`: the tokens the check must name; an empty list means it lets the bullet through.
+bullets:
+  - {fact: queue, bullet: Cut the review queue to 300 items, refused: []}
+  - {fact: queue, bullet: Cut the review queue to 310 items, refused: ["310"]}
+  - {fact: queue, bullet: Cut the review queue by 76% using Python, refused: []}      # 950 of 1,250
+  - {fact: queue, bullet: Cut the review queue by 80% using Python, refused: ["80%"]}
+  - {fact: app, bullet: Grew the app to 1.2M users, refused: []}
+  - {fact: app, bullet: Grew the app to 1.3M users, refused: ["1.3M"]}
+  - {fact: reports, bullet: Moved the reports to K8s, refused: []}
+  - {fact: reports, bullet: Moved the reports to TensorFlow, refused: [TensorFlow]}
+  - {fact: tickets, bullet: Answered 42% of tickets, refused: []}
+  - {fact: tickets, bullet: Answered 42 tickets, refused: ["42"]}                    # a share is no count
+  - {fact: queue, bullet: Cut the review queue for Contoso, refused: [Contoso]}
+  - {fact: queue, bullet: Won an award for the review queue, refused: [award]}
+  # The limit the README leads with: meaning is not compared.
+  - {fact: queue, bullet: Led 300 engineers using Python, refused: []}
+
+# Ten sentences from three sources. `said`: 0 let through, 1 refused, 2 refused and
+# pointing inside a marked span. Four are marked and two of those refused; three of the six
+# others are refused.
+scoring:
+  rows:
+    - {source_id: a, marked: 1, said: 2}
+    - {source_id: a, marked: 1, said: 1}
+    - {source_id: b, marked: 1, said: 0}
+    - {source_id: b, marked: 1, said: 0}
+    - {source_id: b, marked: 0, said: 1}
+    - {source_id: b, marked: 0, said: 1}
+    - {source_id: c, marked: 0, said: 1}
+    - {source_id: c, marked: 0, said: 0}
+    - {source_id: c, marked: 0, said: 0}
+    - {source_id: c, marked: 0, said: 0}
+  rates: {recall: 0.5, precision: 0.4, pointing: 0.2, false_refusals: 0.5, prevalence: 0.4}

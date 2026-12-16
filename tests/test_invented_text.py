@@ -115,3 +115,16 @@ def test_the_readme_comparison_sees_an_edited_number() -> None:
 def test_the_plain_lookup_is_spelling_only(text: str, refused: list[str]) -> None:
     fact = ragtruth.source_fact("Handled 1,200 tickets in Kafka")
     assert detectors.lookup(text, [fact]) == refused
+
+
+def test_the_check_command_passes() -> None:
+    """Every step of `scripts/check.py` but the worked example, which
+    `tests/test_demo.py` runs: the README's numbers are the saved verdicts' numbers."""
+    sys.path.insert(0, str(FOLDER.parent.parent / "scripts"))
+    try:
+        check: Any = importlib.import_module("check")
+    finally:
+        sys.path.remove(str(FOLDER.parent.parent / "scripts"))
+    for name, step in check.STEPS.items():
+        if name != "the worked example":
+            assert step() == [], name

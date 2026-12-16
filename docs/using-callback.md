@@ -339,9 +339,9 @@ recipient appears only in the greeting, possessives included, and the
 whole message is measured against the channel's limit. It prints the note,
 and exits 0 pass, 2 fail, 3 could not run.
 
-## What the gates guarantee, and what they do not
+## What the gates look at, and what they do not
 
-**They guarantee:**
+**They check that:**
 - Every number (spelled-out ones included), date and recognised tool in a
   bullet appears in the confirmed facts it cites.
 - Every capitalised name that doesn't start a sentence (a client, an award, a

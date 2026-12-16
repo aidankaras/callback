@@ -25,8 +25,8 @@ OUT = ROOT / "docs" / "images" / "demo.svg"
 
 TITLE = (
     "Output of scripts/demo.py on a synthetic candidate's resume draft.",
-    "First build: the draft with one invented bullet. "
-    "Second build: the same draft with the lines naming Kubernetes removed.",
+    "First build: one invented bullet. Second: without it. "
+    "Third: a false bullet that no check here can see.",
 )
 
 BACKGROUND = "#0d1117"

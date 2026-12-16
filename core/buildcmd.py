@@ -58,15 +58,29 @@ def _actions(outcomes: tuple[GateOutcome, ...]) -> list[str]:
 
 
 def render_report(report: GateReport) -> str:
-    """Markdown: the verdict, at most three things to fix, then every gate in full."""
+    """Markdown: the verdict, at most three things to fix, every gate in full, then
+    each bullet grounding let through beside the facts it cites."""
     lines = [f"# {report.verdict.upper()}", ""]
     actions = _actions(report.outcomes)
     if actions:
         lines += ["## Fix first", "", *(f"- {a}" for a in actions), ""]
     lines += ["## Gates", ""]
     for o in report.outcomes:
-        lines.append(f"### {o.gate}: {o.verdict}")
+        lines.append(f"### {o.gate}: {o.shown}")
         lines += [f"- {f}" for f in o.findings] or ["- no findings"]
+        lines.append("")
+    unread = [u for o in report.outcomes for u in o.unread]
+    if unread:
+        lines += [
+            "## Read these yourself",
+            "",
+            "No gate compares what a bullet means with what its facts mean. "
+            "Does each bullet claim only what is under it?",
+            "",
+        ]
+        for u in unread:
+            lines.append(f"- {u.label}: {u.bullet}")
+            lines += [f"  - fact: {text}" for text in u.facts]
         lines.append("")
     return "\n".join(lines)
 

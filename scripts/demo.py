@@ -4,13 +4,16 @@
     uv run python scripts/demo.py --keep    # also keeps the data home and prints its path
 
 It copies the synthetic persona (`evals/persona/home/`) into a temporary data
-home, then builds two drafts against the persona's posting:
+home, then builds three drafts against the persona's posting:
 
 1. `docs/example/resume.yaml`, which carries one invented bullet and one
    unbacked skill. The README shows it refused, with grounding and claims
    failing and exactly three lines under "Fix first".
 2. The same draft with every line naming Kubernetes removed. The README shows
    it passing all seven gates.
+3. That passing draft with its first bullet turned into a claim nobody
+   confirmed, using only the number and tool its fact holds. It gets through,
+   and the report lists it beside the fact for the candidate to read.
 
 Every expected value below is the one the README prints, and
 `tests/test_demo.py` checks that the README still prints them, so the README,
@@ -30,6 +33,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# As `core.gates.GROUNDING_PASSED` words it, written out so that a change there is noticed.
+GROUNDING_PASSED = "no unsupported number or name found; meaning not checked"
 PERSONA = ROOT / "evals" / "persona" / "home"
 DRAFT = ROOT / "docs" / "example" / "resume.yaml"
 JOB = "acme-ml"
@@ -45,12 +50,23 @@ EXPECTED_FAIL = {
     "lints": "pass",
     "style": "pass",
 }
+# What both other drafts show. Plain "pass" for grounding would be a mismatch.
+EXPECTED_PASS = {**dict.fromkeys(GATES, "pass"), "grounding": GROUNDING_PASSED}
 EXPECTED_FIX_FIRST = (
     "- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: "
     "'40%' is not derivable from the cited facts",
     "- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: "
     "'Kubernetes' (canonical form 'Kubernetes') appears in no cited fact",
     "- claims: skill 'Kubernetes' is backed by no confirmed fact",
+)
+
+
+TRUE_BULLET = "Cut the review queue to 300 items using Python"
+FALSE_BULLET = "Led 300 engineers using Python"
+# What the report prints about it: the claim, and the fact it was drawn from.
+EXPECTED_READ = (
+    f"- entry 1 (Northwind Analytics), bullet 1: {FALSE_BULLET}",
+    f"  - fact: {TRUE_BULLET}",
 )
 
 
@@ -84,9 +100,9 @@ def build(home: Path, draft: Path) -> tuple[int, dict[str, str], str]:
         sys.exit(f"the build could not run:\n{result.stdout}{result.stderr}")
     verdicts: dict[str, str] = {}
     for line in result.stdout.splitlines():
-        words = line.split()
-        if len(words) == 2 and words[0] in GATES:
-            verdicts[words[0]] = words[1]
+        gate, _, verdict = line.strip().partition(" ")
+        if gate in GATES:
+            verdicts[gate] = verdict.strip()
     return result.returncode, verdicts, shown(result.stdout, home)
 
 
@@ -132,8 +148,26 @@ def main(argv: list[str] | None = None) -> int:
         code, verdicts, out = build(home, clean)
         print("$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed")
         print(out, end="")
-        if code != 0 or verdicts != dict.fromkeys(GATES, "pass"):
+        if code != 0 or verdicts != EXPECTED_PASS:
             problems.append(f"draft without them: exit {code}, gates {verdicts}")
+
+        slips = scratch / "resume-slips.yaml"
+        slips.write_text(
+            clean.read_text(encoding="utf-8").replace(TRUE_BULLET, FALSE_BULLET), encoding="utf-8"
+        )
+        code, verdicts, out = build(home, slips)
+        print(
+            "\n$ callback build resume-slips.yaml --job acme-ml   "
+            "# bullet 1 now claims something else"
+        )
+        print("\n".join(out.splitlines()[:2]))
+        report = (home / "outputs" / JOB / "draft" / "report.md").read_text(encoding="utf-8")
+        read = tuple(x for x in report.splitlines() if x in EXPECTED_READ)
+        print("\nRead these yourself:\n" + "\n".join(read))
+        if code != 0 or verdicts != EXPECTED_PASS:
+            problems.append(f"draft that says something else: exit {code}, gates {verdicts}")
+        if read != EXPECTED_READ:
+            problems.append(f"draft that says something else: the report lists {read}")
     finally:
         if args.keep:
             print(f"\ndata home kept at {home}")
@@ -143,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     if problems:
         print("\nDOES NOT MATCH THE README:", *problems, sep="\n- ", file=sys.stderr)
         return 1
-    print("\nmatches the README: refused with 3 fixes named, then passed all 7 gates")
+    print("\nmatches the README: one refused, one let through, one let through that is false")
     return 0
 
 

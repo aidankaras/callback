@@ -28,7 +28,7 @@ def _probes() -> ModuleType:
 
 def test_results_csv_is_current(capsys: pytest.CaptureFixture[str]) -> None:
     """A change to the grounding gate that moves any probe's outcome fails here
-    until both results files, and the README figures drawn from them, are
+    until both results files, and the counts in the folder's README, are
     regenerated."""
     assert _probes().main(["--check"]) == 0, capsys.readouterr().out
 
@@ -71,18 +71,6 @@ def test_every_current_probe_fact_passes_facts_check(
     first = _facts_check_problems("v1", tmp_path, monkeypatch)
     assert sorted(first) == ["churn", "offaws"]
     assert _facts_check_problems("v2", tmp_path, monkeypatch) == {}
-
-
-def test_the_readme_table_is_the_gates_table() -> None:
-    """The README prints the probe table; a gate change that moves a count
-    must move it there too. Lines are compared whole: a substring test passed
-    with the README's last count edited from 10 to 100. Mutation: edit one
-    README count, including by appending a digit -- this fails."""
-    probes = _probes()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
-    rows = [line for line in probes.table(probes.run()).splitlines() if not line.startswith("-")]
-    for line in rows:
-        assert line in readme, line
 
 
 def test_every_group_has_both_labels() -> None:

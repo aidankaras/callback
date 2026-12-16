@@ -22,6 +22,7 @@ SKILL_REFERENCES = sorted(
 )
 DOCS = (
     "README.md",
+    "docs/how-it-works.md",
     "docs/using-callback.md",
     "docs/limitations.md",
     "skills/tailor/SKILL.md",

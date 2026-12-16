@@ -444,3 +444,27 @@ def test_only_a_detail_of_the_role_shows_a_skill_through_it(tmp_path: Path, file
     skills = _skills_outcome(_doc(skills=["Python", "SQL"]), {**FACTS, "stack": filed}, tmp_path)
 
     assert (skills.verdict, skills.findings) == ("warn", (f"skill 'SQL' {_NOT_SHOWN}",))
+
+
+def test_a_grounding_pass_says_what_it_did_not_check(tmp_path: Path) -> None:
+    """ "pass" beside a bullet reads as "this bullet is true". Mutation: return
+    `self.verdict` from `GateOutcome.shown` -- this fails."""
+    grounding = _run(_doc(), tmp_path).outcomes[0]
+    assert (grounding.gate, grounding.verdict) == ("grounding", "pass")
+    assert grounding.shown == "no unsupported number or name found; meaning not checked"
+    assert GateOutcome("grounding", "fail", ("x",)).shown == "fail"
+    assert GateOutcome("claims", "pass", ()).shown == "pass"
+
+
+def test_every_bullet_let_through_is_listed_beside_its_facts(tmp_path: Path) -> None:
+    """A false claim built from its fact's own number and tool gets through, so
+    it must stand on the list the candidate reads; a refused bullet must not."""
+    doc = _doc()
+    bullets = doc.sections[0].entries[0].bullets
+    bullets[0] = Bullet(text="Led 300 engineers using Python", sources=["queue"])
+    bullets[1] = Bullet(text="Shipped 40 Airflow loaders", sources=["loader"])
+    unread = _run(doc, tmp_path).outcomes[0].unread
+    assert [(u.bullet, u.facts) for u in unread] == [
+        ("Led 300 engineers using Python", ("Cut the review queue to 300 items using Python",)),
+        ("Wrote the Terraform runbook", ("Wrote the Terraform runbook",)),
+    ]

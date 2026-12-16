@@ -24,8 +24,8 @@ jobs:
       # can see it. The probe step is a snapshot of the gate's verdicts: it
       # fails when a gate change moves an outcome, and passes whatever the
       # labels say, so it is not evidence the labels are right.
-      - name: Reproduce the README example
-        run: uv run python scripts/demo.py
+      - name: Recompute the README's numbers and its example
+        run: uv run python scripts/check.py
       - name: Grounding probe verdicts match the committed snapshot
         run: uv run python scripts/probe_grounding.py --check
       - run: uv run --with pip-audit pip-audit
@@ -44,8 +44,8 @@ jobs:
           version: "0.9.2"
       - run: uv sync --locked
       - run: uv run pytest -v
-      - name: Reproduce the README example
-        run: uv run python scripts/demo.py
+      - name: Recompute the README's numbers and its example
+        run: uv run python scripts/check.py
       - name: Grounding probe verdicts match the committed snapshot
         run: uv run python scripts/probe_grounding.py --check
   python-3-13:
