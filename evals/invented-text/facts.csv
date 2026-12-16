@@ -1,0 +1,41 @@
+id,own,object,tool,direction,metric,a,b,per,one,all
+f01,helped build,a stock alert service,PostgreSQL,cut,late orders,640,480,a month,one warehouse,every warehouse
+f02,worked on,the nightly billing import,Apache Airflow,cut,failed runs,40,25,a quarter,one region,every region
+f03,contributed to,a search page,TypeScript,raised,weekly searches,12400,18600,a week,one store,every store
+f04,helped build,a tutoring schedule,Python,raised,booked sessions,120,150,a term,one campus,every campus
+f05,worked on,a donor mailing list,SQL,raised,repeat gifts,200,260,a year,one chapter,every chapter
+f06,contributed to,a sensor dashboard,JavaScript,cut,false alarms,90,54,a week,one lab,every lab
+f07,helped build,an image labelling queue,PyTorch,raised,labelled images,15000,24000,a month,one study,every study
+f08,worked on,a patient reminder script,Python,cut,missed visits,80,60,a month,one clinic,every clinic
+f09,contributed to,a route planner,R,cut,driving hours,500,425,a month,one depot,every depot
+f10,helped build,a shift swap form,TypeScript,cut,open shifts,36,27,a month,one restaurant,every restaurant
+f11,worked on,a price scraper,Docker,raised,tracked products,10000,25000,a day,one supplier,every supplier
+f12,contributed to,a grant report,Pandas,cut,hours of hand work,50,20,a report,one program,every program
+f13,helped build,a churn model,scikit-learn,raised,contacted accounts,300,390,a month,one sales team,every sales team
+f14,worked on,a parking survey,R,raised,returned forms,400,700,a round,one district,every district
+f15,contributed to,a deployment script,Kubernetes,cut,minutes of waiting,30,12,a release,one service,every service
+f16,helped build,a lecture transcript tool,TensorFlow,raised,captioned lectures,50,75,a term,one department,every department
+f17,worked on,a returns tracker,PostgreSQL,cut,lost parcels,1250,1000,a quarter,one carrier,every carrier
+f18,contributed to,a soil data cleaner,NumPy,cut,rejected samples,64,48,a season,one field site,every field site
+f19,helped build,a ticket router,Natural Language Processing,cut,misrouted tickets,2200,1650,a month,one help desk,every help desk
+f20,worked on,a backup job,Amazon Web Services,cut,storage cost in dollars,14000,9800,a month,one account,every account
+f21,contributed to,a recipe cost sheet,Excel,cut,wasted meals,220,165,a week,one kitchen,every kitchen
+f22,helped build,a museum audio guide,Swift,raised,guide downloads,16000,20000,a season,one exhibit,every exhibit
+f23,worked on,a match statistics page,Tableau,raised,page views,48000,60000,a week,one league,every league
+f24,contributed to,a water use report,MATLAB,cut,unread meters,75,45,a month,one building,every building
+f25,helped build,a claims intake form,Salesforce,raised,complete claims,600,840,a month,one office,every office
+f26,worked on,a press release archive,MongoDB,raised,indexed releases,11000,17600,a year,one newsroom,every newsroom
+f27,contributed to,a lease calendar,Notion,cut,missed renewals,24,18,a year,one property,every property
+f28,helped build,a game level editor,Unity,raised,finished levels,32,56,a month,one studio team,every studio team
+f29,worked on,a stream processor,Kafka,cut,dropped events,52000,39000,a day,one topic,every topic
+f30,contributed to,a cluster setup,Terraform,cut,manual steps,45,18,a setup,one project,every project
+f31,helped build,a lab booking page,React,raised,booked hours,700,910,a term,one instrument,every instrument
+f32,worked on,a customs lookup,Elasticsearch,cut,delayed parcels,12000,9000,a month,one port,every port
+f33,contributed to,a fraud rule set,Java,cut,blocked cards,1500,1200,a week,one bank partner,every bank partner
+f34,helped build,a bird count map,QGIS,raised,logged sightings,13000,19500,a spring,one park,every park
+f35,worked on,a cache layer,Redis,cut,page timeouts,850,340,a day,one site,every site
+f36,contributed to,a survey export,SPSS,raised,usable answers,320,400,a wave,one panel,every panel
+f37,helped build,a chatbot test set,Rust,raised,covered questions,140,210,a release,one product,every product
+f38,worked on,a payroll check,COBOL,cut,wrong payslips,160,120,a month,one plant,every plant
+f39,contributed to,a podcast feed,Go,raised,monthly listeners,21000,31500,a month,one show,every show
+f40,helped build,a blood supply forecast,Julia,cut,expired units,250,175,a month,one hospital,every hospital
