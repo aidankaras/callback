@@ -253,7 +253,11 @@ def load_facts_judged() -> tuple[dict[str, Fact], str | None]:
 
 
 def save_facts(facts: dict[str, Fact]) -> None:
-    """Write every fact to disk, keyed by id, in a stable (sorted) order.
+    """Write every fact to disk, keyed by id, in the order they were added.
+
+    That is the order the candidate's resume reads in when the facts were
+    drafted from one, and the review shows them in it. A replaced fact keeps
+    its place.
 
     Raises `StoreError` -- and only `StoreError` -- if the data home cannot
     be resolved or the write itself fails.
@@ -264,7 +268,7 @@ def save_facts(facts: dict[str, Fact]) -> None:
         raise StoreError(f"cannot resolve {FACTS_FILE!r} inside the data home: {exc}") from exc
     body = {
         fid: fact.model_dump(mode="json", by_alias=True, exclude={"id"})
-        for fid, fact in sorted(facts.items())
+        for fid, fact in facts.items()
     }
     try:
         write_private(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))

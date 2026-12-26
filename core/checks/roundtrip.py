@@ -62,7 +62,7 @@ has no region to scope into; its other fields fall back to an unscoped
 search rather than being reported as a pile of unrelated recovery failures
 on top of the one real ordering problem.
 
-Identity (name, email, phone) gets the header region: everything before the
+Identity (name, email, phone, city) gets the header region: everything before the
 first entry anchor that was actually found. The header's end is defined by
 the first *found* anchor, not a fixed row count, so a template that adds a
 summary line above the first entry still gets a correctly sized header
@@ -305,6 +305,8 @@ def declared_fields(doc: ResumeDoc) -> list[_Declared]:
     ]
     if doc.identity.phone:
         out.append(_Declared("phone", doc.identity.phone, critical=True, scope=_Scope.HEADER))
+    if doc.identity.location:
+        out.append(_Declared("city", doc.identity.location, critical=True, scope=_Scope.HEADER))
     index = 0
     for section_index, section in enumerate(doc.sections):
         out.append(

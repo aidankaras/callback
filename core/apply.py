@@ -270,8 +270,8 @@ def _check_facts(record: Path, what: str, command: str) -> None:
         )
 
 
-def _check_draft(draft: Path, *, accept_warnings: bool) -> tuple[Path, Path | None]:
-    """The resume and letter PDFs to send, once their reports say they may be."""
+def judged_resume(draft: Path, *, accept_warnings: bool) -> Path:
+    """The draft's resume PDF, once its report says these bytes passed against today's facts."""
     report_path = draft / "report.json"
     resume = draft / "resume.pdf"
     if not report_path.is_file() or not resume.is_file():
@@ -289,7 +289,12 @@ def _check_draft(draft: Path, *, accept_warnings: bool) -> tuple[Path, Path | No
         # The packet's plain text and form fields come from this file.
         raise ApplyError("resume.yaml has changed since it was gated: run `callback build` again")
     _check_facts(report_path, "resume", "build")
+    return resume
 
+
+def _check_draft(draft: Path, *, accept_warnings: bool) -> tuple[Path, Path | None]:
+    """The resume and letter PDFs to send, once their reports say they may be."""
+    resume = judged_resume(draft, accept_warnings=accept_warnings)
     letter = draft / "cover-letter.pdf"
     if not letter.is_file():
         return resume, None
@@ -444,6 +449,7 @@ def apply(
             "name": identity.name,
             "email": identity.email,
             "phone": identity.phone,
+            "location": identity.location,
             "links": identity.links,
         }
         write_private(staging / "fields.json", json.dumps(fields, indent=2) + "\n")

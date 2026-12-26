@@ -40,7 +40,8 @@ def _wrap(text: str, width: int, *, first: str = "", rest: str = "") -> list[str
 def to_text(doc: ResumeDoc, *, width: int = 78) -> str:
     """`doc` as plain text, every line at most `width` characters where words allow."""
     identity = doc.identity
-    contact = " | ".join([identity.email, *filter(None, [identity.phone]), *identity.links])
+    parts = [identity.location, identity.email, identity.phone, *identity.links]
+    contact = " | ".join(part for part in parts if part)
     lines = [identity.name, *_wrap(contact, width)]
     for section in doc.sections:
         lines += ["", section.title.upper()]
@@ -75,6 +76,8 @@ def _document_fields(doc: ResumeDoc) -> list[tuple[str, str]]:
     fields = [("name", identity.name), ("email", identity.email)]
     if identity.phone:
         fields.append(("phone", identity.phone))
+    if identity.location:
+        fields.append(("city", identity.location))
     for n, section in enumerate(doc.sections):
         fields.append((f"section_title[{n}]", section.title.upper()))
         fields += [(f"skill[{n}][{i}]", skill) for i, skill in enumerate(section.all_skills)]

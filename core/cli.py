@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, cast
@@ -38,6 +37,19 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("doc", type=Path, help="resume document (YAML)")
     build.add_argument("--job", required=True, help="job id: lowercase letters, digits, hyphens")
     build.set_defaults(handler=_cmd_build)
+
+    copy = sub.add_parser(
+        "copy",
+        help="put a finished resume, with a short report, in the folder you started from",
+    )
+    copy.add_argument("job", help="job id of a built draft")
+    copy.add_argument(
+        "--to",
+        type=Path,
+        default=None,
+        help="a folder, or a file in it (default: where the imported resume is)",
+    )
+    copy.set_defaults(handler=_cmd_copy)
 
     _add_discovery_commands(sub)
     _add_writing_commands(sub)
@@ -314,7 +326,8 @@ def _add_fact_commands(sub: Subparsers) -> None:
     )
     listing.set_defaults(handler=_cmd_facts_list)
     conf = facts_sub.add_parser(
-        "confirm", help="confirm facts interactively; must be run by the candidate in a terminal"
+        "confirm",
+        help="review your facts, a job or project at a time; must be run by you in a terminal",
     )
     conf.add_argument(
         "ids", nargs="*", help="fact ids (default: every unconfirmed fact not yet declined)"
@@ -367,9 +380,6 @@ def _add_fact_commands(sub: Subparsers) -> None:
     )
     n_fam.add_argument("--set", dest="families", default=None, help="comma-separated names")
     n_fam.set_defaults(handler=_cmd_notes_families)
-
-
-_SAFE_STEM = re.compile(r"[^a-z0-9-]+")
 
 
 def _fetcher() -> Fetcher:
@@ -1078,33 +1088,25 @@ def _cmd_facts_github(args: argparse.Namespace) -> int:
 
 
 def _cmd_import(args: argparse.Namespace) -> int:
-    from core.ingest.extract import ExtractionError, extract_document, gap_audit
-    from core.paths import ensure_home, resolve_inside, write_private
+    from core.importcmd import import_resume
+    from core.ingest.extract import ExtractionError
 
     try:
-        result = extract_document(args.file)
+        done = import_resume(args.file)
     except (ExtractionError, OSError) as exc:
         print(f"callback import: {exc}", file=sys.stderr)
         return 3
-    ensure_home()
-    stem = _SAFE_STEM.sub("-", args.file.stem.casefold()).strip("-") or "resume"
-    out = resolve_inside(f"inbox/{stem}.txt")
-    write_private(out, result.text)
-
-    unscreened = result.unscreened
-    found = [f for f in result.findings if f not in unscreened]
-    if found:
+    if done.hidden:
         print("HIDDEN CONTENT FOUND -- do not trust the extracted text as written:")
-        print("\n".join(f"  {f.kind}: {f.detail}" for f in found))
-    if unscreened:
+        print("\n".join(f"  {f}" for f in done.hidden))
+    if done.unscreened:
         print("COULD NOT SCREEN -- these parts were not checked for hidden text:")
-        print("\n".join(f"  {f.kind}: {f.detail}" for f in unscreened))
-    print(f"{result.pages} page(s) read; text written to {out}")
-    gaps = gap_audit(result.text)
-    if gaps:
+        print("\n".join(f"  {f}" for f in done.unscreened))
+    print(f"{done.result.pages} page(s) read; text written to {done.text_file}")
+    if done.advice:
         print("Advice (never a verdict):")
-        print("\n".join(f"  {g}" for g in gaps))
-    return 4 if result.findings else 0
+        print("\n".join(f"  {g}" for g in done.advice))
+    return 4 if done.result.findings else 0
 
 
 def _print_fact_problems(problems: dict[str, list[str]], *, to: TextIO) -> None:
@@ -1115,23 +1117,40 @@ def _print_fact_problems(problems: dict[str, list[str]], *, to: TextIO) -> None:
 
 
 def _cmd_facts_add(args: argparse.Namespace) -> int:
+    from core.draftcheck import left_out, refusals
     from core.factscmd import add_from_file, check_facts
     from core.paths import ensure_home
-    from core.profile.store import StoreError
+    from core.profile.store import StoreError, load_facts
+    from core.terminal import review_line
 
     ensure_home()
     try:
         added, rejected = add_from_file(args.file, replace=args.replace)
         problems = check_facts(added).problems if added else {}
+        stored = load_facts()
+        refused = refusals(added, stored) if added else {}
+        missing = left_out(added, stored)
     except (StoreError, OSError) as exc:
         print(f"callback facts add: {exc}", file=sys.stderr)
         return 3
     print(f"added {len(added)} fact(s), all unconfirmed until you run `callback facts confirm`")
     for fid, reason in rejected:
         print(f"  refused {fid}: {reason}", file=sys.stderr)
+    for fid, details in refused.items():
+        print(f"  {fid}: a build would refuse this as drafted", file=sys.stderr)
+        for detail in details:
+            print(f"      {detail}", file=sys.stderr)
     if problems:
         _print_fact_problems(problems, to=sys.stderr)
+    if problems or refused:
         print("  fix the file and add it again with --replace before confirming", file=sys.stderr)
+    if missing:
+        print("not on these facts; if the resume prints it, add it now with --replace:")
+        for fid, fields in missing.items():
+            print(f"  {fid}: {', '.join(fields)}")
+    if added:
+        print("once nothing is left to fix, the candidate reviews them all in their own terminal:")
+        print(f"  {review_line()}")
     return 1 if rejected else 0
 
 
@@ -1173,7 +1192,9 @@ def _cmd_facts_list(args: argparse.Namespace) -> int:
 
 
 def _cmd_facts_confirm(args: argparse.Namespace) -> int:
-    from core.factscmd import ConfirmError, confirm
+    from core.factscmd import ConfirmError, confirm, state
+    from core.paths import callback_home
+    from core.profile.store import load_facts
 
     try:
         confirmed = confirm(list(args.ids), include_declined=args.include_declined)
@@ -1181,6 +1202,14 @@ def _cmd_facts_confirm(args: argparse.Namespace) -> int:
         print(f"callback facts confirm: {exc}", file=sys.stderr)
         return 3
     print(f"confirmed {len(confirmed)} fact(s)")
+    facts = load_facts()
+    waiting = sum(state(f) == "unconfirmed" for f in facts.values())
+    if not facts:
+        print(f"there are no facts in {callback_home()} yet")
+    elif waiting:
+        print(f"{waiting} still waiting: run the same line again when you are ready")
+    else:
+        print("nothing is left to answer: go back to your chat and say you are done")
     return 0
 
 
@@ -1287,6 +1316,20 @@ def _cmd_build(args: argparse.Namespace) -> int:
     return result.exit_code
 
 
+def _cmd_copy(args: argparse.Namespace) -> int:
+    from core.copyout import CopyError, copy_out
+    from core.profile.store import StoreError
+    from core.resume.io import DocumentError
+
+    try:
+        copied = copy_out(args.job, args.to)
+    except (CopyError, DocumentError, StoreError, OSError) as exc:
+        print(f"callback copy: {exc}", file=sys.stderr)
+        return 3
+    print(f"resume: {copied.pdf}\nreport: {copied.report}\n\n{copied.text}", end="")
+    return 0
+
+
 def _cmd_init(_args: argparse.Namespace) -> int:
     from core.paths import ensure_home
 
@@ -1311,6 +1354,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     from core.profile.store import StoreError
 
+    # Piped output on Windows takes the system's code page, which has no letter
+    # for most of the world's names. One it cannot write is escaped: a command
+    # must not fail over its own message, least of all after doing its work.
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(errors="backslashreplace")
     try:
         result: int = args.handler(args)
     except StoreError as exc:

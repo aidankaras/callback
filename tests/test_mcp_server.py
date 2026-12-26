@@ -9,6 +9,7 @@ import pytest
 
 from core.mcp_server import server
 from core.paths import ensure_home
+from core.terminal import review_line
 from tests._platform import bash
 
 
@@ -47,9 +48,45 @@ def test_a_tool_returns_structured_results(tmp_path: Path, monkeypatch: pytest.M
         encoding="utf-8",
     )
     added = call("facts_add", {"path": str(facts)})
-    assert added.structured_content == {"added": ["a"], "rejected": [], "checks": {}}  # type: ignore[attr-defined]
+    content = added.structured_content  # type: ignore[attr-defined]
+    assert (content["added"], content["rejected"], content["checks"]) == (["a"], [], {})
+    # Nothing says whose facts these are yet, and every build needs that.
+    assert "contact details" in content["build_would_refuse"]
+    assert content["not_stated"] == {}
+    assert content["review_line"] == review_line()
     listed = call("facts_list", {"unconfirmed_only": True})
     assert listed.structured_content["facts"][0]["confirmed"] is False  # type: ignore[attr-defined]
+
+
+@pytest.mark.slow
+def test_import_is_a_tool_with_the_command_lines_own_screening(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What the command prints about a resume, the tool returns. Mutation: drop
+    `hidden` from the result, or return the text of a flagged file -- fails."""
+    from core.cli import main
+    from core.render.typst import FONT_DIR, compile_source
+    from tests.fixtures.make_hidden import WHITE, build
+
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    flagged, clean = tmp_path / "Old Resume.pdf", tmp_path / "clean.pdf"
+    build(WHITE, flagged, FONT_DIR)
+    compile_source('#set text(font: "Libertinus Serif")\nDana Vex', clean)
+
+    found = call("import_resume", {"path": str(flagged)}).structured_content  # type: ignore[attr-defined]
+    assert main(["import", str(flagged)]) == 4
+    printed = capsys.readouterr().out
+    hidden = cast("list[str]", found["hidden"])
+    assert hidden and all(f"  {line}" in printed for line in hidden)
+    assert found["text"] is None and "do not trust" in found["screening"]
+    assert found["text_file"] in printed
+
+    read = call("import_resume", {"path": str(clean)}).structured_content  # type: ignore[attr-defined]
+    assert (read["hidden"], read["not_screened"], read["pages"]) == ([], [], 1)
+    assert "Dana Vex" in read["text"]
+    assert (tmp_path / "cb" / "resume-folder.txt").read_text(encoding="utf-8").strip() == str(
+        tmp_path.resolve()
+    )
 
 
 def test_a_failure_is_a_tool_error_not_an_empty_result(

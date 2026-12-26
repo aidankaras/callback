@@ -68,6 +68,7 @@ def render_report(report: GateReport) -> str:
     for o in report.outcomes:
         lines.append(f"### {o.gate}: {o.shown}")
         lines += [f"- {f}" for f in o.findings] or ["- no findings"]
+        lines += [f"- note: {n}" for n in o.notes]
         lines.append("")
     unread = [u for o in report.outcomes for u in o.unread]
     if unread:
@@ -148,7 +149,12 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
         # they have changed since.
         "facts_sha256": judged,
         "outcomes": [
-            {"gate": o.gate, "verdict": o.verdict, "findings": list(o.findings)}
+            {
+                "gate": o.gate,
+                "verdict": o.verdict,
+                "findings": list(o.findings),
+                "notes": list(o.notes),
+            }
             for o in report.outcomes
         ],
         # Per-fact grounding failures, which `core.recurring` reads across jobs.

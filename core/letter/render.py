@@ -11,7 +11,8 @@ from core.render.typst import DEFAULT_FONT, RenderResult, compile_source
 
 def _contact_line(letter: CoverLetter) -> str:
     identity = letter.identity
-    return "  |  ".join([identity.email, *filter(None, [identity.phone]), *identity.links])
+    parts = [identity.location, identity.email, identity.phone, *identity.links]
+    return "  |  ".join(part for part in parts if part)
 
 
 def build_letter_source(letter: CoverLetter, *, font_family: str = DEFAULT_FONT) -> str:

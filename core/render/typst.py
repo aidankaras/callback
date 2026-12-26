@@ -73,6 +73,7 @@ class RenderResult:
 
 def _contact_line(doc: ResumeDoc) -> str:
     parts = [
+        *([doc.identity.location] if doc.identity.location else []),
         doc.identity.email,
         *([doc.identity.phone] if doc.identity.phone else []),
         *doc.identity.links,

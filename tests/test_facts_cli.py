@@ -250,7 +250,7 @@ def test_confirm_works_on_a_real_terminal(tmp_path: Path, home: Path) -> None:
         on_a_terminal = ["script", "-q", "/dev/null", *command]
     else:
         on_a_terminal = ["script", "-qec", shlex.join(command), "/dev/null"]
-    code, shown = _answer_when_asked(on_a_terminal, env, asked=b"[q]uit: ", answer=b"y\n")
+    code, shown = _answer_when_asked(on_a_terminal, env, asked=b"q = stop here: ", answer=b"y\n")
     assert "confirmed 1 fact(s)" in shown, (code, shown)
     assert load_facts()["a"].selectable()
 

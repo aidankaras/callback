@@ -30,6 +30,7 @@ from typing import cast
 import yaml
 from pydantic import ValidationError
 
+from core.checks.claims import lineage
 from core.checks.grounding import Verdict, check_bullet
 from core.errors import yaml_problem
 from core.profile.models import Fact, FactKind, Provenance, Trust
@@ -40,7 +41,8 @@ from core.profile.store import (
     load_facts,
     save_facts,
 )
-from core.terminal import NoTerminalError, Terminal, ask, connect
+from core.review import group_text, grouped, plain
+from core.terminal import NoTerminalError, Terminal, ask, ask_wrong, connect
 
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}")
 
@@ -222,13 +224,16 @@ def confirm(
     include_declined: bool = False,
     open_tty: Callable[[], Terminal] | None = None,
 ) -> list[str]:
-    """Ask the candidate, fact by fact, whether each is true; return the ids confirmed.
+    """Ask the candidate, a group at a time, which facts are true; return the ids confirmed.
 
     With no `ids`, every unconfirmed fact not yet answered about is offered;
     `include_declined` adds the ones answered `n` before, and naming a fact
-    offers it whatever was answered. Answers are `y` (true as written), `n`
-    (not as written: recorded, and not offered again) or `q` (stop; answers
-    already given are kept, and what was not reached is offered next time). A
+    offers it whatever was answered. Facts are grouped as the resume reads
+    (`core.review`), and everything a fact could back is shown before the
+    answer that covers it. `y` calls the whole group right; a number names a
+    fact that is wrong, which is recorded and not offered again, and leaves the
+    others right; `q` stops, keeping the answers already given and offering
+    the rest next time. A
     web-sourced fact is research about someone else and can never become a
     claim about the candidate, and a retired fact is out of use for good.
     `open_tty` defaults to the controlling terminal.
@@ -270,44 +275,41 @@ def confirm(
             f"confirmation must be typed by the candidate in a terminal ({exc})"
         ) from exc
 
-    shown: dict[str, Fact] = {}
+    # Lineage, not only the fact: which entry a fact may back follows from what
+    # it is filed under, and that was on the screen too.
+    def seen(fact: Fact, store: dict[str, Fact]) -> list[Fact]:
+        return [store[fid] for fid in lineage(fact.id, store)]
+
+    right: dict[str, Fact] = {}
     declined: dict[str, Fact] = {}
+    groups = grouped(targets, facts)
     try:
-        for n, fact in enumerate(targets, 1):
-            tty.write(f"\n[{n}/{len(targets)}] {fact.id} ({fact.kind})\n  {fact.text}\n")
-            if fact.numbers:
-                tty.write(f"  numbers: {fact.model_dump(mode='json')['numbers']}\n")
-            if fact.dates:
-                tty.write(f"  dates: {fact.dates.start} .. {fact.dates.end or 'present'}\n")
-            if fact.entities:
-                # What a bullet may name as used rests on this list, not on
-                # the text, so it is part of what is being confirmed.
-                tty.write(f"  names as used: {', '.join(fact.entities)}\n")
-            if fact.parent:
-                # Which entry a fact may back, and which skills that entry
-                # shows, follow from where the fact is filed.
-                above = facts.get(fact.parent)
-                about = f" ({above.text})" if above is not None else " (no such fact)"
-                tty.write(f"  filed under: {fact.parent}{about}\n")
-            answer = ask(tty, "True as written?")
-            if answer == "q":
+        tty.write(
+            "Check your facts. A resume can use only what you call right here.\n"
+            "Each part is shown as your resume reads, and one answer covers it.\n"
+        )
+        for n, group in enumerate(groups, 1):
+            tty.write(group_text(group, facts, position=f"{n} of {len(groups)}"))
+            wrong = ask_wrong(tty, [plain(f.text) for f in group.facts])
+            if wrong == "q":
                 break
-            (shown if answer == "y" else declined)[fact.id] = fact
+            for item, fact in enumerate(group.facts, 1):
+                (declined if item in wrong else right)[fact.id] = fact
     finally:
         tty.close()
-    if not shown and not declined:
+    if not right and not declined:
         return []
     # Re-read the store rather than saving the snapshot taken before the
     # prompts, which would silently drop anything added meanwhile. A fact
     # that changed or vanished since it was shown keeps no answer, yes or no:
-    # the candidate answered about the text they saw.
+    # the candidate answered about what they saw.
     current = load_facts()
-    confirmed = [fid for fid, fact in shown.items() if current.get(fid) == fact]
+    confirmed = [fid for fid, f in right.items() if seen(f, current) == seen(f, facts)]
+    refused = [fid for fid, f in declined.items() if current.get(fid) == f]
     for fid in confirmed:
         current[fid] = _confirmed(current[fid])
-    for fid, fact in declined.items():
-        if current.get(fid) == fact:
-            current[fid] = fact.model_copy(update={"declined_on": _today()})
+    for fid in refused:
+        current[fid] = current[fid].model_copy(update={"declined_on": _today()})
     save_facts(current)
     return confirmed
 

@@ -25,10 +25,16 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from core.briefs import Brief
-from core.checks.claims import check_claims, omitted_current_roles, skills_shown_by_entries
+from core.checks.claims import (
+    backed_skills,
+    check_claims,
+    omitted_current_roles,
+    omitted_location,
+    skills_shown_by_entries,
+)
 from core.checks.grounding import Verdict, check_bullet
 from core.checks.hidden import check_hidden
 from core.checks.lints import Lint, check_lints
@@ -98,13 +104,18 @@ class Unread:
 @dataclass(frozen=True)
 class GateOutcome:
     """One gate's verdict and its findings as text; grounding adds them per fact,
-    and lists the bullets whose meaning is left to the candidate."""
+    and lists the bullets whose meaning is left to the candidate.
+
+    `notes` are worth reading and never move the verdict: something true and
+    allowed that the candidate may still want to know. Anything that should
+    hold a document back is a finding."""
 
     gate: GateName
     verdict: Outcome
     findings: tuple[str, ...]
     fact_findings: tuple[FactFinding, ...] = ()
     unread: tuple[Unread, ...] = ()
+    notes: tuple[str, ...] = ()
 
     @property
     def shown(self) -> str:
@@ -194,13 +205,21 @@ def _crashed(gate: GateName, error: Exception) -> GateOutcome:
     return GateOutcome(gate, "fail", (f"gate raised {type(error).__name__}: {error}",))
 
 
-def _guarded(gate: GateName, run: Callable[[], tuple[Outcome, tuple[str, ...]]]) -> GateOutcome:
+class _Judged(NamedTuple):
+    """What one gate decided, before it is named."""
+
+    verdict: Outcome
+    findings: tuple[str, ...]
+    notes: tuple[str, ...] = ()
+
+
+def _guarded(gate: GateName, run: Callable[[], _Judged]) -> GateOutcome:
     """Run one gate, naming its outcome here so the name is written once."""
     try:
-        verdict, findings = run()
+        judged = run()
     except Exception as error:
         return _crashed(gate, error)
-    return GateOutcome(gate, verdict, findings)
+    return GateOutcome(gate, judged.verdict, judged.findings, notes=judged.notes)
 
 
 def run_gates(
@@ -217,36 +236,49 @@ def run_gates(
     except Exception as error:
         grounding, grounded = _crashed("grounding", error), []
 
-    def claims() -> tuple[Outcome, tuple[str, ...]]:
+    def claims() -> _Judged:
         result = check_claims(doc, facts)
-        return result.verdict, result.findings
+        city = omitted_location(doc, facts)
+        notes = (f"your contact fact gives {city!r} and the contact line leaves it out",)
+        return _Judged(result.verdict, result.findings, notes if city else ())
 
-    def roundtrip() -> tuple[Outcome, tuple[str, ...]]:
+    def roundtrip() -> _Judged:
         result = check_roundtrip(doc, pdf_path)
         # An unrecognised verdict string is treated as a failure, never a pass.
-        return _KNOWN.get(result.verdict, "fail"), tuple(result.findings)
+        return _Judged(_KNOWN.get(result.verdict, "fail"), tuple(result.findings))
 
-    def hidden() -> tuple[Outcome, tuple[str, ...]]:
+    def hidden() -> _Judged:
         verdict, found = check_hidden(pdf_path)
         texts = tuple(f"{f.kind}: {f.detail}" for f in found)
-        return ("pass" if verdict == "pass" and not found else "fail"), texts
+        return _Judged("pass" if verdict == "pass" and not found else "fail", texts)
 
-    def skills() -> tuple[Outcome, tuple[str, ...]]:
+    def skills() -> _Judged:
         result = check_skills(doc, grounded)
         by_entry = skills_shown_by_entries(result.listed_only, doc, facts)
         unshown = [s for s in result.listed_only if s not in by_entry]
         # `check_skills` opens each of its findings with the skill it is about.
         # One about a skill an entry shows is dropped: what it reports is a
         # bullet that failed grounding, which the grounding gate has reported.
-        about_unshown = [f for f in result.findings if any(f.startswith(repr(s)) for s in unshown)]
-        texts = tuple(about_unshown) + tuple(
+        about = {s: [f for f in result.findings if f.startswith(repr(s))] for s in unshown}
+        # A skill the candidate confirmed is true whether or not a bullet has
+        # room for it, so listing it is noted and holds nothing back. One that
+        # nothing confirmed backs still warns here and fails the claims gate,
+        # and so does one whose only bullet was refused.
+        confirmed = backed_skills(unshown, doc, facts)
+        only_listed = [s for s in unshown if s in confirmed and not about[s]]
+        warned = [s for s in unshown if s not in only_listed]
+        texts = tuple(f for s in warned for f in about[s]) + tuple(
             f"skill {s!r} is listed but no grounded bullet names it and no confirmed fact "
             "under an entry on the page lists it"
-            for s in unshown
+            for s in warned
         )
-        return ("warn" if texts else "pass"), texts
+        notes = (
+            "listed and confirmed, but no line on the page shows it in use: "
+            f"{', '.join(only_listed)}",
+        )
+        return _Judged("warn" if texts else "pass", texts, notes if only_listed else ())
 
-    def lints() -> tuple[Outcome, tuple[str, ...]]:
+    def lints() -> _Judged:
         # Layout is advice: a lint can warn, never fail a document. So is
         # selection: leaving a current role off the page is the candidate's
         # call, but never a silent one.
@@ -258,16 +290,16 @@ def run_gates(
             [*check_lints(doc, pdf_path, max_pages=max_pages), *omitted],
             key=lambda lint: lint.priority,
         )
-        return ("warn" if found else "pass"), tuple(f"{x.rule}: {x.detail}" for x in found)
+        return _Judged("warn" if found else "pass", tuple(f"{x.rule}: {x.detail}" for x in found))
 
-    def style() -> tuple[Outcome, tuple[str, ...]]:
+    def style() -> _Judged:
         # A document that names a brief that was not loaded fails this gate:
         # the ValueError becomes a fail through `_guarded`, since skipping the
         # exemplar check would read as having passed it.
         if doc.brief is not None and (brief is None or brief.field != doc.brief):
             raise ValueError(f"the document names brief {doc.brief!r}, which was not loaded")
         fails, warns = resume_findings(doc, facts, brief)
-        return ("fail" if fails else "warn" if warns else "pass"), (*fails, *warns)
+        return _Judged("fail" if fails else "warn" if warns else "pass", (*fails, *warns))
 
     return GateReport(
         outcomes=(

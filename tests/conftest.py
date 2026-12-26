@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import getpass
+import hashlib
 import os
 import socket
 import tempfile
@@ -15,19 +16,31 @@ import pytest
 _AF_UNIX: object = getattr(socket, "AF_UNIX", object())
 
 
+def folder_name(user: str, checkout: Path) -> str:
+    """A folder name with no whitespace, different for each user and checkout.
+
+    pytest empties its base folder when it starts, so two checkouts sharing
+    one would delete each other's files mid-run.
+    """
+    mark = hashlib.sha256(str(checkout).casefold().encode()).hexdigest()[:8]
+    return "_".join([*user.split(), mark])
+
+
 def pytest_configure(config: pytest.Config) -> None:
     """On Windows, keep the temporary tree free of whitespace.
 
     The write-guard tests write paths into shell commands unquoted, as a command
     names a path with no space in it. A Windows account named "First Last" puts a
     space in every default temporary path, and a command split there is not the
-    command under test. POSIX, and an explicit `--basetemp`, are left alone.
+    command under test. Each checkout gets a folder of its own (`folder_name`).
+    POSIX, and an explicit `--basetemp`, are left alone.
     """
     if os.name != "nt" or config.option.basetemp or " " not in tempfile.gettempdir():
         return
     parent = Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "callback-pytest"
     parent.mkdir(exist_ok=True)  # pytest creates the base itself, but not its parent
-    config.option.basetemp = str(parent / getpass.getuser().replace(" ", "_"))
+    checkout = Path(__file__).resolve().parent.parent
+    config.option.basetemp = str(parent / folder_name(getpass.getuser(), checkout))
 
 
 @pytest.fixture(autouse=True)

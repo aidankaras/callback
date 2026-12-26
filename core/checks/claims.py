@@ -20,10 +20,11 @@ inflation, not shortening.
 fact whose `parent` is one of them. Otherwise a percentage from one job can
 back a bullet under another.
 
-**The identity block** -- name, email, phone, each link -- must equal an
-entity of a confirmed `links` fact. It is otherwise free text rendered at the
-top of the page, where a credential appended to a name or a clearance listed
-as a "link" is the first thing a reader sees.
+**The identity block** -- name, email, phone, city, each link -- must equal an
+entity of a confirmed `links` fact, or, for the city, its `location`. It is
+otherwise free text rendered at the top of the page, where a credential
+appended to a name or a clearance listed as a "link" is the first thing a
+reader sees.
 
 **Section titles** come from a fixed list (`SECTION_TITLES`), with "&" read
 as "and". A title is rendered in bold capitals, and "Experience - Forbes 30
@@ -62,14 +63,15 @@ from typing import Literal
 
 from core.aliases import canonicalize
 from core.checks.grounding import iso_month_dates
-from core.profile.models import Fact, FactKind, Identity
+from core.profile.models import HEADER_KINDS, Fact, FactKind, Identity
 from core.resume.models import Entry, ResumeDoc
 
 _YEAR = re.compile(r"^\d{4}$")
 # A header date is the date alone: one month and year, nothing around it,
 # since the cell renders bold and "Aug 2025 · Promoted to Lead" holds one date.
 _MONTH_YEAR = re.compile(r"[A-Za-z]{3,9}\.?\s+\d{4}")
-_HEADER_KINDS = frozenset({FactKind.EXPERIENCE, FactKind.EDUCATION, FactKind.PROJECT})
+# "Expected May 2027" and "May 2027 (expected)": an end date that is still ahead.
+_EXPECTED = re.compile(r"expected\s+(.+)|(.+?)\s*\(expected\)", re.IGNORECASE)
 
 SECTION_TITLES = frozenset(
     {
@@ -173,6 +175,23 @@ def _date_ok(value: str, fact_date: str | None, *, is_end: bool) -> bool:
     )
 
 
+def _end_ok(value: str, fact: Fact) -> bool:
+    """Whether a header's end date says what `fact` says, "expected" included.
+
+    The word is held to both ways: a header may not call a finished degree
+    expected, nor print an expected one as if it were finished.
+    """
+    if fact.dates is None:
+        return False
+    found = _EXPECTED.fullmatch(value.strip())
+    if (found is not None) != fact.dates.expected:
+        return False
+    if found is None:
+        return _date_ok(value, fact.dates.end, is_end=True)
+    # Not `is_end`: "Expected Present" names no date.
+    return _date_ok(found[1] or found[2], fact.dates.end, is_end=False)
+
+
 def _mismatches(entry: Entry, fact: Fact) -> list[str]:
     """Every header field of `entry` that `fact` does not state identically."""
     wrong: list[str] = []
@@ -186,8 +205,11 @@ def _mismatches(entry: Entry, fact: Fact) -> list[str]:
     end = fact.dates.end if fact.dates else None
     if entry.start and (fact.dates is None or not _date_ok(entry.start, start, is_end=False)):
         wrong.append(f"start date {entry.start!r} (fact says {start!r})")
-    if entry.end and (fact.dates is None or not _date_ok(entry.end, end, is_end=True)):
-        wrong.append(f"end date {entry.end!r} (fact says {end or 'no end'!r})")
+    if entry.end and not _end_ok(entry.end, fact):
+        stated_end = end or "no end"
+        if fact.dates is not None and fact.dates.expected:
+            stated_end = f"expected {stated_end}"
+        wrong.append(f"end date {entry.end!r} (fact says {stated_end!r})")
     return wrong
 
 
@@ -206,7 +228,7 @@ def _check_entry(label: str, entry: Entry, facts: Mapping[str, Fact]) -> list[st
     anchors = [
         f
         for f in cited
-        if f.kind in _HEADER_KINDS
+        if f.kind in HEADER_KINDS
         and f.organization is not None
         and _norm(f.organization) == _norm(entry.heading)
     ]
@@ -248,13 +270,36 @@ def name_findings(name: str, facts: Mapping[str, Fact]) -> list[str]:
     return [f"candidate name {name!r} is not an entity of any confirmed links fact"]
 
 
+def _stated_locations(facts: Mapping[str, Fact]) -> list[str]:
+    """The city each confirmed links fact gives, as written there."""
+    return [
+        f.location
+        for f in facts.values()
+        if f.selectable() and f.kind is FactKind.LINKS and f.location
+    ]
+
+
+def omitted_location(doc: ResumeDoc, facts: Mapping[str, Fact]) -> str | None:
+    """The city the candidate's contact fact gives, when the page leaves it out.
+
+    Leaving it out is allowed. Losing it without a word is not: a resume that
+    printed one should not come back without it unnoticed.
+    """
+    stated = _stated_locations(facts)
+    return stated[0] if stated and not doc.identity.location else None
+
+
 def identity_findings(identity: Identity, facts: Mapping[str, Fact]) -> list[str]:
-    """Every identity value -- name, email, phone, link -- that no confirmed
+    """Every identity value -- name, email, phone, city, link -- that no confirmed
     links fact states. The header is rendered as-is, so it is a claim too."""
     stated = _stated_identity(facts)
     values = [("name", identity.name), ("email", identity.email)]
     if identity.phone:
         values.append(("phone", identity.phone))
+    if identity.location and _norm(identity.location) not in {
+        _norm(place) for place in _stated_locations(facts)
+    }:
+        values.append(("location", identity.location))
     values += [("link", link) for link in identity.links]
     return [
         f"identity {name} {value!r} is not an entity of any confirmed links fact"
@@ -263,8 +308,12 @@ def identity_findings(identity: Identity, facts: Mapping[str, Fact]) -> list[str
     ]
 
 
-def _lineage(fid: str, confirmed: Mapping[str, Fact]) -> list[str]:
-    """`fid` and its ancestors, nearest first, among `confirmed` facts."""
+def lineage(fid: str, confirmed: Mapping[str, Fact]) -> list[str]:
+    """`fid` and its ancestors, nearest first, as far as `confirmed` holds them.
+
+    The gates pass confirmed facts only. The review and the draft check pass
+    every stored fact, to see where a draft is filed before it is confirmed.
+    """
     seen: list[str] = []
     current: str | None = fid
     while current is not None and current in confirmed and current not in seen:
@@ -278,7 +327,7 @@ _WORK_KINDS = frozenset({FactKind.EXPERIENCE, FactKind.PROJECT})
 
 def _detail_of_work(fid: str, confirmed: Mapping[str, Fact]) -> bool:
     """Whether `fid` is a detail reaching a role or project through details only."""
-    for ancestor in _lineage(fid, confirmed):
+    for ancestor in lineage(fid, confirmed):
         kind = confirmed[ancestor].kind
         if kind in _WORK_KINDS:
             return ancestor != fid
@@ -306,6 +355,12 @@ def _skill_backing(doc: ResumeDoc, facts: Mapping[str, Fact]) -> set[str]:
     return backed
 
 
+def backed_skills(skills: Iterable[str], doc: ResumeDoc, facts: Mapping[str, Fact]) -> set[str]:
+    """Those of `skills` a confirmed fact supports, whether or not the page shows them."""
+    backed = _skill_backing(doc, facts)
+    return {skill for skill in skills if _canon(skill) in backed}
+
+
 def skills_shown_by_entries(
     skills: Iterable[str], doc: ResumeDoc, facts: Mapping[str, Fact]
 ) -> set[str]:
@@ -330,22 +385,21 @@ def skills_shown_by_entries(
     without appearing here.
     """
     confirmed = {fid: f for fid, f in facts.items() if f.selectable()}
-
-    def lineage(fid: str) -> list[str]:
-        return _lineage(fid, confirmed)
-
     cited = {
         fid
         for section in doc.sections
         for entry in section.entries
         for fid in (*entry.sources, *(s for b in entry.bullets for s in b.sources))
     }
-    on_page = {ancestor for fid in cited for ancestor in lineage(fid)}
+    on_page = {ancestor for fid in cited for ancestor in lineage(fid, confirmed)}
     listed = {
         _canon(entity)
         for fid, fact in confirmed.items()
         if fid in cited
-        or (fact.kind is FactKind.EXPERIENCE_DETAIL and on_page.intersection(lineage(fid)))
+        or (
+            fact.kind is FactKind.EXPERIENCE_DETAIL
+            and on_page.intersection(lineage(fid, confirmed))
+        )
         for entity in fact.entities
     }
     return {skill for skill in skills if _canon(skill) in listed}
@@ -379,7 +433,7 @@ def omitted_current_roles(doc: ResumeDoc, facts: Mapping[str, Fact]) -> list[str
         for entry in section.entries
         for fid in (*entry.sources, *(s for b in entry.bullets for s in b.sources))
     }
-    on_page = {a for fid in cited for a in _lineage(fid, confirmed)}
+    on_page = {a for fid in cited for a in lineage(fid, confirmed)}
     shown = {_norm(current[a].organization or a) for a in on_page if a in current}
     return sorted(
         {

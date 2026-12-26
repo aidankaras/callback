@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,8 @@ _NOT_SHOWN = (
     "is listed but no grounded bullet names it and no confirmed fact under an entry on the "
     "page lists it"
 )
+# What is said of a skill the candidate confirmed and no line shows.
+_ONLY_LISTED = "listed and confirmed, but no line on the page shows it in use: SQL"
 
 # Two more grounded bullets, so a clean document meets the two-per-role floor.
 EXTRA_BULLETS = [
@@ -149,7 +152,10 @@ def test_a_gate_that_raises_is_a_failed_outcome_not_a_crash(
 
 
 @pytest.mark.slow
-def test_a_skill_only_listed_is_a_skills_warning(tmp_path: Path) -> None:
+def test_a_confirmed_skill_only_listed_is_a_note_and_holds_nothing_back(tmp_path: Path) -> None:
+    """The candidate confirmed it, so it is true with or without a bullet; a
+    warning nothing but a new fact could clear kept every resume from passing.
+    Mutation: put the note among the findings -- this fails."""
     facts_with_sql = {
         **FACTS,
         "sql": Fact(id="sql", kind=FactKind.SKILL, text="SQL", provenance=CONFIRMED),
@@ -159,8 +165,30 @@ def test_a_skill_only_listed_is_a_skills_warning(tmp_path: Path) -> None:
     render(doc, pdf)
     report = run_gates(doc, facts_with_sql, pdf)
     skills = next(o for o in report.outcomes if o.gate == "skills")
-    assert skills.verdict == "warn"
-    assert skills.findings == (f"skill 'SQL' {_NOT_SHOWN}",)
+    assert (skills.verdict, skills.findings) == ("pass", ())
+    assert skills.notes == (_ONLY_LISTED,)
+    assert report.verdict == "pass"
+
+
+@pytest.mark.slow
+def test_a_skill_no_confirmed_fact_backs_fails_the_document_and_warns(tmp_path: Path) -> None:
+    """Unconfirmed, retired and absent alike. Mutation: note every unshown
+    skill, backed or not -- the skills gate passes and this fails."""
+    unconfirmed = Provenance(source="import:x.pdf", trust=Trust.IMPORT_UNCONFIRMED)
+    sql = Fact(id="sql", kind=FactKind.SKILL, text="SQL", provenance=CONFIRMED)
+    doc = _doc(skills=["Python", "SQL"])
+    pdf = tmp_path / "resume.pdf"
+    render(doc, pdf)
+    for fact in (
+        sql.model_copy(update={"provenance": unconfirmed}),
+        sql.model_copy(update={"retired_on": date(2026, 1, 1)}),
+        sql.model_copy(update={"text": "Excel"}),
+    ):
+        report = run_gates(doc, {**FACTS, "sql": fact}, pdf)
+        by_gate = {o.gate: o for o in report.outcomes}
+        assert by_gate["claims"].verdict == "fail"
+        assert (by_gate["skills"].verdict, by_gate["skills"].notes) == ("warn", ())
+        assert by_gate["skills"].findings == (f"skill 'SQL' {_NOT_SHOWN}",)
 
 
 @pytest.mark.slow
@@ -371,14 +399,16 @@ def test_a_fact_beside_a_cited_one_belongs_to_the_same_entry(tmp_path: Path) -> 
         ),
     ],
 )
-def test_a_skill_no_printed_entry_shows_still_warns(tmp_path: Path, extra: dict[str, Fact]) -> None:
+def test_a_skill_no_printed_entry_shows_is_not_called_shown(
+    tmp_path: Path, extra: dict[str, Fact]
+) -> None:
     sql = Fact(id="sql", kind=FactKind.SKILL, text="SQL", provenance=CONFIRMED)
 
     skills = _skills_outcome(
         _doc(skills=["Python", "SQL"]), {**FACTS, "sql": sql, **extra}, tmp_path
     )
 
-    assert (skills.verdict, skills.findings) == ("warn", (f"skill 'SQL' {_NOT_SHOWN}",))
+    assert skills.notes == (_ONLY_LISTED,)
 
 
 @pytest.mark.slow
@@ -411,7 +441,7 @@ def test_a_skill_the_entry_shows_is_not_reported_for_a_bullet_that_failed(
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "filed",
+    ("filed", "said"),
     [
         pytest.param(
             Fact(
@@ -422,6 +452,7 @@ def test_a_skill_the_entry_shows_is_not_reported_for_a_bullet_that_failed(
                 provenance=CONFIRMED,
                 entities=["SQL"],
             ),
+            _ONLY_LISTED,
             id="a-skill-filed-under-the-role",
         ),
         pytest.param(
@@ -433,17 +464,23 @@ def test_a_skill_the_entry_shows_is_not_reported_for_a_bullet_that_failed(
                 entities=["SQL"],
                 provenance=CONFIRMED,
             ),
+            f"skill 'SQL' {_NOT_SHOWN}",
             id="a-project-filed-under-the-role",
         ),
     ],
 )
-def test_only_a_detail_of_the_role_shows_a_skill_through_it(tmp_path: Path, filed: Fact) -> None:
+def test_only_a_detail_of_the_role_shows_a_skill_through_it(
+    tmp_path: Path, filed: Fact, said: str
+) -> None:
     """Filing a fact under a role does not make it something done in the role.
     A detail of the role is; a skill or a project given the role as its parent
     is a separate thing wearing the role's name."""
     skills = _skills_outcome(_doc(skills=["Python", "SQL"]), {**FACTS, "stack": filed}, tmp_path)
 
-    assert (skills.verdict, skills.findings) == ("warn", (f"skill 'SQL' {_NOT_SHOWN}",))
+    # The skill fact confirms SQL by itself, so it is noted; a project's own
+    # entities back no skill, so that one still warns (and fails claims).
+    assert (*skills.findings, *skills.notes) == (said,)
+    assert skills.verdict == ("warn" if skills.findings else "pass")
 
 
 def test_a_grounding_pass_says_what_it_did_not_check(tmp_path: Path) -> None:

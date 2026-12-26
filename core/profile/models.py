@@ -21,6 +21,8 @@ class Identity(BaseModel):
     name: str
     email: str
     phone: str | None = None
+    # The city as the contact line prints it ("Columbus, OH"), never a street.
+    location: str | None = None
     links: list[str] = Field(default_factory=list)
     work_authorization: str | None = None
     graduation: str | None = None
@@ -65,6 +67,10 @@ class FactKind(StrEnum):
     DECLINED = "declined"
 
 
+# The kinds an entry's header can rest on.
+HEADER_KINDS = frozenset({FactKind.EXPERIENCE, FactKind.EDUCATION, FactKind.PROJECT})
+
+
 class Quantity(BaseModel):
     """A single measured value, e.g. a headcount or a percentage."""
 
@@ -82,6 +88,10 @@ class Dates(BaseModel):
     start: str | None = None
     end: str | None = None
     precision: str = "month"
+    # Whether `end` is still ahead, as in "Expected May 2027" on a degree. The
+    # header must say so when the fact does: without the word, an unfinished
+    # degree prints as a finished one.
+    expected: bool = False
 
 
 class Derivation(BaseModel):

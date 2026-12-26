@@ -284,7 +284,8 @@ def test_the_commands_report_what_the_functions_found(
 
     fixed = _file(tmp_path, [{**GPA, "entities": ["GPA"]}], "fixed.yaml")
     assert main(["facts", "add", "--replace", str(fixed)]) == 0
-    assert capsys.readouterr().err == ""
+    # The store holds no contact fact, which is still said; the GPA is settled.
+    assert "gpa" not in capsys.readouterr().err
     assert main(["facts", "check"]) == 0
 
     # Patched, as for `facts confirm`: a developer's machine has a terminal
@@ -416,9 +417,12 @@ def test_the_candidate_is_shown_what_a_fact_is_filed_under(tmp_path: Path) -> No
 
     confirm([], open_tty=asked)
 
-    shown = asked.shown.getvalue()
-    assert shown.count("filed under:") == 1
-    assert "filed under: school (B.S. at Example University)" in shown
+    # Shown together, the degree first and named above what is filed under it.
+    heading, degree, detail = (
+        asked.shown.getvalue().index(said)
+        for said in ("B.S., Example University ---", "1. The degree: B.S.", "2. GPA: 3.9/4.0")
+    )
+    assert heading < degree < detail
 
 
 def test_a_rejected_fact_names_its_schema_fields_but_not_the_files_own_keys(

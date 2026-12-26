@@ -281,6 +281,23 @@ def test_resume_findings_split_failures_from_warnings() -> None:
     )
 
 
+def test_a_line_under_a_degree_is_not_asked_for_a_number_and_a_jobs_line_still_is() -> None:
+    """Mutation: exempt every entry, or one that cites a degree beside its job
+    -- the job's line stops warning and this fails."""
+    line = "Studied databases, ethics and operating systems"
+    course = _fact("course", line, [])
+    degree = ROLE.model_copy(update={"id": "degree", "kind": FactKind.EDUCATION})
+    facts = {"role": ROLE, "degree": degree, "course": course}
+    for sources, warned in ((["degree"], 0), (["role"], 1), (["role", "degree"], 1), ([], 1)):
+        doc = _doc(Bullet(text=line, sources=["course"]))
+        doc.sections[0].entries[0].sources = sources
+        fails, warns = resume_findings(doc, facts, None)
+        assert (fails, len(warns)) == ([], warned), sources
+    doc = _doc(Bullet(text="Spearheaded the reading group", sources=["course"]))
+    doc.sections[0].entries[0].sources = ["degree"]
+    assert len(resume_findings(doc, facts, None)[0]) == 1, "a stock phrase fails anywhere"
+
+
 CNN_EXEMPLAR = "Trained a convolutional neural network in PyTorch to classify satellite images"
 CNN_FACT = "Trained a convolutional neural network in PyTorch on 40k galaxy images"
 

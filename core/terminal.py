@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import errno
 import os
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -112,6 +113,94 @@ def connect(open_tty: Callable[[], Terminal] | None = None) -> Terminal:
         if not _no_terminal(exc):
             raise
         raise NoTerminalError(f"could not open {TERMINAL_NAME}: {exc.strerror or exc}") from exc
+
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def review_line(root: Path | None = None) -> str:
+    """The line the candidate pastes to review their facts, for this copy of callback.
+
+    One line that PowerShell and a POSIX shell read alike. Both expand `$HOME`
+    inside double quotes and keep the result one word, so a home folder or an
+    install path with a space in it needs nothing more. A path holding a
+    character either shell would act on inside double quotes is given whole,
+    in single quotes, which both take literally.
+    """
+    root = root or _REPO_ROOT
+    try:
+        where = f"$HOME/{root.relative_to(Path.home()).as_posix()}"
+    except ValueError:
+        where = root.as_posix()
+    if re.search(r'[$`"\\!]', where.removeprefix("$HOME")):
+        return f"uv run --project '{root.as_posix()}' callback facts confirm"
+    return f'uv run --project "{where}" callback facts confirm'
+
+
+_ITEMS = re.compile(r"\d+(?:-\d+)?(?:[,\s]+\d+(?:-\d+)?)*")
+
+
+def _numbers(answer: str, count: int) -> frozenset[int] | None:
+    """The item numbers in "2", "2,5" or "2 4-6", or None if any is not on the list."""
+    if not _ITEMS.fullmatch(answer):
+        return None
+    chosen: set[int] = set()
+    for part in re.split(r"[,\s]+", answer):
+        first, _, last = part.partition("-")
+        low, high = int(first), int(last or first)
+        if not 1 <= low <= high <= count:
+            return None
+        chosen.update(range(low, high + 1))
+    return frozenset(chosen)
+
+
+def ask_wrong(tty: Terminal, items: Sequence[str]) -> frozenset[int] | Literal["q"]:
+    """Which of `items`, numbered from 1, the candidate says are wrong, or "q" to stop.
+
+    An empty set is their "y": all of it is right. Naming the wrong ones calls
+    the others right, so the answer is read strictly: a number that is not on
+    the list, or anything else unrecognised, is asked again rather than
+    guessed at, and an empty line answers nothing. The ones named are read back
+    before they count, since "12" on a long list may have been meant as 1 and
+    2. End of input is "q".
+    """
+    count = len(items)
+    if count == 1:
+        question = "Is this right? y = yes, n = no, q = stop here: "
+    else:
+        question = (
+            "All right? y = yes, all of it. If something is wrong, type its number "
+            "(2, or 2,3). q = stop here: "
+        )
+    while True:
+        tty.write(question)
+        tty.flush()
+        line = tty.readline()
+        if not line:
+            return "q"
+        answer = line.strip().casefold()
+        if answer in {"q", "quit"}:
+            return "q"
+        if answer in {"y", "yes"}:
+            return frozenset()
+        if answer in {"n", "no"}:
+            if count == 1:
+                return frozenset({1})
+            tty.write("Which ones? Type their numbers.\n")
+            continue
+        chosen = _numbers(answer, count) if count > 1 else None
+        if chosen is not None:
+            named = "".join(f"  {n}. {items[n - 1]}\n" for n in sorted(chosen))
+            rest = count - len(chosen)
+            others = f", and the other {rest} right" if rest else ""
+            settled = ask(tty, f"Marking these wrong{others}:\n{named}Is that what you mean?")
+            if settled == "q":
+                return "q"
+            if settled == "y":
+                return chosen
+            continue
+        choices = "y, n or q" if count == 1 else f"y, q, or numbers from 1 to {count}"
+        tty.write(f"Please answer {choices}.\n")
 
 
 def ask(tty: Terminal, question: str) -> Answer:

@@ -30,12 +30,12 @@ which only you can run.
 |---|---|---|
 | `callback init` | Creates the data home (`$CALLBACK_HOME`, default `~/.callback`) with private permissions; every other command does this for itself | 0 |
 | `callback delete-all` | Removes every file under the data home: facts, postings, drafts, packets, sealed documents, the ledger and the signing key. There is no undo and no question asked. It is not an MCP tool, and the write guard refuses it from a session's shell; like the rest of the guard, that stops an accident, not a program written to get round it | 0 |
-| `callback import <resume.pdf>` | Extracts the text of an existing PDF into `inbox/`, after screening it for hidden text | 0 clean, 3 unreadable, 4 hidden content found or a page could not be screened |
-| `callback facts add [--replace] <facts.yaml>` | Adds facts, all unconfirmed. Each fact is accepted or refused on its own, and one that arrives already confirmed is refused. `--replace` lets a fact replace a stored draft of the same id, never a confirmed or retired one. Each fact added is then checked against its own text, and what a bullet quoting it would fail on is printed | 0, 1 if any fact was refused, 3 unreadable file |
+| `callback import <resume.pdf>` | Extracts the text of an existing PDF into `inbox/`, after screening it for hidden text, and remembers its folder for `callback copy` | 0 clean, 3 unreadable, 4 hidden content found or a page could not be screened |
+| `callback facts add [--replace] <file.yaml>` | Adds facts, all unconfirmed. Each fact is accepted or refused on its own, and one that arrives already confirmed is refused. `--replace` lets a fact replace a stored draft of the same id, never a confirmed or retired one. Each fact added is then checked: what a build would refuse about it as drafted (a project with no name, a detail filed under nothing), what a bullet quoting it would fail on, and which header fields it leaves out. The last line printed is the one you paste to review them | 0, 1 if any fact was refused, 3 unreadable file |
 | `callback facts list [--unconfirmed]` | Lists stored facts, each marked `confirmed`, `UNCONFIRMED`, `declined` or `retired`; `--unconfirmed` keeps the ones still waiting for your answer | 0 |
 | `callback facts check [ids...]` | Grounds each fact's text against the fact itself and its parent, as a build grounds a bullet that quotes it, and prints what would fail. With no ids: every detail and project fact in use or waiting for your answer. It says how many facts it checked, and names any fact you asked about that it does not check, with the reason | 0 nothing found, 1 findings, 3 unknown id |
 | `callback facts github <user>` | Drafts an unconfirmed `project` fact (description as text; name and primary language as entities) for each of your own public, described, non-fork repositories, to `inbox/github-<user>.yaml`. Nothing reaches the store until you `facts add` the file | 0, 1 nothing drafted, 3 |
-| `callback facts confirm [--include-declined] [ids...]` | Asks you, fact by fact, whether each is true, showing its text, numbers, dates and the names it lists as used. A fact you answer `n` to is marked declined and not offered again unless you name it or pass `--include-declined` | 0, 3 if not run from a terminal or an id is unknown, web-sourced or retired |
+| `callback facts confirm [--include-declined] [ids...]` | Shows you your facts as a resume reads: contact details, then each job, degree or project with its lines, then skills. One answer covers a part: `y` if all of it is right, or the numbers of the lines that are wrong. Everything a fact could back is on the screen: its text, figures, dates, header and the names it lists as used. A fact you call wrong is marked declined and not offered again unless you name it or pass `--include-declined` | 0, 3 if not run from a terminal or an id is unknown, web-sourced or retired |
 | `callback facts retire <ids...>` | Asks you whether each named fact should go out of use. A retired fact backs nothing from then on and stays in the store, since documents already sent cite it | 0, 3 if not run from a terminal or an id is unknown |
 | `callback notes list [--all]` | Lists active notes; `--all` adds proposed and retired ones | 0, 3 unreadable notebook |
 | `callback notes propose <kind> <text> [--context <label>]` | Records a note as proposed, where `kind` is `preference`, `goal`, `constraint` or `context`, and the label says what it arose from (`job:acme-ml-intern`). It does nothing until you activate it | 0, 3 if the text is empty or over 200 characters, or the label is not lowercase letters, digits, `:`, `_` or `-` |
@@ -43,6 +43,7 @@ which only you can run.
 | `callback notes retire <id>` | Sets a note aside; it stays in the file and can be activated again | 0, 3 unknown id |
 | `callback notes families [--set a,b]` | Shows, or replaces, the role families applications can be sorted into | 0, 3 invalid name |
 | `callback build <resume.yaml> --job <id>` | Renders the PDF and runs every gate, writing to `outputs/<id>/draft/` | 0 pass, 1 warn, 2 fail, 3 could not build |
+| `callback copy <id> [--to <folder>]` | Puts the finished PDF, with a short report, in the folder the imported resume is in, or the one you name. The report says whether anything needs a look, then sets each heading and line beside its fact. A file that exists is never replaced: the copy gets a number | 0, 3 if the draft failed a gate or changed since, or the folder is unknown |
 | `callback export <resume.yaml>` | Prints the resume as plain text for forms that want it pasted, and checks every critical field survived | 0, 2 if a field was lost, 3 unreadable document |
 | `callback brief show <field>` / `callback brief check <field>` | Prints a field brief's claims and exemplars, refusing one that fails its check; checks a brief's sources, citations and exemplar lengths | `check`: 0 pass, 1 warn, 2 fail, 3 unreadable; `show`: 0, 2 fails its check, 3 |
 | `callback letter <letter.yaml>` | Renders a cover letter and checks it against your facts and the saved posting | 0 pass, 2 fail, 3 could not run |
@@ -55,7 +56,16 @@ which only you can run.
 | `callback interview <id>` | An interview prep pack: the posting, exactly what was sent (verified against the application record) and the facts behind each claim | 0, 3 |
 
 Everything lives under `$CALLBACK_HOME` (default `~/.callback`). Directories there
-are `0700` and files `0600`.
+are `0700` and files `0600`. The one exception is `callback copy`, which writes the
+finished resume and its report to a folder of yours, as ordinary files.
+
+To review your facts, open a terminal (PowerShell or any other shell) and paste the
+line `facts add` printed. It looks like this, with the folder callback is
+installed in:
+
+```
+uv run --project "$HOME/path to/callback" callback facts confirm
+```
 
 ## Finding postings
 
@@ -196,7 +206,11 @@ A fact is one thing that is true about you, stated once:
 - Record a percentage with `unit: "%"`. A count can never be backed by a
   percentage.
 - `dates` use `YYYY-MM`. Leave out `end` for a role that has not ended; that is
-  what lets a resume say "Present".
+  what lets a resume say "Present". For a degree still under way, give `end` and
+  `expected: true`: the resume then prints "Expected May 2027", and is refused if
+  it leaves the word out.
+- The city in your contact line goes in the `links` fact's `location`, and in the
+  document's `identity`. A build notes it when the page leaves it out.
 - A fact is never edited once confirmed, and none is ever deleted. While it
   is a draft, add it again with `--replace`. Once confirmed, retire it with
   `callback facts retire` and add the correction under a new id.
@@ -392,7 +406,8 @@ one, and a run of six words the cited facts also contain is not copying. A
 brief whose `callback brief check` fails is refused before any document is
 checked against it. Style runs on resume bullets and on every letter,
 form-answer and outreach sentence but a courtesy one from the fixed list, and
-warns on a resume bullet with no digit and none of its cited facts' entities.
+warns on a resume bullet with no digit and none of its cited facts' entities,
+except under a degree: coursework is not an outcome to put a number on.
 
 **Layout lints** (a bullet over two lines, fewer than 2 or more than 6
 bullets for a role, more pages than your profile allows, a near-empty last

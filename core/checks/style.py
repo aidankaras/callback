@@ -22,7 +22,8 @@ are decidable without judgement:
 - **A resume bullet with nothing specific warns.** No digit, and none of its
   cited facts' entities in its text. A bullet can be grounded and still say
   nothing a reader can check. It warns rather than fails: some good bullets
-  carry neither.
+  carry neither. A line under a degree is not asked: coursework, honors and
+  the like say what was studied, which is not an outcome to put a size on.
 """
 
 from __future__ import annotations
@@ -33,8 +34,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from core.aliases import canonicalize, synonyms
 from core.briefs import Brief
 from core.checks.grounding import checkable_entity_tokens
-from core.profile.models import Fact
-from core.resume.models import ResumeDoc
+from core.profile.models import HEADER_KINDS, Fact, FactKind
+from core.resume.models import Entry, ResumeDoc
 
 MIN_COPIED_WORDS = 6
 
@@ -163,17 +164,32 @@ def text_findings(
     return found
 
 
+def _is_a_degree(entry: Entry, facts: Mapping[str, Fact]) -> bool:
+    """Whether `entry`'s header rests on a degree and on nothing else.
+
+    A job that also cites a degree is still a job, so its lines are still asked.
+    """
+    headers = {facts[s].kind for s in entry.sources if s in facts} & HEADER_KINDS
+    return headers == {FactKind.EDUCATION}
+
+
 def resume_findings(
     doc: ResumeDoc, facts: Mapping[str, Fact], brief: Brief | None
 ) -> tuple[list[str], list[str]]:
     """`(fails, warns)` for every bullet in `doc`: stock phrases and copying
-    fail; a bullet with nothing specific warns."""
+    fail; a bullet with nothing specific warns, unless it stands under a degree."""
     fails: list[str] = []
     warns: list[str] = []
+    under_a_degree = {
+        id(bullet)
+        for _, entry in doc.entries()
+        if _is_a_degree(entry, facts)
+        for bullet in entry.bullets
+    }
     for label, bullet in doc.bullets():
         cited = [facts[s] for s in bullet.sources if s in facts]
         fails += text_findings(label, bullet.text, brief, own=[f.text for f in cited])
-        if not is_specific(bullet.text, cited):
+        if id(bullet) not in under_a_degree and not is_specific(bullet.text, cited):
             warns.append(
                 f"{label}: no number and none of its cited facts' entities; "
                 "name the system, the scale or the result"
