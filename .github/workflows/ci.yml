@@ -28,7 +28,11 @@ jobs:
         run: uv run python scripts/check.py
       - name: Grounding probe verdicts match the committed snapshot
         run: uv run python scripts/probe_grounding.py --check
-      - run: uv run --with pip-audit pip-audit
+      # CVE-2026-137940: a crash in Pillow's ImageMath, dividing a signed 32-bit
+      # image by -1. Nothing here or in the packages that bring Pillow in
+      # (pdfplumber, pdfminer.six, pypdfium2) or in pypdf uses ImageMath. No
+      # fixed Pillow exists yet; drop the line when one does.
+      - run: uv run --with pip-audit pip-audit --ignore-vuln CVE-2026-137940
   windows:
     # The plugin runs on Windows too, where there is no /dev/tty, no
     # `python3` on a stock install, and `Path.write_text` writes CRLF. Each of
@@ -48,6 +52,44 @@ jobs:
         run: uv run python scripts/check.py
       - name: Grounding probe verdicts match the committed snapshot
         run: uv run python scripts/probe_grounding.py --check
+  macos:
+    # The suite on macOS, for the same reason as on Windows: its `sh`, its
+    # case-insensitive disk and its symlinked temporary folder are its own.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.9.2"
+      - run: uv sync --locked
+      - run: uv run pytest -v
+      - name: Recompute the README's numbers and its example
+        run: uv run python scripts/check.py
+      - name: Grounding probe verdicts match the committed snapshot
+        run: uv run python scripts/probe_grounding.py --check
+  install:
+    # What a stranger does: install the plugin with Claude Code from its own
+    # marketplace file and use the installed copy. No model and no login; the
+    # script says how. Node, which installs Claude Code here, is on the images.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.9.2"
+      - name: Install Claude Code
+        # npm 12 and later skip a package's install script, which is what puts
+        # the program in place, so it is run by name; a second run is harmless.
+        shell: bash
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.358
+          node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"
+          claude --version
+      - run: uv run --locked python scripts/try_install.py
   python-3-13:
     # `requires-python` allows 3.13 and the lock carries its wheels; the jobs
     # above run 3.12 from `.python-version`. UV_PYTHON overrides that pin.

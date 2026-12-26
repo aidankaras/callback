@@ -5,7 +5,9 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 # Every tool the MCP server registers, granted to the eval sessions by name.
-mapfile -t tools < <(grep -A1 '^@_tool$' core/mcp_server.py \
+# Read in a loop: macOS's own bash is 3.2, which has no `mapfile`.
+tools=()
+while IFS= read -r tool; do tools+=("$tool"); done < <(grep -A1 '^@_tool$' core/mcp_server.py \
   | sed -n 's/^def \([a-z_]*\)(.*/mcp__plugin_callback_callback__\1/p')
 if [ "${1:-}" = "--list-tools" ]; then
   printf '%s\n' "${tools[@]}"

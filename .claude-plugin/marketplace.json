@@ -1,0 +1,14 @@
+{
+  "name": "callback",
+  "description": "The callback plugin, installed from its own repository",
+  "owner": {
+    "name": "Aidan Karas"
+  },
+  "plugins": [
+    {
+      "name": "callback",
+      "source": "./",
+      "description": "Tailor a resume to a job posting and check it with a program that calls no model: it refuses a number, date, known tool or name that no confirmed fact backs, and does not check meaning."
+    }
+  ]
+}

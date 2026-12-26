@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import io
 import os
+import shlex
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -203,25 +205,53 @@ def test_import_writes_private_text_and_exits_4_on_hidden_content(
     assert "kubernetes" in text.read_text()
 
 
+def _answer_when_asked(
+    command: list[str], env: dict[str, str], *, asked: bytes, answer: bytes
+) -> tuple[int, str]:
+    """Run `command`, type `answer` once `asked` has appeared, and return its
+    exit code and all it showed.
+
+    The input stays open until the command ends. macOS's `script` passes a closed
+    input on as Ctrl-D, which reached the question ahead of an answer sent with it.
+    """
+    with subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env
+    ) as process:
+        assert process.stdin and process.stdout
+        too_long = threading.Timer(60, process.kill)
+        too_long.start()
+        try:
+            shown, answered = b"", False
+            while chunk := os.read(process.stdout.fileno(), 4096):
+                shown += chunk
+                if not answered and asked in shown:
+                    process.stdin.write(answer)
+                    process.stdin.flush()
+                    answered = True
+            code = process.wait()
+        finally:
+            too_long.cancel()
+            process.kill()
+    return code, shown.decode("utf-8", "replace")
+
+
 @pytest.mark.slow
-@pytest.mark.skipif(shutil.which("script") is None, reason="needs util-linux `script` for a pty")
+@pytest.mark.skipif(shutil.which("script") is None, reason="needs `script` for a pty")
 def test_confirm_works_on_a_real_terminal(tmp_path: Path, home: Path) -> None:
     """No injected terminal: `script` runs the real command on a pseudo-terminal
     and feeds it "y". Every other confirm test injects `open_tty`, which is how
     a terminal that could not be opened at all once went unnoticed."""
     add_from_file(_facts_file(tmp_path, [_imported("a", "Built the pipeline")]))
     env = {**os.environ, "CALLBACK_HOME": str(home)}
-    command = f"{sys.executable} -m core.cli facts confirm"
-    done = subprocess.run(
-        ["script", "-qec", command, "/dev/null"],
-        input="y\n",
-        capture_output=True,
-        text=True,
-        env=env,
-        timeout=60,
-        check=False,
-    )
-    assert "confirmed 1 fact(s)" in done.stdout, (done.stdout, done.stderr)
+    command = [sys.executable, "-m", "core.cli", "facts", "confirm"]
+    # Linux's `script` takes the command as one string, macOS's as the words
+    # after the file it records to.
+    if sys.platform == "darwin":
+        on_a_terminal = ["script", "-q", "/dev/null", *command]
+    else:
+        on_a_terminal = ["script", "-qec", shlex.join(command), "/dev/null"]
+    code, shown = _answer_when_asked(on_a_terminal, env, asked=b"[q]uit: ", answer=b"y\n")
+    assert "confirmed 1 fact(s)" in shown, (code, shown)
     assert load_facts()["a"].selectable()
 
 
