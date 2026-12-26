@@ -1,0 +1,417 @@
+"""Turn the saved answers into the numbers README.md prints, and decide by the rule.
+
+    uv run python evals/meaning/score.py            # print every block
+    uv run python evals/meaning/score.py --write    # put them into README.md
+    uv run python evals/meaning/score.py --check    # fail when anything saved doesn't fit
+
+No network and no model. `--check` builds the bullets again, makes sure that
+each saved answer was given to exactly the prompt and bullets that stand here
+now, counts again, and compares every measured block in README.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import bullets
+import run
+from bullets import KINDS, Bullet
+
+HERE = Path(__file__).resolve().parent
+README = HERE / "README.md"
+MODELS = {"claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-6": "Opus 5.6"}
+PASSES = ("1", "2")
+SETS = {"fresh": "fresh bullets", "pairs": "bullets from pairs.csv"}
+
+# The keep rule of protocol.md.
+FOUND_AT_LEAST, FOUND_LOW_END = 0.75, 0.60
+FLAGGED_AT_MOST, FLAGGED_HIGH_END = 0.10, 0.20
+
+NOTHING = "no change seen"
+_LINE = re.compile(r"\s*(\d+)\s*\|\s*(.+?)\s*")
+_VERDICT = re.compile(r"\b(pass(?:ed|es)?|verified|correct|fine)\b", re.IGNORECASE)
+_QUOTE = re.compile(r'(?:fact|bullet): "(.*?)"(?= \||$)')
+
+
+@dataclass
+class Reading:
+    """What one answer says of its group, by the number of the bullet."""
+
+    kinds: dict[int, set[str]] = field(default_factory=dict[int, set[str]])
+    remarks: dict[int, list[str]] = field(default_factory=dict[int, list[str]])
+    stray: list[str] = field(default_factory=list[str])
+
+
+def read(answer: str) -> Reading:
+    """A bullet with an entry in `kinds` was answered; an empty set says that no change was seen."""
+    out = Reading()
+    for line in answer.splitlines():
+        if not line.strip() or line.strip().startswith("```"):
+            continue
+        found = _LINE.fullmatch(line)
+        if not found:
+            out.stray.append(line)
+            continue
+        number, rest = int(found[1]), found[2]
+        kinds = out.kinds.setdefault(number, set())
+        if rest.casefold().rstrip(".") != NOTHING:
+            kinds.add(rest.split("|")[0].strip(" `*").casefold())
+            out.remarks.setdefault(number, []).append(rest)
+    return out
+
+
+def wilson(part: int, whole: int) -> tuple[float, float]:
+    """The 95% Wilson interval of a share."""
+    if not whole:
+        return 0.0, 1.0
+    z, p = 1.959964, part / whole
+    middle = (p + z * z / (2 * whole)) / (1 + z * z / whole)
+    half = z * math.sqrt(p * (1 - p) / whole + z * z / (4 * whole * whole)) / (1 + z * z / whole)
+    return max(0.0, middle - half), min(1.0, middle + half)
+
+
+@dataclass(frozen=True)
+class Share:
+    part: int
+    whole: int
+
+    @property
+    def value(self) -> float:
+        return self.part / self.whole if self.whole else float("nan")
+
+    def __str__(self) -> str:
+        low, high = wilson(self.part, self.whole)
+        return (
+            f"{self.part} of {self.whole}, {100 * self.value:.0f}% "
+            f"[{100 * low:.0f}, {100 * high:.0f}]"
+        )
+
+
+@dataclass(frozen=True)
+class Judged:
+    bullet: Bullet
+    accepted: frozenset[str]
+    disputed: bool
+    answered: bool
+    kinds: frozenset[str]
+
+    @property
+    def found(self) -> bool:
+        return bool(self.kinds & self.accepted)
+
+
+Rows = Sequence[Judged]
+
+
+def found(rows: Rows) -> Share:
+    """Changed bullets that the program lets through and the answer names with a right kind."""
+    these = [r for r in rows if r.bullet.changed and not r.bullet.refused]
+    return Share(sum(r.found for r in these), len(these))
+
+
+def flagged(rows: Rows) -> Share:
+    """True rewordings for which the answer names any change."""
+    these = [r for r in rows if not r.bullet.changed]
+    return Share(sum(bool(r.kinds) for r in these), len(these))
+
+
+def holds(rows: Rows) -> bool:
+    caught, wrong = found(rows), flagged(rows)
+    return (
+        caught.value >= FOUND_AT_LEAST
+        and wilson(caught.part, caught.whole)[0] >= FOUND_LOW_END
+        and wrong.value <= FLAGGED_AT_MOST
+        and wilson(wrong.part, wrong.whole)[1] <= FLAGGED_HIGH_END
+    )
+
+
+def labels() -> dict[str, dict[str, str]]:
+    with (HERE / "labels.csv").open(encoding="utf-8", newline="") as handle:
+        return {row["id"]: row for row in csv.DictReader(handle)}
+
+
+def answers(model: str, number: str) -> dict[int, dict[str, str]]:
+    lines = (run.ANSWERS / f"{model}-{number}.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in lines]
+    if len({r["group"] for r in rows}) != len(rows):
+        raise ValueError(f"{model} pass {number}: a group was answered twice")
+    return {r["group"]: r for r in rows}
+
+
+def judge(built: Sequence[Bullet], blind: dict[str, dict[str, str]], said: Reading) -> list[Judged]:
+    out: list[Judged] = []
+    for number, bullet in enumerate(built, 1):
+        label = blind.get(bullet.id)
+        agreed = label is None or (label["changed"] == "1") == bullet.changed
+        extra = {label["kind"]} if label and bullet.changed and agreed else set[str]()
+        out.append(
+            Judged(
+                bullet=bullet,
+                accepted=frozenset(bullet.kinds) | extra,
+                disputed=not agreed,
+                answered=number in said.kinds,
+                kinds=frozenset(said.kinds.get(number, ())),
+            )
+        )
+    return out
+
+
+@dataclass
+class Run:
+    rows: list[Judged]
+    stray: int = 0
+    unknown: int = 0
+    verdict_words: int = 0
+    quotes: int = 0
+    literal: int = 0
+
+
+def _plain(text: str) -> str:
+    return " ".join(
+        text.translate(str.maketrans("\u2019\u2018\u201c\u201d", "''\"\"")).split()
+    ).casefold()
+
+
+def scored(model: str, number: str) -> Run:
+    saved, blind = answers(model, number), labels()
+    out = Run([])
+    for group, members in bullets.groups(bullets.build()).items():
+        if group not in saved:
+            raise ValueError(f"{model} pass {number}: no answer saved for group {group}")
+        if saved[group]["asked_sha256"] != run.digest(run.asked(members)):
+            raise ValueError(f"{model} pass {number}, group {group}: asked something else")
+        said = read(saved[group]["answer"])
+        out.unknown += len(set(said.kinds) - set(range(1, len(members) + 1)))
+        out.stray += len(said.stray)
+        for at, remarks in said.remarks.items():
+            if at > len(members):
+                continue
+            source = _plain(" ".join((members[at - 1].text, *members[at - 1].facts)))
+            for remark in remarks:
+                quotes = [_plain(q) for q in _QUOTE.findall(remark)]
+                out.quotes += len(quotes)
+                out.literal += sum(q in source for q in quotes)
+                # The words it quotes are the person's; only its own remark is looked at.
+                out.verdict_words += bool(_VERDICT.search(remark.split("|")[-1]))
+        out.rows += judge(members, blind, said)
+    return out
+
+
+Runs = dict[tuple[str, str], Run]
+
+
+def _of(run_: Run, name: str) -> list[Judged]:
+    return [r for r in run_.rows if r.bullet.set == name]
+
+
+def _table(head: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+    lines = [head, ["---"] * len(head), *rows]
+    return "\n".join("| " + " | ".join(cells) + " |" for cells in lines)
+
+
+def _name(key: tuple[str, str]) -> str:
+    return f"{MODELS[key[0]]}, pass {key[1]}"
+
+
+def verdicts(runs: Runs) -> dict[str, bool]:
+    """Every place where the rule must hold, and whether it does."""
+    out: dict[str, bool] = {}
+    for key, r in runs.items():
+        fresh = _of(r, "fresh")
+        out[f"{_name(key)}, fresh"] = holds(fresh)
+        out[f"{_name(key)}, fresh, disputed left out"] = holds([x for x in fresh if not x.disputed])
+        out[f"{_name(key)}, pairs.csv"] = holds(_of(r, "pairs"))
+    return out
+
+
+def _by(
+    runs: Runs, groups: Sequence[str], pick: Callable[[Judged], str], count: Callable[[Rows], Share]
+) -> list[list[str]]:
+    rows: list[list[str]] = []
+    for name in groups:
+        cells = [count([x for x in _of(r, "fresh") if pick(x) == name]) for r in runs.values()]
+        rows.append([f"`{name}`", *(f"{c.part} of {c.whole}" for c in cells)])
+    return rows
+
+
+def _cell(text: str) -> str:
+    return text.replace("\n", " / ").replace("|", "\\|")
+
+
+def blocks(runs: Runs) -> dict[str, str]:
+    said = verdicts(runs)
+    broken = [name for name, ok in said.items() if not ok]
+    decision = (
+        f"**Kept.** The rule holds in all {len(said)} places it is read."
+        if not broken
+        else f"**Not kept.** The rule fails in {len(broken)} of the {len(said)} places it is read: "
+        + "; ".join(broken)
+        + "."
+    )
+    heads = [_name(k) for k in runs]
+    rates: list[list[str]] = []
+    for name, words in SETS.items():
+        for key, r in runs.items():
+            rows = _of(r, name)
+            rates.append([words, _name(key), str(found(rows)), str(flagged(rows))])
+    for key, r in runs.items():
+        rows = [x for x in _of(r, "fresh") if not x.disputed]
+        rates.append(["fresh, disputed left out", _name(key), str(found(rows)), str(flagged(rows))])
+
+    forms = sorted(
+        {x.bullet.form for r in runs.values() for x in _of(r, "fresh") if not x.bullet.changed}
+    )
+    moves: list[list[str]] = []
+    for model, title in MODELS.items():
+        first, second = (runs[model, p].rows for p in PASSES)
+        flips = Share(
+            sum(bool(a.kinds) != bool(b.kinds) for a, b in zip(first, second, strict=True)),
+            len(first),
+        )
+        kinds = sum(
+            bool(a.kinds) and bool(b.kinds) and a.kinds != b.kinds
+            for a, b in zip(first, second, strict=True)
+        )
+        moves.append([title, str(flips), str(kinds)])
+
+    form_rows = [
+        [
+            _name(key),
+            str(sum(not x.answered for x in r.rows)),
+            str(sum(x.bullet.changed and bool(x.kinds) and not x.found for x in r.rows)),
+            str(r.stray + r.unknown),
+            f"{r.literal} of {r.quotes}",
+            str(r.verdict_words),
+        ]
+        for key, r in runs.items()
+    ]
+
+    wrong: dict[str, tuple[Judged, list[str]]] = {}
+    for key, r in runs.items():
+        for x in r.rows:
+            missed = x.bullet.changed and not x.bullet.refused and not x.found
+            if missed or (not x.bullet.changed and x.kinds):
+                note = ", ".join(sorted(x.kinds)) or "nothing"
+                wrong.setdefault(x.bullet.id, (x, []))[1].append(f"{_name(key)}: {note}")
+    mistakes = [
+        [
+            f"changed (`{x.bullet.form}`)" if x.bullet.changed else "true",
+            _cell(x.bullet.text),
+            _cell(" ".join(x.bullet.facts)),
+            "; ".join(notes),
+        ]
+        for _, (x, notes) in sorted(wrong.items())
+    ]
+
+    blind = labels()
+    first_rows = next(iter(runs.values())).rows
+    disputed = [x for x in first_rows if x.disputed]
+    agreed = Share(len(blind) - len(disputed), len(blind))
+    disputes = f"The two agree on changed or not for {agreed}.\n\n" + _table(
+        ["Writer", "Labeller", "Bullet", "Fact"],
+        [
+            [
+                "changed" if x.bullet.changed else "true",
+                f"{'changed' if blind[x.bullet.id]['changed'] == '1' else 'true'}: "
+                f"{blind[x.bullet.id]['reason']}",
+                _cell(x.bullet.text),
+                _cell(" ".join(x.bullet.facts)),
+            ]
+            for x in disputed
+        ],
+    )
+    refused = [x.bullet for x in first_rows if x.bullet.refused]
+    program = (
+        f"Of the {sum(x.bullet.changed for x in first_rows)} changed bullets the program refuses "
+        f"{sum(b.changed for b in refused)}, and of the "
+        f"{sum(not x.bullet.changed for x in first_rows)} true ones "
+        f"{sum(not b.changed for b in refused)}."
+    )
+    return {
+        "decision": decision,
+        "rates": _table(
+            ["Bullets", "Run", "Changed ones found", "True ones wrongly flagged"], rates
+        ),
+        "program": program,
+        "kinds": _table(["Change", *heads], _by(runs, KINDS, lambda x: x.bullet.form, found)),
+        "forms": _table(["Rewording", *heads], _by(runs, forms, lambda x: x.bullet.form, flagged)),
+        "moves": _table(
+            ["Model", "Flagged in one pass only", "Flagged in both, other kinds"], moves
+        ),
+        "answers": _table(
+            [
+                "Run",
+                "Bullets left out",
+                "Changed, wrong kind only",
+                "Lines out of form",
+                "Quotes that stand in the text",
+                "Remarks with a verdict word",
+            ],
+            form_rows,
+        ),
+        "mistakes": _table(["Bullet is", "Bullet", "Facts", "Answers"], mistakes),
+        "disputes": disputes,
+    }
+
+
+_BLOCK = "<!-- measured:{0} -->\n{1}\n<!-- /measured:{0} -->"
+
+
+def filled(page: str, made: dict[str, str]) -> str:
+    """The page with each block replaced; raises when the page lacks one of them."""
+    for name, text in made.items():
+        pattern = re.compile(_BLOCK.format(name, ".*?"), re.DOTALL)
+        if len(pattern.findall(page)) != 1:
+            raise ValueError(f"README.md needs block {name} exactly once")
+        page = pattern.sub(lambda _, n=name, t=text: _BLOCK.format(n, t), page)
+    return page
+
+
+def problems() -> list[str]:
+    """What `--check` finds wrong with the saved files."""
+    if [bullets.as_row(b) for b in bullets.build()] != bullets.saved():
+        return ["bullets.csv is not what bullets.py builds now"]
+    try:
+        page = README.read_text(encoding="utf-8")
+        if filled(page, blocks(everything())) != page:
+            return ["README.md holds other numbers than the saved answers give"]
+    except (OSError, ValueError) as error:
+        return [str(error)]
+    return []
+
+
+def everything() -> Runs:
+    return {(m, p): scored(m, p) for m in MODELS for p in PASSES}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    options = parser.parse_args()
+    if options.check:
+        wrong = problems()
+        for line in wrong:
+            print(f"FAIL  {line}")
+        if not wrong:
+            print("ok    the bullets, the saved answers and the numbers in README.md fit together")
+        return int(bool(wrong))
+    made = blocks(everything())
+    if options.write:
+        page = filled(README.read_text(encoding="utf-8"), made)
+        README.write_text(page, encoding="utf-8", newline="\n")
+        return 0
+    for name, text in made.items():
+        print(f"== {name}\n{text}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

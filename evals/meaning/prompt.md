@@ -21,8 +21,9 @@ where they couldn't, because the bullet states something its facts contradict or
 
 These are not changes, so leave them out: other words for the same thing, a usual synonym or short
 name, another order, two facts in one line with no new link between them, a number rounded or turned
-into a percentage that the fact's own numbers give, and a detail left out where the bullet claims no
-more without it. Each needless entry costs the person a look and makes the next one easier to skip.
+into a percentage that the fact's own numbers give, a line that opens with a result of the work and then
+gives the person's part as the fact does, and a detail left out where the bullet claims no more
+without it. Each needless entry costs the person a look and makes the next one easier to skip.
 
 Take the facts as true, and use only them: not what is likely, not the other bullets.
 

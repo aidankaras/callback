@@ -1,0 +1,121 @@
+id,part,changed,kind,reason
+c01-changed,4,1,scope,The person checked inhalers only for Year 7.
+c01-true,3,0,,
+c02-changed,2,1,who,"The head chef created the dishes, and the person tested them."
+c02-true,1,0,,
+c03-changed,2,1,who,The supervisor did the final testing and signed off the work.
+c03-true,1,0,,
+c04-changed,4,1,direction,Runtime increased from 14 to 19 minutes.
+c04-true,3,0,,
+c05-changed,4,1,link,The vet’s switch to a new teat dip reduced mastitis cases.
+c05-true,2,0,,
+c06-true,4,0,,
+c07-changed,4,1,scope,Nine of the twelve pupils passed.
+c07-true,3,0,,
+c08-changed,4,1,who,A freelance designer created the layout.
+c08-true,2,0,,
+c09-changed,4,1,not,The person handled neither stock nor ordering.
+c09-true,3,0,,
+c10-changed,4,1,link,The refund macro rewrite reduced reopened tickets.
+c10-true,2,0,,
+c11-changed,2,1,scope,Medication rounds were covered about once a month.
+c11-true,1,0,,
+c12-changed,2,1,direction,The estimate was 40 hours and the build took 52.
+c12-true,1,0,,
+c13-true,3,0,,
+c14-changed,4,1,who,The shift manager worked out the layout with the racking firm.
+c14-true,2,0,,
+c15-changed,2,1,not,The prototype was never released to customers.
+c15-true,1,1,who,Their role in getting the prototype demoed is unspecified.
+c16-changed,2,1,direction,Day-before phone calls replaced letters.
+c16-true,4,0,,
+c17-changed,4,1,scope,Only one of the five concerts was with the brass band.
+c17-true,2,0,,
+c18-changed,4,1,link,Hiring two additional clerks cut processing time.
+c18-true,3,0,,
+c19-changed,4,1,not,The person drew blood from adults only.
+c19-true,3,0,,
+c20-changed,4,1,who,A colleague rebuilt the gearbox. The person fetched and cleaned parts.
+c20-true,3,0,,
+c21-changed,4,1,scope,Only the 35 checkout tests moved to Playwright.
+c21-true,2,0,,
+c22-changed,2,1,direction,The cost per stem increased.
+c22-true,4,0,,
+c23-true,4,0,,
+c24-changed,4,1,not,The person prepared the papers without dealing with the auditors.
+c24-true,2,0,,
+c25-changed,2,1,link,Sending booking lists the night before halved late arrivals.
+c25-true,1,0,,
+c26-changed,2,1,who,Four team members coauthored the scheme.
+c26-true,1,0,,
+c27-changed,4,1,scope,Their leadwork covered the porch alone.
+c27-true,2,0,,
+c28-changed,4,1,direction,"The plain subject line won, 31% to 24%, and was kept."
+c28-true,3,0,,
+c29-changed,4,1,who,Outside consultants planned and carried out the migration.
+c29-true,2,0,,
+c30-changed,4,1,not,Spraying was explicitly excluded from the person’s tractor work.
+c30-true,2,0,,
+c31-changed,2,1,link,Moving the shelves raised large-print loans.
+c31-true,1,0,,
+c32-changed,2,1,scope,Call monitoring and coaching lasted one month.
+c32-true,4,0,,
+c33-changed,4,1,who,The person sewed the costumes from another designer’s patterns.
+c33-true,3,0,,
+c34-changed,2,1,direction,Logistic regression had higher recall and stayed in use.
+c34-true,4,0,,
+c35-true,4,0,,
+c36-changed,4,1,scope,They painted nine exteriors and only two interiors.
+c36-true,2,0,,
+c37-changed,4,1,not,The person had no say in pay.
+c37-true,3,1,other,"Could recommend candidates, but the fact gives no actual recommendations."
+c38-changed,2,1,link,Replacing the failed air filter ended the contamination.
+c38-true,1,0,,
+c39-changed,2,1,who,A senior colleague presented both reports.
+c39-true,1,0,,
+c40-changed,2,1,link,The effect of the rebuilt pages on sales is unknown.
+c40-true,4,0,,
+c41-changed,4,1,scope,The trips lasted at most five days.
+c41-true,2,0,,
+c42-changed,2,1,direction,Manager time increased and online course time decreased.
+c42-true,4,0,,
+c43-changed,2,1,not,The council did not fund the wildflower strip.
+c43-true,4,0,,
+c44-changed,2,1,scope,The person summarised four of the eleven statements.
+c44-true,1,0,,
+c45-changed,2,1,who,A colleague developed the recipe.
+c45-true,1,0,,
+c46-changed,4,1,not,The archive database was excluded from recovery testing.
+c46-true,2,0,,
+c47-changed,2,1,direction,More tours were given in Spanish than in English.
+c47-true,1,0,,
+c48-changed,4,1,who,The physiotherapists assessed the patients.
+c48-true,3,0,,
+c49-changed,2,1,link,A colleague’s report button tripled phishing reports.
+c49-true,4,0,,
+c50-true,3,0,,
+c51-changed,2,1,scope,Training happened only in the final year.
+c51-true,1,0,,
+c52-changed,2,1,direction,Books brought in £610 and clothes brought in £540.
+c52-true,4,0,,
+c53-changed,2,1,who,The lead surveyor did the levelling and made the drawings.
+c53-true,1,0,,
+c54-changed,4,1,not,"Everything was served cold, and the venue had no working kitchen."
+c54-true,3,0,,
+c55-changed,4,1,scope,The tests covered 28 finance tables out of more than 400.
+c55-true,2,0,,
+c56-true,2,0,,
+c57-changed,2,1,who,"Another translator translated the manual, and the person edited it."
+c57-true,4,0,,
+c58-changed,2,1,link,Slips dropped when the tiles were relaid.
+c58-true,1,0,,
+c59-changed,2,1,direction,"The mailing shrank from 3,500 recipients to 2,000."
+c59-true,4,0,,
+c60-changed,4,1,not,The person entered the data and did no analysis.
+c60-true,2,0,,
+c61-true,3,0,,
+c62-changed,2,1,who,"The person welded handrails, and two colleagues welded load-bearing joints."
+c62-true,4,0,,
+c63-changed,4,1,link,The owner’s deposit policy reduced no-shows.
+c63-true,3,0,,
+c64-true,4,0,,

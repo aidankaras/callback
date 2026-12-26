@@ -102,6 +102,25 @@ One more round: the prompt may be changed once, and it is then run on at most 90
 a new writer, half or more of them true, never on the old ones. The rule stays the same. A second
 failure ends the work, and the check is not kept.
 
+## Round 2
+
+Added after round 1 and before any bullet of round 2 was written. The files of each round are in
+`round-1/` and `round-2/`.
+
+Round 1 failed the rule in one place of twelve. Sonnet's second pass flagged 4 of the 40 true bullets
+from `pairs.csv`. That is 10%, but the high end of the interval is 23%. All four stand in one answer and
+have one form: the line opens with the result and then gives the person's part, "Cut lost parcels by
+20% a quarter for one carrier: worked on a returns tracker". The prompt now lists that form among the
+things that are not changes. Nothing else in it is new.
+
+- 90 new bullets, all from a new session that has seen neither the prompt nor round 1: 50 cases, 50 true
+  bullets and 40 changed ones (10 `who`, 7 `direction`, 8 `scope`, 8 `not`, 7 `link`).
+- 15 of the true ones have the form that failed, and at least 12 of the changed ones open with a result
+  too, so that the opening gives nothing away.
+- The labels, the runs, the counting and the two limits are the same. No bullets come from `pairs.csv`, so
+  the rule is read in eight places: four runs, with and without the disputed labels.
+- The groups have 15 bullets, so that they come out even.
+
 ## What this can't show
 
 - How often Claude changes a meaning when it writes a real resume. The share of changed bullets here
