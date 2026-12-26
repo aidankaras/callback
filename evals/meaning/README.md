@@ -5,6 +5,10 @@
 faithful rewording. The rule for keeping it was fixed before any run ([`protocol.md`](protocol.md)).
 It failed that rule once, by one bullet, and met it on new bullets after one change to the prompt.
 
+**It isn't a clean pass.** On the template bullets that failed the first time, one Sonnet run in two still
+flags one more than the rule allows, now for another reason ([extra run](#an-extra-run-on-the-old-bullets)).
+Sonnet is the noisier of the two models; Opus flagged no true bullet in any run.
+
 It is a list of lines to read again, not a verdict. A bullet it doesn't name can still be wrong, and the
 bullets here were easier than real ones may be ([limits](#limits)). It isn't in the `tailor` skill yet.
 
@@ -44,6 +48,11 @@ Of the 40 changed bullets the program refuses 2, and of the 50 true ones 2.
 <!-- /measured:program-2 -->
 The refused changed ones don't count as found, because the person hears of them already.
 
+Where the writer and the blind labeller name different kinds of change, either counts as right.
+<!-- measured:writers-kind -->
+Counting only the kind the writer gave, round 2 finds 36 to 37 of 38.
+<!-- /measured:writers-kind -->
+
 Found, by kind of change:
 
 <!-- measured:kinds-2 -->
@@ -56,7 +65,9 @@ Found, by kind of change:
 | `link` | 7 of 7 | 7 of 7 | 7 of 7 | 7 of 7 |
 <!-- /measured:kinds-2 -->
 
-Wrongly flagged, by how the true bullet was reworded. `result` is the form that failed in round 1:
+Wrongly flagged, by how the true bullet was reworded. `result` lines open with a result, as the ones that
+failed in round 1 do. That is thinner evidence than 15 bullets suggest: in only about half of them is
+the person's part small or shared, which is what Sonnet had objected to.
 
 <!-- measured:forms-2 -->
 | Rewording | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
@@ -148,6 +159,32 @@ one it was written as, which the rule counts as not found:
 | true | Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot | Contributed to a cluster setup in Terraform; it cut manual steps from 45 to 18 a setup for one project and was not used outside the pilot | Sonnet 5.6, pass 2: who |
 <!-- /measured:mistakes-1 -->
 
+## An extra run on the old bullets
+
+In every `who` bullet of round 2 the fact names someone else who did the work. The plainest case, "helped
+build" turned into "built", stands only in nine bullets of round 1, which ran on the earlier prompt. They also
+open with a result, the form the prompt now lets through. So all 196 bullets of round 1 were asked
+again with the prompt as it stands. The terms were set before the run: it could not earn the check its place, only
+lose it, if a run found fewer than seven of those nine.
+
+<!-- measured:extra -->
+| Bullets | Run | `ownership` found | All changed ones found | True ones wrongly flagged | Within the rule's limits |
+| --- | --- | --- | --- | --- | --- |
+| fresh bullets | Sonnet 5.6, pass 1 |  | 52 of 55, 95% [85, 98] | 2 of 64, 3% [1, 11] | yes |
+| fresh bullets | Sonnet 5.6, pass 2 |  | 51 of 55, 93% [83, 97] | 0 of 64, 0% [0, 6] | yes |
+| fresh bullets | Opus 5.6, pass 1 |  | 55 of 55, 100% [93, 100] | 0 of 64, 0% [0, 6] | yes |
+| fresh bullets | Opus 5.6, pass 2 |  | 55 of 55, 100% [93, 100] | 0 of 64, 0% [0, 6] | yes |
+| bullets from pairs.csv | Sonnet 5.6, pass 1 | 9 of 9 | 36 of 36, 100% [90, 100] | 1 of 40, 2% [0, 13] | yes |
+| bullets from pairs.csv | Sonnet 5.6, pass 2 | 9 of 9 | 36 of 36, 100% [90, 100] | 4 of 40, 10% [4, 23] | **no** |
+| bullets from pairs.csv | Opus 5.6, pass 1 | 9 of 9 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] | yes |
+| bullets from pairs.csv | Opus 5.6, pass 2 | 9 of 9 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] | yes |
+<!-- /measured:extra -->
+
+All nine were found in all four runs, so the check stays. The rule itself wasn't to be read here, but Sonnet's
+second pass would have failed it again: 4 wrong flags of 40, where 3 would do. None is about the form
+that failed before. They object to "raised repeat gifts by 30% a year", which can be read as 30% growth every
+year. That is a fair point about how these templates are worded, and still a needless flag by the labels used here.
+
 ## How much the answer moves
 
 The same bullets in the same groups, asked twice. Round 1, then round 2:
@@ -231,6 +268,8 @@ A strict reader may object to such a line, and the check won't point at it.
 - **Some changed bullets sound changed even alone**, so part of what the check finds could be guessed
   without the facts. The numbers stand below this list.
 - **A model wrote the bullets**, Opus 5.6, which is also one of the two that were tested.
+- **In round 2 the facts always say what really happened**, such as who did do the work. A bullet that
+  merely adds something no fact mentions wasn't tested.
 - **Nearly half of the bullets are changed.** In a real resume it should be far fewer, so more of the
   flags a person sees will be wrong ones than here. How often Claude changes a meaning wasn't measured.
 - **The check ran in a session of its own.** In use it reads bullets that the same session wrote, with its
@@ -251,10 +290,11 @@ This control was added after round 2 and isn't in the protocol.
 
 | File | What it holds |
 |---|---|
-| `protocol.md` | the question, the rule and the terms of both rounds, each committed before its runs |
+| `protocol.md` | the question, the rule and the terms of both rounds, and of the extra run, each committed before it ran |
 | `prompt.md` | the check's prompt, to be followed by the bullets and their facts |
 | `label-brief.md` | what the labeller was asked |
 | `round-1/`, `round-2/` | what the writer was asked, the cases, the bullets, the blind labels, every answer as it came; in `round-1/` also the prompt before its change; in `round-2/` also the answers without facts |
+| `extra/` | the answers of the extra run on round 1's bullets |
 | `bullets.py`, `run.py`, `score.py` | build the bullets, ask Claude, count |
 
 ## Run it again

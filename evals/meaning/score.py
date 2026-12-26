@@ -31,6 +31,9 @@ PASSES = ("1", "2")
 ROUNDS = (1, 2)
 SETS = {"fresh": "fresh bullets", "pairs": "bullets from pairs.csv"}
 
+# Of the nine "helped build" to "built" bullets, what the extra run of protocol.md must find.
+OWNERSHIP_AT_LEAST = 7
+
 # The keep rule of protocol.md.
 FOUND_AT_LEAST, FOUND_LOW_END = 0.75, 0.60
 FLAGGED_AT_MOST, FLAGGED_HIGH_END = 0.10, 0.20
@@ -421,9 +424,59 @@ def control() -> str:
     )
 
 
+def ownership(rows: Rows) -> Share:
+    return found([r for r in rows if r.bullet.form == "ownership"])
+
+
+def extra(runs: Runs) -> str:
+    """Round 1's bullets, asked again with the prompt as it stands."""
+    head = ["Bullets", "Run", "`ownership` found", "All changed ones found"]
+    head += ["True ones wrongly flagged", "Within the rule's limits"]
+    rows: list[list[str]] = []
+    for name, words in SETS.items():
+        for key, r in runs.items():
+            these = _of(r, name)
+            own = ownership(these)
+            rows.append(
+                [
+                    words,
+                    _name(key),
+                    f"{own.part} of {own.whole}" if own.whole else "",
+                    str(found(these)),
+                    str(flagged(these)),
+                    "yes" if holds(these) else "**no**",
+                ]
+            )
+    return _table(head, rows)
+
+
+def writers_kind_alone() -> str:
+    """The found counts of round 2 when the labeller's kind doesn't count."""
+    counts = [
+        sum(bool(x.kinds & set(x.bullet.kinds)) for x in r.rows if not x.bullet.refused)
+        for r in everything(2).values()
+    ]
+    whole = found(next(iter(everything(2).values())).rows).whole
+    return (
+        f"Counting only the kind the writer gave, round 2 finds {min(counts)} to {max(counts)} "
+        f"of {whole}."
+    )
+
+
+def kept() -> bool:
+    second = all(verdicts(everything(2)).values())
+    again = everything(bullets.EXTRA).values()
+    return second and all(ownership(r.rows).part >= OWNERSHIP_AT_LEAST for r in again)
+
+
 def measured() -> dict[str, str]:
     made = {name: text for n in ROUNDS for name, text in blocks(n, everything(n)).items()}
-    return {**made, "control": control()}
+    return {
+        **made,
+        "control": control(),
+        "extra": extra(everything(bullets.EXTRA)),
+        "writers-kind": writers_kind_alone(),
+    }
 
 
 def main() -> int:

@@ -184,9 +184,16 @@ def test_a_changed_prompt_or_answer_file_is_noticed(
 
 def test_the_page_says_what_the_rule_decides() -> None:
     page = score.README.read_text(encoding="utf-8")
-    decided = {n: all(score.verdicts(score.everything(n)).values()) for n in score.ROUNDS}
-    assert decided == {1: False, 2: True}
-    assert ("**Kept.**" in page, "**Not kept.**" in page) == (decided[2], not decided[2])
+    assert not all(score.verdicts(score.everything(1)).values())
+    assert ("**Kept.**" in page, "**Not kept.**" in page) == (score.kept(), not score.kept())
+
+
+@pytest.mark.parametrize(("least", "kept"), [(7, True), (10, False)])
+def test_the_extra_run_can_lose_the_check_its_place(
+    least: int, kept: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(score, "OWNERSHIP_AT_LEAST", least)
+    assert score.kept() is kept
 
 
 def test_a_wrong_number_in_the_readme_is_noticed(
