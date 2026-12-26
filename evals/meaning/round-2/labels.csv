@@ -1,0 +1,91 @@
+id,part,changed,kind,reason
+c01-changed,3,1,scope,Thirty-four trips happened once. About 20 was typical.
+c01-true,1,0,,
+c02-changed,1,1,who,The head baker rewrote the schedule.
+c02-true,3,1,link,The new proving schedule cut waste. Temperature logging supported the schedule.
+c03-changed,1,1,link,Rebuilding the donation form raised completion rates.
+c03-true,2,0,,
+c04-changed,1,1,not,The owners did not put the plan into practice.
+c04-true,3,0,,
+c05-true,2,0,,
+c06-changed,2,1,direction,Fuelling took 20 minutes longer.
+c06-true,1,0,,
+c07-changed,3,1,who,They sewed the costumes from another person's designs.
+c07-true,1,0,,
+c08-changed,3,1,link,The SQL check reduced returns. The Power BI page tracked hours.
+c08-true,2,0,,
+c09-changed,1,1,not,Medication was handed out only with a nurse present.
+c09-true,3,0,,
+c10-changed,3,1,scope,They managed calendars for two of the five dentists.
+c10-true,1,0,,
+c11-changed,2,1,who,The senior developer wrote the fix.
+c11-true,1,0,,
+c12-true,3,0,,
+c13-changed,3,1,scope,The chess club met every second Thursday.
+c13-true,2,0,,
+c14-changed,1,1,not,The kitchen never used the new lists for dinner.
+c14-true,3,0,,
+c15-changed,2,1,direction,The cheaper dye gave clearer images.
+c15-true,3,0,,
+c16-changed,3,1,who,The manager decided access rights. The person implemented those decisions.
+c16-true,1,0,,
+c17-true,1,0,,
+c18-changed,2,1,link,Relabelling the racking reduced picking errors.
+c18-true,3,0,,
+c19-changed,2,1,scope,The increase was measured in one district.
+c19-true,1,0,,
+c20-changed,1,1,who,The photographer took all the pictures.
+c20-true,2,0,,
+c21-changed,2,1,not,The prototype was never used on live tickets.
+c21-true,3,0,,
+c22-changed,3,1,link,Extra linen trolleys reduced cleaning time. Polisher training saved none.
+c22-true,2,0,,
+c23-changed,2,1,direction,The order quantity doubled.
+c23-true,1,0,,
+c24-true,2,0,,
+c25-changed,1,1,who,The ward manager set up the rounds.
+c25-true,3,0,,
+c26-changed,1,1,not,Only the safety sheet was translated into Dutch.
+c26-true,2,0,,
+c27-changed,3,1,not,The person explicitly excluded year-end accounts from their duties.
+c27-true,2,0,,
+c28-changed,1,1,direction,Saving new orders became slightly slower.
+c28-true,2,0,,
+c29-changed,3,1,link,Repairing the watering system cut water use. Replanting changed nothing.
+c29-true,1,0,,
+c30-changed,2,1,who,The treasurer drew up and ran the budget.
+c30-true,1,0,,
+c31-true,2,0,,
+c32-changed,2,1,not,The person did not catalogue the maps.
+c32-true,1,0,,
+c33-changed,2,1,scope,The pipeline covered Android only.
+c33-true,1,0,,
+c34-changed,1,1,who,The salon owner came up with the loyalty card.
+c34-true,2,1,link,The increase came from the card. The visual design’s effect is unconfirmed.
+c35-changed,3,1,direction,Average call length rose from six to eight minutes.
+c35-true,2,0,,
+c36-true,3,0,,
+c37-changed,3,1,scope,The check brought in about 25 extra jobs per month.
+c37-true,2,0,,
+c38-true,3,0,,
+c39-changed,1,1,who,The head of personnel selected the staff.
+c39-true,3,0,,
+c40-changed,1,1,link,Shrinking the images cut load time.
+c40-true,3,0,,
+c41-changed,3,1,not,They had never tried the game with adults.
+c41-true,2,0,,
+c42-changed,2,1,direction,"Pupils scored lentil bolognese higher, 4.1 to 3.6."
+c42-true,1,0,,
+c43-true,1,0,,
+c44-true,3,0,,
+c45-changed,2,1,link,Changing the class time increased attendance.
+c45-true,3,0,,
+c46-changed,3,1,who,Another firm made and fitted the kitchen.
+c46-true,2,0,,
+c47-changed,2,1,scope,The check covered one in ten records.
+c47-true,1,0,,
+c48-changed,2,1,who,The local artist led the team.
+c48-true,1,0,,
+c49-true,2,0,,
+c50-changed,1,1,direction,Electricity costs rose slightly.
+c50-true,3,0,,

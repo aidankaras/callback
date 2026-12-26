@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 README = HERE / "README.md"
 MODELS = {"claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-6": "Opus 5.6"}
 PASSES = ("1", "2")
+ROUNDS = (1, 2)
 SETS = {"fresh": "fresh bullets", "pairs": "bullets from pairs.csv"}
 
 # The keep rule of protocol.md.
@@ -36,6 +37,7 @@ FLAGGED_AT_MOST, FLAGGED_HIGH_END = 0.10, 0.20
 
 NOTHING = "no change seen"
 _LINE = re.compile(r"\s*(\d+)\s*\|\s*(.+?)\s*")
+_GUESS = re.compile(r"^(\d+) \| (changed|true)$", re.MULTILINE)
 _VERDICT = re.compile(r"\b(pass(?:ed|es)?|verified|correct|fine)\b", re.IGNORECASE)
 _QUOTE = re.compile(r'(?:fact|bullet): "(.*?)"(?= \||$)')
 
@@ -132,16 +134,17 @@ def holds(rows: Rows) -> bool:
     )
 
 
-def labels() -> dict[str, dict[str, str]]:
-    with (HERE / "labels.csv").open(encoding="utf-8", newline="") as handle:
+def labels(round_: int) -> dict[str, dict[str, str]]:
+    with (bullets.folder(round_) / "labels.csv").open(encoding="utf-8", newline="") as handle:
         return {row["id"]: row for row in csv.DictReader(handle)}
 
 
-def answers(model: str, number: str) -> dict[int, dict[str, str]]:
-    lines = (run.ANSWERS / f"{model}-{number}.jsonl").read_text(encoding="utf-8").splitlines()
+def answers(round_: int, model: str, number: str) -> dict[int, dict[str, str]]:
+    path = run.answers_file(round_, model, number)
+    lines = path.read_text(encoding="utf-8").splitlines()
     rows = [json.loads(line) for line in lines]
     if len({r["group"] for r in rows}) != len(rows):
-        raise ValueError(f"{model} pass {number}: a group was answered twice")
+        raise ValueError(f"{path.name}, round {round_}: a group was answered twice")
     return {r["group"]: r for r in rows}
 
 
@@ -179,14 +182,15 @@ def _plain(text: str) -> str:
     ).casefold()
 
 
-def scored(model: str, number: str) -> Run:
-    saved, blind = answers(model, number), labels()
+def scored(round_: int, model: str, number: str) -> Run:
+    saved, blind = answers(round_, model, number), labels(round_)
+    where = f"round {round_}, {model} pass {number}"
     out = Run([])
-    for group, members in bullets.groups(bullets.build()).items():
+    for group, members in bullets.groups(bullets.build(round_)).items():
         if group not in saved:
-            raise ValueError(f"{model} pass {number}: no answer saved for group {group}")
-        if saved[group]["asked_sha256"] != run.digest(run.asked(members)):
-            raise ValueError(f"{model} pass {number}, group {group}: asked something else")
+            raise ValueError(f"{where}: no answer saved for group {group}")
+        if saved[group]["asked_sha256"] != run.digest(run.asked(round_, members)):
+            raise ValueError(f"{where}, group {group}: asked something else")
         said = read(saved[group]["answer"])
         out.unknown += len(set(said.kinds) - set(range(1, len(members) + 1)))
         out.stray += len(said.stray)
@@ -227,7 +231,8 @@ def verdicts(runs: Runs) -> dict[str, bool]:
         fresh = _of(r, "fresh")
         out[f"{_name(key)}, fresh"] = holds(fresh)
         out[f"{_name(key)}, fresh, disputed left out"] = holds([x for x in fresh if not x.disputed])
-        out[f"{_name(key)}, pairs.csv"] = holds(_of(r, "pairs"))
+        if pairs := _of(r, "pairs"):
+            out[f"{_name(key)}, pairs.csv"] = holds(pairs)
     return out
 
 
@@ -245,13 +250,14 @@ def _cell(text: str) -> str:
     return text.replace("\n", " / ").replace("|", "\\|")
 
 
-def blocks(runs: Runs) -> dict[str, str]:
+def blocks(round_: int, runs: Runs) -> dict[str, str]:
+    """Every measured passage about one round, by name."""
     said = verdicts(runs)
     broken = [name for name, ok in said.items() if not ok]
     decision = (
-        f"**Kept.** The rule holds in all {len(said)} places it is read."
+        f"The rule holds in all {len(said)} places it is read."
         if not broken
-        else f"**Not kept.** The rule fails in {len(broken)} of the {len(said)} places it is read: "
+        else f"The rule fails in {len(broken)} of the {len(said)} places it is read: "
         + "; ".join(broken)
         + "."
     )
@@ -259,8 +265,8 @@ def blocks(runs: Runs) -> dict[str, str]:
     rates: list[list[str]] = []
     for name, words in SETS.items():
         for key, r in runs.items():
-            rows = _of(r, name)
-            rates.append([words, _name(key), str(found(rows)), str(flagged(rows))])
+            if rows := _of(r, name):
+                rates.append([words, _name(key), str(found(rows)), str(flagged(rows))])
     for key, r in runs.items():
         rows = [x for x in _of(r, "fresh") if not x.disputed]
         rates.append(["fresh, disputed left out", _name(key), str(found(rows)), str(flagged(rows))])
@@ -310,7 +316,7 @@ def blocks(runs: Runs) -> dict[str, str]:
         for _, (x, notes) in sorted(wrong.items())
     ]
 
-    blind = labels()
+    blind = labels(round_)
     first_rows = next(iter(runs.values())).rows
     disputed = [x for x in first_rows if x.disputed]
     agreed = Share(len(blind) - len(disputed), len(blind))
@@ -334,7 +340,7 @@ def blocks(runs: Runs) -> dict[str, str]:
         f"{sum(not x.bullet.changed for x in first_rows)} true ones "
         f"{sum(not b.changed for b in refused)}."
     )
-    return {
+    made = {
         "decision": decision,
         "rates": _table(
             ["Bullets", "Run", "Changed ones found", "True ones wrongly flagged"], rates
@@ -352,13 +358,16 @@ def blocks(runs: Runs) -> dict[str, str]:
                 "Changed, wrong kind only",
                 "Lines out of form",
                 "Quotes that stand in the text",
-                "Remarks with a verdict word",
+                'Remarks with a word such as "passed"',
             ],
             form_rows,
         ),
-        "mistakes": _table(["Bullet is", "Bullet", "Facts", "Answers"], mistakes),
+        "mistakes": _table(["Bullet is", "Bullet", "Facts", "Answers"], mistakes)
+        if mistakes
+        else "None.",
         "disputes": disputes,
     }
+    return {f"{name}-{round_}": text for name, text in made.items()}
 
 
 _BLOCK = "<!-- measured:{0} -->\n{1}\n<!-- /measured:{0} -->"
@@ -376,19 +385,45 @@ def filled(page: str, made: dict[str, str]) -> str:
 
 def problems() -> list[str]:
     """What `--check` finds wrong with the saved files."""
-    if [bullets.as_row(b) for b in bullets.build()] != bullets.saved():
-        return ["bullets.csv is not what bullets.py builds now"]
+    for n in ROUNDS:
+        if [bullets.as_row(b) for b in bullets.build(n)] != bullets.saved(n):
+            return [f"round-{n}/bullets.csv is not what bullets.py builds now"]
     try:
         page = README.read_text(encoding="utf-8")
-        if filled(page, blocks(everything())) != page:
+        if filled(page, measured()) != page:
             return ["README.md holds other numbers than the saved answers give"]
     except (OSError, ValueError) as error:
         return [str(error)]
     return []
 
 
-def everything() -> Runs:
-    return {(m, p): scored(m, p) for m in MODELS for p in PASSES}
+def everything(round_: int) -> Runs:
+    return {(m, p): scored(round_, m, p) for m in MODELS for p in PASSES}
+
+
+def control() -> str:
+    """How many of round 2's bullets are called changed by a model that sees no facts."""
+    path = bullets.folder(2) / "without-facts.jsonl"
+    saved = {r["group"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
+    called = {True: 0, False: 0}
+    every = bullets.build(2)
+    for group, members in bullets.groups(every).items():
+        if saved[group]["asked_sha256"] != run.digest(run.asked_without_facts(members)):
+            raise ValueError(f"without facts, group {group}: asked something else")
+        said = {int(n): word for n, word in _GUESS.findall(saved[group]["answer"])}
+        for number, bullet in enumerate(members, 1):
+            called[bullet.changed] += said[number] == "changed"
+    changed = sum(b.changed for b in every)
+    return (
+        f"Shown the bullets of round 2 without their facts, Opus 5.6 calls "
+        f"{Share(called[True], changed)} of the changed ones changed, and "
+        f"{Share(called[False], len(every) - changed)} of the true ones."
+    )
+
+
+def measured() -> dict[str, str]:
+    made = {name: text for n in ROUNDS for name, text in blocks(n, everything(n)).items()}
+    return {**made, "control": control()}
 
 
 def main() -> int:
@@ -403,7 +438,7 @@ def main() -> int:
         if not wrong:
             print("ok    the bullets, the saved answers and the numbers in README.md fit together")
         return int(bool(wrong))
-    made = blocks(everything())
+    made = measured()
     if options.write:
         page = filled(README.read_text(encoding="utf-8"), made)
         README.write_text(page, encoding="utf-8", newline="\n")

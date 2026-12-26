@@ -121,6 +121,19 @@ things that are not changes. Nothing else in it is new.
   the rule is read in eight places: four runs, with and without the disputed labels.
 - The groups have 15 bullets, so that they come out even.
 
+## An extra run, outside the rule
+
+Added after round 2 and before the extra run. A reviewer pointed out what round 2 left untested. In
+all ten of its `who` bullets the fact names someone else who did the work. The plain case, "helped build"
+turned into "built", stands only in round 1's nine ownership bullets from `pairs.csv`, which ran on the
+earlier prompt. All nine also open with a result, the form that the new sentence in the prompt is about,
+so that sentence may have made Claude let them through.
+
+So the 196 bullets of round 1 are asked again with the prompt as it stands, in the same groups, by both
+models, two passes each. The prompt was changed after seeing these bullets, so a low number of wrong flags
+shows little here, and the extra run can't earn the check its place. It can lose it: if any of
+the four runs finds fewer than seven of the nine ownership bullets, the check is not kept, whatever round 2 says.
+
 ## What this can't show
 
 - How often Claude changes a meaning when it writes a real resume. The share of changed bullets here

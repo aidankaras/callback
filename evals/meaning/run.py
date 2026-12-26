@@ -1,10 +1,10 @@
 """Ask Claude about every group of bullets and save each answer as it came.
 
-    uv run python evals/meaning/run.py claude-sonnet-5-6 1    # model, pass
+    uv run python evals/meaning/run.py 2 claude-sonnet-5-6 1    # round, model, pass
 
 Uses the Claude Code sign-in of whoever runs it. Each group is one new session
 without tools, settings, CLAUDE.md files, skills or an output style, which gets
-`prompt.md` and the group. Groups already saved are skipped, so a run that
+that round's prompt and the group. Groups already saved are skipped, so a run that
 stopped halfway goes on where it was; an answer is never replaced.
 """
 
@@ -22,14 +22,37 @@ from typing import Any
 import bullets
 
 HERE = Path(__file__).resolve().parent
-ANSWERS = HERE / "answers"
+# Round 1 ran on an earlier prompt; round 2 and the extra run on the one a person would use.
+PROMPTS = {
+    1: HERE / "round-1" / "prompt.md",
+    2: HERE / "prompt.md",
+    bullets.EXTRA: HERE / "prompt.md",
+}
 EFFORT = "medium"
 AT_ONCE = 3
 
 
-def asked(group: list[bullets.Bullet]) -> str:
-    prompt = (HERE / "prompt.md").read_text(encoding="utf-8")
+def answers_file(round_: int, model: str, number: str) -> Path:
+    folder = HERE / "extra" if round_ == bullets.EXTRA else bullets.folder(round_) / "answers"
+    return folder / f"{model}-{number}.jsonl"
+
+
+def asked(round_: int, group: list[bullets.Bullet]) -> str:
+    prompt = PROMPTS[round_].read_text(encoding="utf-8")
     return f"{prompt}\n{bullets.shown(group)}"
+
+
+# A control added after round 2: the same groups with no facts, to see whether the changed
+# bullets give themselves away. Asked of Opus once, by hand, with the options of `ask`.
+WITHOUT_FACTS = (
+    "Below are resume bullets. Some were changed so that they no longer say what the person really "
+    "did; the others are true. The facts behind them are not shown. For each bullet guess which: "
+    "write one line per bullet, `<number> | changed` or `<number> | true`, and nothing else.\n\n"
+)
+
+
+def asked_without_facts(group: list[bullets.Bullet]) -> str:
+    return WITHOUT_FACTS + "".join(f"{n}. {b.text}\n" for n, b in enumerate(group, 1))
 
 
 def digest(text: str) -> str:
@@ -52,15 +75,15 @@ def ask(model: str, text: str) -> dict[str, Any]:
     return said
 
 
-def main(model: str, number: str) -> int:
-    path = ANSWERS / f"{model}-{number}.jsonl"
+def main(round_: int, model: str, number: str) -> int:
+    path = answers_file(round_, model, number)
     path.parent.mkdir(exist_ok=True)
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     have = {json.loads(line)["group"] for line in lines}
     version = subprocess.run(["claude", "--version"], capture_output=True, text=True).stdout.split()
 
     def one(item: tuple[int, list[bullets.Bullet]]) -> dict[str, Any]:
-        text = asked(item[1])
+        text = asked(round_, item[1])
         said = ask(model, text)
         return {
             "group": item[0],
@@ -72,7 +95,7 @@ def main(model: str, number: str) -> int:
             "answer": said["result"],
         }
 
-    todo = [g for g in bullets.groups(bullets.build()).items() if g[0] not in have]
+    todo = [g for g in bullets.groups(bullets.build(round_)).items() if g[0] not in have]
     failed = 0
     with (
         ThreadPoolExecutor(AT_ONCE) as pool,
@@ -90,4 +113,4 @@ def main(model: str, number: str) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(*sys.argv[1:]))
+    raise SystemExit(main(int(sys.argv[1]), *sys.argv[2:]))

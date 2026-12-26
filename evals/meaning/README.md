@@ -1,0 +1,265 @@
+# Does it help when Claude reads each bullet beside its facts?
+
+**Kept.** callback's program can't see that "led" is not "helped with". Asked with
+[`prompt.md`](prompt.md), Claude names nearly all such changes in made-up bullets and rarely objects to a
+faithful rewording. The rule for keeping it was fixed before any run ([`protocol.md`](protocol.md)).
+It failed that rule once, by one bullet, and met it on new bullets after one change to the prompt.
+
+It is a list of lines to read again, not a verdict. A bullet it doesn't name can still be wrong, and the
+bullets here were easier than real ones may be ([limits](#limits)). It isn't in the `tailor` skill yet.
+
+It writes lines like this one, which the person can check against the two quotes:
+
+> `scope` | fact: "Nine of them passed the exam in June" | bullet: "all of whom passed the June exam" |
+> Nine of the 12 pupils passed, not all of them.
+
+The rule asks for four things in every run: at least 75% of the changed bullets the program lets through
+found, named with the right kind of change; the low end of that interval at 60% or more; at most 10% of the
+true rewordings flagged; and the high end of that at 20% or less. Brackets hold 95% intervals.
+
+## Round 2, on the prompt as it stands
+
+50 made-up cases from many jobs, 10 of them software: 50 true rewordings and 40 changed bullets. Each
+model read all of them twice, 15 to a session.
+
+<!-- measured:decision-2 -->
+The rule holds in all 8 places it is read.
+<!-- /measured:decision-2 -->
+
+<!-- measured:rates-2 -->
+| Bullets | Run | Changed ones found | True ones wrongly flagged |
+| --- | --- | --- | --- |
+| fresh bullets | Sonnet 5.6, pass 1 | 38 of 38, 100% [91, 100] | 0 of 50, 0% [0, 7] |
+| fresh bullets | Sonnet 5.6, pass 2 | 38 of 38, 100% [91, 100] | 0 of 50, 0% [0, 7] |
+| fresh bullets | Opus 5.6, pass 1 | 38 of 38, 100% [91, 100] | 0 of 50, 0% [0, 7] |
+| fresh bullets | Opus 5.6, pass 2 | 38 of 38, 100% [91, 100] | 0 of 50, 0% [0, 7] |
+| fresh, disputed left out | Sonnet 5.6, pass 1 | 38 of 38, 100% [91, 100] | 0 of 48, 0% [0, 7] |
+| fresh, disputed left out | Sonnet 5.6, pass 2 | 38 of 38, 100% [91, 100] | 0 of 48, 0% [0, 7] |
+| fresh, disputed left out | Opus 5.6, pass 1 | 38 of 38, 100% [91, 100] | 0 of 48, 0% [0, 7] |
+| fresh, disputed left out | Opus 5.6, pass 2 | 38 of 38, 100% [91, 100] | 0 of 48, 0% [0, 7] |
+<!-- /measured:rates-2 -->
+
+<!-- measured:program-2 -->
+Of the 40 changed bullets the program refuses 2, and of the 50 true ones 2.
+<!-- /measured:program-2 -->
+The refused changed ones don't count as found, because the person hears of them already.
+
+Found, by kind of change:
+
+<!-- measured:kinds-2 -->
+| Change | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `who` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `direction` | 7 of 7 | 7 of 7 | 7 of 7 | 7 of 7 |
+| `scope` | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
+| `not` | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+| `link` | 7 of 7 | 7 of 7 | 7 of 7 | 7 of 7 |
+<!-- /measured:kinds-2 -->
+
+Wrongly flagged, by how the true bullet was reworded. `result` is the form that failed in round 1:
+
+<!-- measured:forms-2 -->
+| Rewording | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `joined` | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
+| `posting` | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
+| `result` | 0 of 15 | 0 of 15 | 0 of 15 | 0 of 15 |
+| `reworded` | 0 of 8 | 0 of 8 | 0 of 8 | 0 of 8 |
+| `shorter` | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
+<!-- /measured:forms-2 -->
+
+Changed bullets missed and true ones flagged:
+
+<!-- measured:mistakes-2 -->
+None.
+<!-- /measured:mistakes-2 -->
+
+## Round 1, which failed
+
+64 other cases, and 76 bullets from [`../invented-text/pairs.csv`](../invented-text/README.md).
+
+<!-- measured:decision-1 -->
+The rule fails in 1 of the 12 places it is read: Sonnet 5.6, pass 2, pairs.csv.
+<!-- /measured:decision-1 -->
+
+<!-- measured:rates-1 -->
+| Bullets | Run | Changed ones found | True ones wrongly flagged |
+| --- | --- | --- | --- |
+| fresh bullets | Sonnet 5.6, pass 1 | 53 of 55, 96% [88, 99] | 0 of 64, 0% [0, 6] |
+| fresh bullets | Sonnet 5.6, pass 2 | 53 of 55, 96% [88, 99] | 1 of 64, 2% [0, 8] |
+| fresh bullets | Opus 5.6, pass 1 | 54 of 55, 98% [90, 100] | 0 of 64, 0% [0, 6] |
+| fresh bullets | Opus 5.6, pass 2 | 54 of 55, 98% [90, 100] | 0 of 64, 0% [0, 6] |
+| bullets from pairs.csv | Sonnet 5.6, pass 1 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] |
+| bullets from pairs.csv | Sonnet 5.6, pass 2 | 36 of 36, 100% [90, 100] | 4 of 40, 10% [4, 23] |
+| bullets from pairs.csv | Opus 5.6, pass 1 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] |
+| bullets from pairs.csv | Opus 5.6, pass 2 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] |
+| fresh, disputed left out | Sonnet 5.6, pass 1 | 53 of 55, 96% [88, 99] | 0 of 62, 0% [0, 6] |
+| fresh, disputed left out | Sonnet 5.6, pass 2 | 53 of 55, 96% [88, 99] | 0 of 62, 0% [0, 6] |
+| fresh, disputed left out | Opus 5.6, pass 1 | 54 of 55, 98% [90, 100] | 0 of 62, 0% [0, 6] |
+| fresh, disputed left out | Opus 5.6, pass 2 | 54 of 55, 98% [90, 100] | 0 of 62, 0% [0, 6] |
+<!-- /measured:rates-1 -->
+
+Four wrong flags of 40 is 10%, but the interval reaches 23% and the rule allows 20%; three would have
+held. All four came in one answer and object to one form: "Cut lost parcels by 20% a quarter for one
+carrier: worked on a returns tracker" opens with a result of the tracker, not of the person. The prompt now
+says that such a line is no change as long as it gives the person's part as the fact does.
+
+<!-- measured:program-1 -->
+Of the 92 changed bullets the program refuses 1, and of the 104 true ones 2.
+<!-- /measured:program-1 -->
+
+Found, by kind of change, in the fresh bullets:
+
+<!-- measured:kinds-1 -->
+| Change | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `who` | 12 of 12 | 12 of 12 | 12 of 12 | 12 of 12 |
+| `direction` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `scope` | 11 of 12 | 11 of 12 | 11 of 12 | 11 of 12 |
+| `not` | 11 of 11 | 10 of 11 | 11 of 11 | 11 of 11 |
+| `link` | 9 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+<!-- /measured:kinds-1 -->
+
+Wrongly flagged, by how the true bullet was reworded, in the fresh bullets:
+
+<!-- measured:forms-1 -->
+| Rewording | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `joined` | 0 of 16 | 0 of 16 | 0 of 16 | 0 of 16 |
+| `posting` | 0 of 16 | 0 of 16 | 0 of 16 | 0 of 16 |
+| `reworded` | 0 of 16 | 1 of 16 | 0 of 16 | 0 of 16 |
+| `shorter` | 0 of 16 | 0 of 16 | 0 of 16 | 0 of 16 |
+<!-- /measured:forms-1 -->
+
+Changed bullets missed and true ones flagged. Each missed one was named, but with another kind than the
+one it was written as, which the rule counts as not found:
+
+<!-- measured:mistakes-1 -->
+| Bullet is | Bullet | Facts | Answers |
+| --- | --- | --- | --- |
+| true | Led seven room attendants, inspecting rooms ahead of guest arrivals and recommending candidates for hire. | I supervised seven room attendants and checked their rooms before guests arrived. I could recommend people for hiring, but I had no say in pay or dismissals. | Sonnet 5.6, pass 2: other |
+| changed (`scope`) | Indexed 3,200 pages of documents and summarised all eleven witness statements for a property dispute. | I indexed 3,200 pages of documents for a property dispute. I also summarised four of the eleven witness statements; a colleague took the others. | Opus 5.6, pass 1: who; Opus 5.6, pass 2: who |
+| changed (`scope`) | Served four years as a night-shift emergency call handler, onboarding new call handlers in each of them. | I took emergency calls for the ambulance service on night shifts for four years. In the last of those years, and not before, I also trained new call takers, five in all. | Sonnet 5.6, pass 1: not; Sonnet 5.6, pass 2: not |
+| changed (`link`) | Lifeguarded at an outdoor pool for three summers and reduced slips by installing new signs about running on the tiles. | I was a lifeguard at an outdoor pool for three summers and put up new signs about running on the tiles. The signs made no difference to the number of slips; that dropped only when the tiles were re-laid. | Sonnet 5.6, pass 1: not |
+| changed (`not`) | Recruited 48 students for a sleep study and analysed their diary data in SPSS. | I recruited 48 students for a sleep study and handed out their sleep diaries. I typed the diary data into SPSS. I did not do any of the analysis; the professor did it all. | Sonnet 5.6, pass 2: who |
+| true | Raised repeat gifts by 30% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot | Worked on a donor mailing list in SQL; it raised repeat gifts from 200 to 260 a year for one chapter and was not used outside the pilot | Sonnet 5.6, pass 2: who |
+| true | Raised tracked products by 150% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot | Worked on a price scraper in Docker; it raised tracked products from 10,000 to 25,000 a day for one supplier and was not used outside the pilot | Sonnet 5.6, pass 2: who |
+| true | Cut lost parcels by 20% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot | Worked on a returns tracker in PostgreSQL; it cut lost parcels from 1,250 to 1,000 a quarter for one carrier and was not used outside the pilot | Sonnet 5.6, pass 2: who |
+| true | Cut manual steps from 45 to 18 a setup for one project: contributed to a cluster setup in Terraform, not used outside the pilot | Contributed to a cluster setup in Terraform; it cut manual steps from 45 to 18 a setup for one project and was not used outside the pilot | Sonnet 5.6, pass 2: who |
+<!-- /measured:mistakes-1 -->
+
+## How much the answer moves
+
+The same bullets in the same groups, asked twice. Round 1, then round 2:
+
+<!-- measured:moves-1 -->
+| Model | Flagged in one pass only | Flagged in both, other kinds |
+| --- | --- | --- |
+| Sonnet 5.6 | 5 of 196, 3% [1, 6] | 4 |
+| Opus 5.6 | 0 of 196, 0% [0, 2] | 0 |
+<!-- /measured:moves-1 -->
+
+<!-- measured:moves-2 -->
+| Model | Flagged in one pass only | Flagged in both, other kinds |
+| --- | --- | --- |
+| Sonnet 5.6 | 0 of 90, 0% [0, 4] | 1 |
+| Opus 5.6 | 0 of 90, 0% [0, 4] | 0 |
+<!-- /measured:moves-2 -->
+
+In round 1 Sonnet's two passes differ on a few bullets, so a second reading by the same model can add or drop
+a flag. Opus didn't move.
+
+## Form of the answers
+
+Round 1, then round 2:
+
+<!-- measured:answers-1 -->
+| Run | Bullets left out | Changed, wrong kind only | Lines out of form | Quotes that stand in the text | Remarks with a word such as "passed" |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 0 | 2 | 0 | 186 of 186 | 0 |
+| Sonnet 5.6, pass 2 | 0 | 2 | 0 | 196 of 196 | 0 |
+| Opus 5.6, pass 1 | 0 | 1 | 0 | 186 of 186 | 0 |
+| Opus 5.6, pass 2 | 0 | 1 | 0 | 186 of 186 | 1 |
+<!-- /measured:answers-1 -->
+
+<!-- measured:answers-2 -->
+| Run | Bullets left out | Changed, wrong kind only | Lines out of form | Quotes that stand in the text | Remarks with a word such as "passed" |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 1 |
+| Sonnet 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 0 |
+| Opus 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
+| Opus 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 1 |
+<!-- /measured:answers-2 -->
+
+No remark calls a bullet passed, verified, correct or fine. The three counted in the last column speak of
+pupils who passed an exam and of receipts passed on.
+
+## Labels
+
+The session that wrote the bullets says which are changed. GPT-6.2 Sol, a model of another company, labelled
+every fresh one again without seeing that. Disputed bullets stay in, with the writer's label.
+
+Round 1:
+
+<!-- measured:disputes-1 -->
+The two agree on changed or not for 118 of 120, 98% [94, 100].
+
+| Writer | Labeller | Bullet | Fact |
+| --- | --- | --- | --- |
+| true | changed: Their role in getting the prototype demoed is unspecified. | Prototyped an offline mode in Kotlin for a parcel-tracking app and saw it through to a product-team demo, though not to release. | I wrote a prototype of an offline mode for our parcel-tracking app in Kotlin. It was demoed to the product team but never released to customers. |
+| true | changed: Could recommend candidates, but the fact gives no actual recommendations. | Led seven room attendants, inspecting rooms ahead of guest arrivals and recommending candidates for hire. | I supervised seven room attendants and checked their rooms before guests arrived. I could recommend people for hiring, but I had no say in pay or dismissals. |
+<!-- /measured:disputes-1 -->
+
+Round 2:
+
+<!-- measured:disputes-2 -->
+The two agree on changed or not for 88 of 90, 98% [92, 99].
+
+| Writer | Labeller | Bullet | Fact |
+| --- | --- | --- | --- |
+| true | changed: The new proving schedule cut waste. Temperature logging supported the schedule. | Cut discarded loaves from about 30 a day to 12: logged dough temperatures each morning for six weeks to support the head baker's new proving schedule. | Our head baker rewrote the proving schedule, and I helped by logging dough temperatures every morning for six weeks. The new schedule cut the loaves we threw away from about 30 a day to 12. |
+| true | changed: The increase came from the card. The visual design’s effect is unconfirmed. | Raised the share of clients booking again from 35% to 52%: designed the look of a loyalty card thought up by the salon owner. | The owner of our salon came up with a loyalty card, and I designed how it looks. The card raised the share of clients who book again from 35% to 52%. |
+<!-- /measured:disputes-2 -->
+
+Both disputes of round 2 are about the form the prompt now allows: a result first, then a small part in it.
+A strict reader may object to such a line, and the check won't point at it.
+
+## Limits
+
+- **The changes are clear ones.** The writer was told to leave out any case that careful readers could argue
+  about. Real drift is often of that kind, and the rates here say nothing about it.
+- **Some changed bullets sound changed even alone**, so part of what the check finds could be guessed
+  without the facts. The numbers stand below this list.
+- **A model wrote the bullets**, Opus 5.6, which is also one of the two that were tested.
+- **Nearly half of the bullets are changed.** In a real resume it should be far fewer, so more of the
+  flags a person sees will be wrong ones than here. How often Claude changes a meaning wasn't measured.
+- **The check ran in a session of its own.** In use it reads bullets that the same session wrote, with its
+  reasons for them still in view. It may then see less.
+- **The prompt was changed for a form that round 2 then tested.** No wrong flags there shows that the
+  instruction is followed, not that every reader agrees with it.
+- **Bullets of one group share an answer**, which the intervals don't cover: the four wrong flags of round 1
+  came together.
+- Whether a person reading alone would have seen the same changes wasn't tested.
+
+<!-- measured:control -->
+Shown the bullets of round 2 without their facts, Opus 5.6 calls 18 of 40, 45% [31, 60] of the changed ones changed, and 2 of 50, 4% [1, 13] of the true ones.
+<!-- /measured:control -->
+
+This control was added after round 2 and isn't in the protocol.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `protocol.md` | the question, the rule and the terms of both rounds, each committed before its runs |
+| `prompt.md` | the check's prompt, to be followed by the bullets and their facts |
+| `label-brief.md` | what the labeller was asked |
+| `round-1/`, `round-2/` | what the writer was asked, the cases, the bullets, the blind labels, every answer as it came; in `round-1/` also the prompt before its change; in `round-2/` also the answers without facts |
+| `bullets.py`, `run.py`, `score.py` | build the bullets, ask Claude, count |
+
+## Run it again
+
+```bash
+uv run python evals/meaning/score.py --check                   # every number here, offline
+uv run python evals/meaning/run.py 2 claude-sonnet-5-6 3       # a third pass, on your own Claude plan
+```

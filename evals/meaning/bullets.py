@@ -1,10 +1,10 @@
 """Build the test bullets of the meaning check, and the groups they are asked in.
 
-    uv run python evals/meaning/bullets.py    # rewrites bullets.csv
+    uv run python evals/meaning/bullets.py 2    # rewrites round-2/bullets.csv
 
-Two sets, as `protocol.md` says: a draw from `../invented-text/pairs.csv`, and
-the fresh bullets in `cases.json`, which another session wrote from
-`writer-brief.md`. Each line of `bullets.csv` also holds what callback's own
+Two sets, as `protocol.md` says: in round 1 a draw from `../invented-text/pairs.csv`,
+and in both rounds the fresh bullets in `cases.json`, which another session wrote
+from the `writer-brief.md` beside it. Each line of `bullets.csv` also holds what callback's own
 program says of the bullet, because the meaning check only has to find what the
 program lets through.
 """
@@ -30,7 +30,10 @@ import ragtruth  # noqa: E402
 from core.profile.models import Fact  # noqa: E402
 
 SEED = 551
-GROUP = 14
+# Bullets asked in one session, by round.
+GROUP = {1: 14, 2: 15}
+# The extra run of `protocol.md`: round 1's bullets, asked with the prompt of round 2.
+EXTRA = 3
 # The kinds of change in pairs.csv that the program can't see, and the kinds of
 # `prompt.md` that name each. A dropped "not" there also widens where a thing was used.
 PAIR_KINDS = {
@@ -84,8 +87,13 @@ def _from_pairs(rng: random.Random) -> list[dict[str, Any]]:
     return out
 
 
-def _from_cases() -> list[dict[str, Any]]:
-    cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+def folder(round_: int) -> Path:
+    """Where the bullets and labels of a round are; the extra run uses those of round 1."""
+    return HERE / f"round-{1 if round_ == EXTRA else round_}"
+
+
+def _from_cases(round_: int) -> list[dict[str, Any]]:
+    cases = json.loads((folder(round_) / "cases.json").read_text(encoding="utf-8"))
     out: list[dict[str, Any]] = []
     for number, case in enumerate(cases, 1):
         # In the program's favour: every number and word of a fact counts as recorded.
@@ -108,25 +116,28 @@ def _from_cases() -> list[dict[str, Any]]:
     return out
 
 
-def _grouped(items: Sequence[dict[str, Any]], rng: random.Random) -> list[Bullet]:
-    """Groups of `GROUP` in random order, never with the same facts twice in one."""
+def _grouped(items: Sequence[dict[str, Any]], size: int, rng: random.Random) -> list[Bullet]:
+    """Groups of `size` in random order, never with the same facts twice in one."""
     while True:
         waiting = rng.sample(list(items), len(items))
         groups: list[list[dict[str, Any]]] = []
         while waiting:
             group: list[dict[str, Any]] = []
             for item in list(waiting):
-                if len(group) < GROUP and all(item["facts"] != g["facts"] for g in group):
+                if len(group) < size and all(item["facts"] != g["facts"] for g in group):
                     group.append(item)
                     waiting.remove(item)
             groups.append(group)
-        if all(len(g) == GROUP for g in groups[:-1]):
+        if all(len(g) == size for g in groups[:-1]):
             return [Bullet(group=n, **item) for n, g in enumerate(groups, 1) for item in g]
 
 
-def build() -> list[Bullet]:
+def build(round_: int) -> list[Bullet]:
+    if round_ == EXTRA:
+        return build(1)
     rng = random.Random(SEED)
-    return _grouped(_from_pairs(rng) + _from_cases(), rng)
+    items = _from_pairs(rng) if round_ == 1 else []
+    return _grouped(items + _from_cases(round_), GROUP[round_], rng)
 
 
 def as_row(bullet: Bullet) -> dict[str, str]:
@@ -143,8 +154,8 @@ def as_row(bullet: Bullet) -> dict[str, str]:
     }
 
 
-def saved() -> list[dict[str, str]]:
-    with (HERE / "bullets.csv").open(encoding="utf-8", newline="") as handle:
+def saved(round_: int) -> list[dict[str, str]]:
+    with (folder(round_) / "bullets.csv").open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -165,15 +176,15 @@ def shown(bullets: Sequence[Bullet]) -> str:
     return "\n".join(parts)
 
 
-def main() -> int:
-    rows = [as_row(b) for b in build()]
-    with (HERE / "bullets.csv").open("w", encoding="utf-8", newline="") as handle:
+def main(round_: int) -> int:
+    rows = [as_row(b) for b in build(round_)]
+    with (folder(round_) / "bullets.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    print(f"{len(rows)} bullets written to bullets.csv")
+    print(f"{len(rows)} bullets written to round-{round_}/bullets.csv")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(int(sys.argv[1])))

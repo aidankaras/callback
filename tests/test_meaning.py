@@ -123,24 +123,34 @@ def test_the_keep_rule_at_its_edges(counts: tuple[int, int, int, int], kept: boo
     assert score.holds(_rows(*counts)) is kept
 
 
-def test_the_bullets_are_the_ones_the_protocol_asks_for() -> None:
-    built = bullets.build()
+@pytest.mark.parametrize(
+    ("round_", "size", "true", "wanted"),
+    [
+        (1, 14, 64, {"who": 13, "direction": 10, "scope": 12, "not": 11, "link": 10}),
+        (2, 15, 50, {"who": 10, "direction": 7, "scope": 8, "not": 8, "link": 7}),
+    ],
+)
+def test_the_bullets_are_the_ones_the_protocol_asks_for(
+    round_: int, size: int, true: int, wanted: dict[str, int]
+) -> None:
+    built = bullets.build(round_)
     fresh = [b for b in built if b.set == "fresh"]
-    pairs = [b for b in built if b.set == "pairs"]
-    assert (len(fresh), len(pairs)) == (120, 76)
-    assert sum(not b.changed for b in fresh) == 64
-    wanted = {"who": 13, "direction": 10, "scope": 12, "not": 11, "link": 10}
+    assert sum(not b.changed for b in fresh) == true
     assert {k: sum(b.form == k for b in fresh if b.changed) for k in wanted} == wanted
-    assert {sum(b.form == k for b in pairs) for k in bullets.PAIR_KINDS} == {9}
+    pairs = [b for b in built if b.set == "pairs"]
+    assert {sum(b.form == k for b in pairs) for k in bullets.PAIR_KINDS} == (
+        {9} if round_ == 1 else {0}
+    )
+    assert sum(not b.changed for b in pairs) == (40 if round_ == 1 else 0)
     for group in bullets.groups(built).values():
-        assert len(group) == 14
-        assert len({b.facts for b in group}) == 14
+        assert len(group) == size
+        assert len({b.facts for b in group}) == size
+        assert not any(b.id in bullets.shown(group) for b in group)
 
 
-def test_what_a_model_is_shown_gives_no_label_away() -> None:
-    for group in bullets.groups(bullets.build()).values():
-        shown = bullets.shown(group)
-        assert not any(b.id in shown for b in group)
+def test_the_second_round_has_none_of_the_firsts_facts() -> None:
+    first, second = ({f for b in bullets.build(n) for f in b.facts} for n in (1, 2))
+    assert not first & second
 
 
 def test_the_saved_files_and_the_readme_fit_together() -> None:
@@ -150,18 +160,33 @@ def test_the_saved_files_and_the_readme_fit_together() -> None:
 def test_a_changed_prompt_or_answer_file_is_noticed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    name = "claude-sonnet-5-6-1.jsonl"
-    lines = (score.run.ANSWERS / name).read_text(encoding="utf-8").splitlines()
-    monkeypatch.setattr(score.run, "ANSWERS", tmp_path)
+    model = "claude-sonnet-5-6"
+    lines = score.run.answers_file(2, model, "1").read_text(encoding="utf-8").splitlines()
+    copy = tmp_path / "answers.jsonl"
 
-    (tmp_path / name).write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
+    def moved(round_: int, model: str, number: str) -> Path:
+        return copy
+
+    monkeypatch.setattr(score.run, "answers_file", moved)
+
+    copy.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert len(score.scored(2, model, "1").rows) == 90
+
+    copy.write_text("\n".join(lines[1:]) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no answer saved"):
-        score.scored("claude-sonnet-5-6", "1")
+        score.scored(2, model, "1")
 
     first = {**json.loads(lines[0]), "asked_sha256": "0" * 64}
-    (tmp_path / name).write_text("\n".join([json.dumps(first), *lines[1:]]) + "\n", "utf-8")
+    copy.write_text("\n".join([json.dumps(first), *lines[1:]]) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="asked something else"):
-        score.scored("claude-sonnet-5-6", "1")
+        score.scored(2, model, "1")
+
+
+def test_the_page_says_what_the_rule_decides() -> None:
+    page = score.README.read_text(encoding="utf-8")
+    decided = {n: all(score.verdicts(score.everything(n)).values()) for n in score.ROUNDS}
+    assert decided == {1: False, 2: True}
+    assert ("**Kept.**" in page, "**Not kept.**" in page) == (decided[2], not decided[2])
 
 
 def test_a_wrong_number_in_the_readme_is_noticed(
