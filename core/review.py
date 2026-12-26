@@ -96,6 +96,9 @@ def _figure(label: str, quantity: Quantity) -> str:
     # In full, whatever its size: "1.2e+10" is not a figure anyone checks.
     whole = quantity.value.is_integer()
     value = f"{int(quantity.value):,}" if whole else f"{Decimal(repr(quantity.value)):,f}"
+    if whole and 1900 <= quantity.value < 2100 and quantity.unit in (None, "", "year"):
+        # Most likely a year, and a count loses nothing by it: "2020", not "2,020".
+        value = str(int(quantity.value))
     unit = plain(quantity.unit or "")
     if unit == "%":
         return f"{_words(label)}: {value}%"
@@ -144,12 +147,13 @@ def _listed_names(fact: Fact) -> list[str]:
 
     The list says which of the tools in a text were *used*, which the text
     alone does not ("migrated off AWS"), so a name is not left out for being
-    mentioned there. It is left out when it is the employer already printed
-    beside it, or one of the items a contact line or a skill consists of.
+    mentioned there, nor for being the employer's: a job at Salesforce that
+    lists Salesforce lets a bullet claim the product. It is left out only when
+    it is one of the items a contact line or a skill consists of.
     """
-    said = {_folded(fact.organization or "")}
+    said: set[str] = set()
     if fact.kind in (FactKind.LINKS, FactKind.SKILL):
-        said |= {_folded(item) for item in re.split(r"[,|;]", fact.text)}
+        said = {_folded(item) for item in re.split(r"[,|;]", fact.text)}
     return [plain(e) for e in fact.entities if _folded(e) not in said]
 
 
@@ -210,6 +214,7 @@ def grouped(targets: Iterable[Fact], facts: Mapping[str, Fact]) -> list[Group]:
     """
     wanted = {f.id for f in targets}
     contact: list[Fact] = []
+    summary: list[Fact] = []
     skills: list[Fact] = []
     alone: list[Fact] = []
     entries: dict[str, list[Fact]] = {}
@@ -223,6 +228,8 @@ def grouped(targets: Iterable[Fact], facts: Mapping[str, Fact]) -> list[Group]:
             entries[entry.id].append(fact)
         elif fact.kind is FactKind.LINKS:
             contact.append(fact)
+        elif fact.kind is FactKind.SUMMARY:
+            summary.append(fact)
         elif fact.kind is FactKind.SKILL:
             skills.append(fact)
         else:
@@ -231,6 +238,8 @@ def grouped(targets: Iterable[Fact], facts: Mapping[str, Fact]) -> list[Group]:
     groups: list[Group] = []
     if contact:
         groups.append(Group("Your contact details", tuple(contact)))
+    if summary:
+        groups.append(Group("Your summary, the lines at the top", tuple(summary)))
     for fid, members in entries.items():
         if not members:
             continue

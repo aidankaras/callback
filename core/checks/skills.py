@@ -151,13 +151,9 @@ def _all_skills(doc: ResumeDoc) -> list[str]:
 
 
 def _all_bullet_texts(doc: ResumeDoc) -> list[str]:
-    """Every bullet's text across the whole document, in declared order."""
-    return [
-        bullet.text
-        for section in doc.sections
-        for entry in section.entries
-        for bullet in entry.bullets
-    ]
+    """Every line's text across the whole document, the summary's sentences
+    first, then every bullet in declared order."""
+    return [line.text for _, line in doc.statements()]
 
 
 def check_skills(doc: ResumeDoc, grounded_bullets: Sequence[str]) -> SkillsResult:

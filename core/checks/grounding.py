@@ -517,6 +517,22 @@ def _has_words(phrase: str, corpus: str) -> bool:
     return re.search(pattern, corpus) is not None
 
 
+def states(phrase: str, sources: Sequence[Fact]) -> bool:
+    """Whether the cited facts state `phrase` in words."""
+    return _has_words(phrase, _support_corpus(sources))
+
+
+def is_name_exempt(word: str) -> bool:
+    """Whether a capitalised `word` is another rule's to judge: a month or a day
+    (the date rule), a known technology or an identifier (the entity rule), or "I" or "A"."""
+    return (
+        word.casefold() in _MONTH_AND_DAY_NAMES
+        or word in {"I", "A"}
+        or word.lower() in ALIAS_TABLE
+        or _SHAPED.match(word) is not None
+    )
+
+
 def _unsupported_names(text: str, corpus: str, cited_entities: set[str]) -> list[str]:
     """Capitalised words, other than a sentence's first, absent from the cited facts.
 
@@ -539,9 +555,7 @@ def _unsupported_names(text: str, corpus: str, cited_entities: set[str]) -> list
         if not before or before[-1] in _SENTENCE_BREAK or set(before) <= _LEADING_MARKERS:
             continue
         for part in (p for p in word.split("-") if p and p[0].isupper()):
-            if part.casefold() in _MONTH_AND_DAY_NAMES or part in {"I", "A"}:
-                continue
-            if part.lower() in ALIAS_TABLE or _SHAPED.match(part):
+            if is_name_exempt(part):
                 continue
             if _has_words(part, corpus) or canonicalize(part) in cited_entities:
                 continue

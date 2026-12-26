@@ -444,9 +444,35 @@ def omitted_current_roles(doc: ResumeDoc, facts: Mapping[str, Fact]) -> list[str
     )
 
 
+# Grounding exempts the first word of a sentence from the name rule, so a second
+# sentence in one line would carry an unchecked one. Glued on counts too.
+_SECOND_SENTENCE = re.compile(r"[.!?](?:\s+\S|[A-Z])")
+_GAPS = frozenset({FactKind.ABSENT, FactKind.DECLINED})
+
+
+def _summary_findings(doc: ResumeDoc, facts: Mapping[str, Fact]) -> list[str]:
+    """What the summary may not do that grounding does not see.
+
+    It stands under no entry, so a sentence may cite any confirmed fact except
+    one that records what the candidate does not have.
+    """
+    findings: list[str] = []
+    for n, sentence in enumerate(doc.summary, start=1):
+        label = f"summary, sentence {n}"
+        if _SECOND_SENTENCE.search(sentence.text.rstrip()):
+            findings.append(
+                f"{label}: holds more than one sentence: give each its own `text` and `sources` "
+                "(and write BS, not B.S.)"
+            )
+        gaps = [s for s in sentence.sources if s in facts and facts[s].kind in _GAPS]
+        if gaps:
+            findings.append(f"{label}: cites fact(s) that record something you don't have {gaps}")
+    return findings
+
+
 def check_claims(doc: ResumeDoc, facts: Mapping[str, Fact]) -> ClaimsResult:
-    """Check identity, section titles, every entry header and every listed skill."""
-    findings = identity_findings(doc.identity, facts)
+    """Check identity, the summary, section titles, every entry header and every listed skill."""
+    findings = identity_findings(doc.identity, facts) + _summary_findings(doc, facts)
     for section in doc.sections:
         if _norm(section.title).replace(" & ", " and ") not in SECTION_TITLES:
             findings.append(f"section title {section.title!r} is not a recognised section name")

@@ -21,6 +21,7 @@ import yaml
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError, field_validator
 
 from core.discovery.fetch import denied_domain
+from core.errors import load_yaml
 from core.paths import OutsideHomeError, resolve_inside
 
 FIELD = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
@@ -122,7 +123,7 @@ def load_brief(field: str) -> Brief:
     except OutsideHomeError as exc:
         raise BriefError(f"brief {field!r} resolves outside the callback home") from exc
     try:
-        brief = Brief.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        brief = Brief.model_validate(load_yaml(path.read_text(encoding="utf-8")))
     except FileNotFoundError as exc:
         raise BriefError(f"no brief named {field!r} at {path}") from exc
     except (OSError, UnicodeDecodeError, yaml.YAMLError, ValidationError) as exc:

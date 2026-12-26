@@ -45,6 +45,7 @@ from core.discovery.ats import (
 )
 from core.discovery.fetch import DiscoveryError, Fetcher, denied_domain
 from core.discovery.models import Ats, Posting, normal_url
+from core.errors import load_yaml
 from core.paths import resolve_inside, write_private
 
 TARGETS_FILE = "targets.yaml"
@@ -118,7 +119,7 @@ def _read_yaml(name: str) -> object:
     if not path.exists():
         return None
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return load_yaml(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
         raise DiscoveryError(f"{path} is not readable: {exc}") from exc
 

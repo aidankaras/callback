@@ -3,42 +3,114 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO, cast
+from typing import TYPE_CHECKING, NoReturn, TextIO, cast
 
 from core import __version__
+from core.errors import explain, load_yaml
 
 if TYPE_CHECKING:
     from core.discovery.fetch import Fetcher
     from core.discovery.store import PageSource
 
-    Subparsers = argparse._SubParsersAction[argparse.ArgumentParser]  # pyright: ignore[reportPrivateUsage]
+
+_ABOUT = """\
+Turns your resume into one written for a job, and checks it: a number, date, known tool or
+name in it that none of your confirmed facts backs is refused.
+
+In Claude Code you type none of this but `facts confirm`: say "tailor my resume to this job"."""
+
+_ORDER = """\
+in order:
+  callback import resume.pdf          read the resume you have
+  callback facts add drafted.yaml     add the facts drafted from it
+  callback facts confirm              say which are right, in your own terminal
+  callback build resume.yaml --job x  make the PDF and check it
+  callback copy x                     put it beside the resume you started from
+
+`callback <command> --help` says more about one. What is stored, and where: docs/privacy.md"""
+
+_TRACKER = """\
+Finds postings on employers' own boards, sorts them, and keeps track of what you sent and what
+came back. Making and checking a resume needs none of it. The word `tracker` may be left out:
+`callback watch` is the same as `callback tracker watch`."""
+
+
+class _Parser(argparse.ArgumentParser):
+    """argparse, without its habit of listing every command there is at whoever mistypes one."""
+
+    def error(self, message: str) -> NoReturn:
+        unknown = re.match(r"argument <command>: invalid choice: '?([^']*?)'? \(", message)
+        if unknown:
+            message = f"there is no command {unknown[1]!r}: `{self.prog} --help` lists them"
+        super().error(message)
+
+
+if TYPE_CHECKING:
+    Subparsers = argparse._SubParsersAction[_Parser]  # pyright: ignore[reportPrivateUsage]
+
+
+class _Unlisted:
+    """Registers commands that work and that the parser's own help leaves out."""
+
+    def __init__(self, sub: Subparsers) -> None:
+        self._sub = sub
+
+    def add_parser(self, name: str, *, help: str) -> argparse.ArgumentParser:
+        # argparse lists a command only when it is given `help`.
+        return self._sub.add_parser(name, description=help)
+
+
+class _Listed:
+    """Registers commands that the parser's help lists."""
+
+    def __init__(self, sub: Subparsers) -> None:
+        self._sub = sub
+
+    def add_parser(self, name: str, *, help: str) -> argparse.ArgumentParser:
+        return self._sub.add_parser(name, help=help, description=help)
+
+
+if TYPE_CHECKING:
+    Commands = _Listed | _Unlisted
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="callback")
+    """The commands: the few a resume or letter needs, and the rest under `tracker`.
+
+    Every tracker command is also registered at the top, unlisted, under the
+    name it always had, so scripts, permission lists and the messages that
+    name one keep working.
+    """
+    parser = _Parser(
+        prog="callback",
+        description=_ABOUT,
+        epilog=_ORDER,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--version", action="version", version=f"callback {__version__}")
     parser.set_defaults(handler=None)
 
-    sub = parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command", metavar="<command>", title="commands")
+    listed = _Listed(sub)
 
-    init = sub.add_parser("init", help="create the private data directory")
-    init.set_defaults(handler=_cmd_init)
-
-    delete_all = sub.add_parser(
-        "delete-all", help="permanently remove everything under the private data directory"
+    imp = listed.add_parser(
+        "import", help="read the resume PDF you have, screening it for hidden text"
     )
-    delete_all.set_defaults(handler=_cmd_delete_all)
+    imp.add_argument("file", type=Path)
+    imp.set_defaults(handler=_cmd_import)
 
-    build = sub.add_parser(
-        "build", help="render a resume document and run every gate on it (writes a draft)"
-    )
+    _add_fact_commands(listed)
+    _add_profile_command(listed)
+
+    build = listed.add_parser("build", help="make a resume PDF and run every check on it (a draft)")
     build.add_argument("doc", type=Path, help="resume document (YAML)")
     build.add_argument("--job", required=True, help="job id: lowercase letters, digits, hyphens")
     build.set_defaults(handler=_cmd_build)
 
-    copy = sub.add_parser(
+    copy = listed.add_parser(
         "copy",
         help="put a finished resume, with a short report, in the folder you started from",
     )
@@ -51,16 +123,48 @@ def build_parser() -> argparse.ArgumentParser:
     )
     copy.set_defaults(handler=_cmd_copy)
 
-    _add_discovery_commands(sub)
-    _add_writing_commands(sub)
-    _add_application_commands(sub)
-    _add_document_commands(sub)
-    _add_fact_commands(sub)
+    letter = listed.add_parser(
+        "letter", help="make a cover letter and check it against your facts and the posting"
+    )
+    letter.add_argument("doc", type=Path, help="cover letter (YAML)")
+    letter.set_defaults(handler=_cmd_letter)
 
+    export = listed.add_parser(
+        "export", help="print a resume document as plain text, for forms that take pasted text"
+    )
+    export.add_argument("doc", type=Path, help="resume document (YAML)")
+    export.set_defaults(handler=_cmd_export)
+
+    tracker = sub.add_parser(
+        "tracker",
+        help="find postings and keep track of applications: `callback tracker --help`",
+        description=_TRACKER,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    tracker.set_defaults(handler=None, shown=tracker)
+    grouped = tracker.add_subparsers(
+        dest="tracker_command", metavar="<command>", title="tracker commands"
+    )
+
+    delete_all = listed.add_parser(
+        "delete-all", help="permanently remove everything under the private data directory"
+    )
+    delete_all.set_defaults(handler=_cmd_delete_all)
+
+    init = _Unlisted(sub).add_parser(
+        "init", help="create the private data directory, as every command that needs it does"
+    )
+    init.set_defaults(handler=_cmd_init)
+
+    for commands in (_Listed(grouped), _Unlisted(sub)):
+        _add_discovery_commands(commands)
+        _add_writing_commands(commands)
+        _add_application_commands(commands)
+        _add_note_commands(commands)
     return parser
 
 
-def _add_discovery_commands(sub: Subparsers) -> None:
+def _add_discovery_commands(sub: Commands) -> None:
     """Register postings, profiles and triage: finding what to apply to."""
     targets = sub.add_parser("targets", help="the companies whose job boards to watch")
     targets_sub = targets.add_subparsers(dest="targets_command", required=True)
@@ -124,23 +228,6 @@ def _add_discovery_commands(sub: Subparsers) -> None:
     p_take.add_argument("--job", required=True)
     p_take.set_defaults(handler=_cmd_postings_take)
 
-    profile = sub.add_parser(
-        "profile", help="what eligibility is judged against, and the resume's page limit"
-    )
-    profile.add_argument(
-        "--work-authorization", help='e.g. "US citizen", "F-1, will need sponsorship"'
-    )
-    profile.add_argument("--graduation", help='expected graduation, e.g. "May 2028"')
-    profile.add_argument(
-        "--degree", choices=["high school", "associate", "bachelor", "master", "phd"]
-    )
-    profile.add_argument("--pages", type=int, help="how many pages a resume may run to (default 1)")
-    profile.add_argument(
-        "--seasons", help='terms you can intern in, comma-separated, e.g. "summer"'
-    )
-    profile.add_argument("--max-weeks", type=int, help="the longest internship you can take")
-    profile.set_defaults(handler=_cmd_profile)
-
     triage = sub.add_parser(
         "triage",
         help="rank stored postings: knockouts last whatever their tier, then by your priority "
@@ -170,7 +257,28 @@ def _add_discovery_commands(sub: Subparsers) -> None:
     ).set_defaults(handler=_cmd_agenda)
 
 
-def _add_writing_commands(sub: Subparsers) -> None:
+def _add_profile_command(sub: Commands) -> None:
+    """Register the profile: the page limit, and what eligibility is judged against."""
+    profile = sub.add_parser(
+        "profile",
+        help="how many pages your resume may run to, and what a posting is judged against",
+    )
+    profile.add_argument(
+        "--work-authorization", help='e.g. "US citizen", "F-1, will need sponsorship"'
+    )
+    profile.add_argument("--graduation", help='expected graduation, e.g. "May 2028"')
+    profile.add_argument(
+        "--degree", choices=["high school", "associate", "bachelor", "master", "phd"]
+    )
+    profile.add_argument("--pages", type=int, help="how many pages a resume may run to (default 1)")
+    profile.add_argument(
+        "--seasons", help='terms you can intern in, comma-separated, e.g. "summer"'
+    )
+    profile.add_argument("--max-weeks", type=int, help="the longest internship you can take")
+    profile.set_defaults(handler=_cmd_profile)
+
+
+def _add_writing_commands(sub: Commands) -> None:
     """Register templates, briefs, answers and outreach notes."""
     templates = sub.add_parser(
         "template", help="reuse a document that passed as the starting point for the next one"
@@ -211,7 +319,7 @@ def _add_writing_commands(sub: Subparsers) -> None:
     outreach.set_defaults(handler=_cmd_outreach)
 
 
-def _add_application_commands(sub: Subparsers) -> None:
+def _add_application_commands(sub: Commands) -> None:
     """Register sealing, applying and recording outcomes."""
     fin = sub.add_parser(
         "finalize", help="seal a gated draft into final/ and record it in the ledger"
@@ -273,25 +381,6 @@ def _add_application_commands(sub: Subparsers) -> None:
     applications = sub.add_parser("applications", help="list recorded applications")
     applications.set_defaults(handler=_cmd_applications)
 
-
-def _add_document_commands(sub: Subparsers) -> None:
-    """Register cover letters, export, import and the application funnel."""
-    letter = sub.add_parser(
-        "letter", help="render a cover letter and check it against your facts and the posting"
-    )
-    letter.add_argument("doc", type=Path, help="cover letter (YAML)")
-    letter.set_defaults(handler=_cmd_letter)
-
-    export = sub.add_parser(
-        "export", help="print a resume document as plain text, for forms that take pasted text"
-    )
-    export.add_argument("doc", type=Path, help="resume document (YAML)")
-    export.set_defaults(handler=_cmd_export)
-
-    imp = sub.add_parser("import", help="read an existing resume PDF, screening it for hidden text")
-    imp.add_argument("file", type=Path)
-    imp.set_defaults(handler=_cmd_import)
-
     fun = sub.add_parser(
         "funnel",
         help="reply, callback and offer rates by where you applied, and stale applications",
@@ -303,8 +392,8 @@ def _add_document_commands(sub: Subparsers) -> None:
     ).set_defaults(handler=_cmd_insights)
 
 
-def _add_fact_commands(sub: Subparsers) -> None:
-    """Register facts and notes, which only the candidate confirms."""
+def _add_fact_commands(sub: Commands) -> None:
+    """Register facts, which only the candidate confirms."""
     facts = sub.add_parser("facts", help="add, list and confirm the facts a resume may use")
     facts_sub = facts.add_subparsers(dest="facts_command", required=True)
     add = facts_sub.add_parser("add", help="add facts from a YAML list (they start unconfirmed)")
@@ -349,6 +438,9 @@ def _add_fact_commands(sub: Subparsers) -> None:
     gh.add_argument("user", help="your GitHub username")
     gh.set_defaults(handler=_cmd_facts_github)
 
+
+def _add_note_commands(sub: Commands) -> None:
+    """Register notes, which only the candidate activates."""
     notes = sub.add_parser(
         "notes", help="standing preferences, goals and constraints every session should know"
     )
@@ -413,7 +505,7 @@ def _cmd_targets_add(args: argparse.Namespace) -> int:
     try:
         added = add_target(Target(company=args.company, ats=args.ats, board=args.board))
     except _discovery_errors() as exc:
-        print(f"callback targets add: {exc}", file=sys.stderr)
+        print(f"callback targets add: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{'watching' if added else 'already watching'} {args.company} ({args.ats}:{args.board})")
     return 0
@@ -426,7 +518,7 @@ def _cmd_targets_list(_args: argparse.Namespace) -> int:
         for t in load_targets():
             print(f"{t.company:<30} {t.ats}:{t.board}")
     except _discovery_errors() as exc:
-        print(f"callback targets list: {exc}", file=sys.stderr)
+        print(f"callback targets list: {explain(exc)}", file=sys.stderr)
         return 3
     return 0
 
@@ -448,7 +540,7 @@ def _cmd_criteria(args: argparse.Namespace) -> int:
             )
         )
     except _discovery_errors() as exc:
-        print(f"callback criteria: {exc}", file=sys.stderr)
+        print(f"callback criteria: {explain(exc)}", file=sys.stderr)
         return 3
     return 0
 
@@ -461,7 +553,7 @@ def _cmd_watch(_args: argparse.Namespace) -> int:
     try:
         result = watch(_fetcher(), now=datetime.now(tz=UTC))
     except _discovery_errors() as exc:
-        print(f"callback watch: {exc}", file=sys.stderr)
+        print(f"callback watch: {explain(exc)}", file=sys.stderr)
         return 3
     for p in result.new:
         print(f"NEW  {p.id:<40} {p.company} / {p.title}  [{p.location}]")
@@ -480,7 +572,7 @@ def _cmd_postings_list(args: argparse.Namespace) -> int:
     try:
         postings = sorted(load_postings().values(), key=lambda p: p.first_seen, reverse=True)
     except _discovery_errors() as exc:
-        print(f"callback postings list: {exc}", file=sys.stderr)
+        print(f"callback postings list: {explain(exc)}", file=sys.stderr)
         return 3
     now = datetime.now(tz=UTC)
     for p in postings:
@@ -507,7 +599,7 @@ def _cmd_postings_resolve(args: argparse.Namespace) -> int:
             pages=_page_fetcher(),
         )
     except _discovery_errors() as exc:
-        print(f"callback postings resolve: {exc}", file=sys.stderr)
+        print(f"callback postings resolve: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{found.id}  {found.company} / {found.title}")
     return 0
@@ -528,7 +620,7 @@ def _cmd_postings_add(args: argparse.Namespace) -> int:
             args.company, args.title, args.url, text, deadline, now=now, location=args.location
         )
     except (*_discovery_errors(), UnicodeDecodeError) as exc:
-        print(f"callback postings add: {exc}", file=sys.stderr)
+        print(f"callback postings add: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{found.id}  {found.company} / {found.title}")
     if found.deadline is not None:
@@ -548,7 +640,7 @@ def _cmd_postings_take(args: argparse.Namespace) -> int:
     try:
         path = take(args.posting_id, args.job)
     except _discovery_errors() as exc:
-        print(f"callback postings take: {exc}", file=sys.stderr)
+        print(f"callback postings take: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"posting saved to {path}")
     return 0
@@ -583,7 +675,7 @@ def _cmd_profile(args: argparse.Namespace) -> int:
         profile = Profile.model_validate({**current.model_dump(), **updates})
         save_profile(profile)
     except (ValueError, OSError) as exc:
-        print(f"callback profile: {exc}", file=sys.stderr)
+        print(f"callback profile: {explain(exc)}", file=sys.stderr)
         return 3
     for key, value in profile.model_dump().items():
         if key == "tiers":
@@ -616,7 +708,7 @@ def _cmd_triage(args: argparse.Namespace) -> int:
         profile = load_profile()
         facts = load_facts()
     except (*_discovery_errors(), StoreError, ValueError) as exc:
-        print(f"callback triage: {exc}", file=sys.stderr)
+        print(f"callback triage: {explain(exc)}", file=sys.stderr)
         return 3
     if args.days is not None:
         postings = [p for p in postings if now - p.first_seen <= timedelta(days=args.days)]
@@ -646,7 +738,7 @@ def _cmd_eligibility(args: argparse.Namespace) -> int:
         text = resolve_inside(f"inbox/{args.job}.md").read_text(encoding="utf-8")
         eligibility = check_eligibility(text, load_profile())
     except (OSError, ValueError) as exc:
-        print(f"callback eligibility: {exc}", file=sys.stderr)
+        print(f"callback eligibility: {explain(exc)}", file=sys.stderr)
         return 3
     print(eligibility.verdict.upper())
     _print_eligibility(eligibility)
@@ -662,7 +754,7 @@ def _cmd_fit(args: argparse.Namespace) -> int:
         text = resolve_inside(f"inbox/{args.job}.md").read_text(encoding="utf-8")
         result = fit(text, load_profile(), load_facts())
     except (OSError, ValueError, StoreError) as exc:
-        print(f"callback fit: {exc}", file=sys.stderr)
+        print(f"callback fit: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{result.eligibility.verdict.upper()}  {result.coverage:.0%} of what it names")
     _print_eligibility(result.eligibility)
@@ -691,7 +783,7 @@ def _cmd_agenda(_args: argparse.Namespace) -> int:
             now=datetime.now(tz=UTC),
         )
     except (ApplyError, StoreError, OSError, ValueError) as exc:
-        print(f"callback agenda: {exc}", file=sys.stderr)
+        print(f"callback agenda: {explain(exc)}", file=sys.stderr)
         return 3
     print(render(result))
     return 0
@@ -703,7 +795,7 @@ def _cmd_template_save(args: argparse.Namespace) -> int:
     try:
         out = save(args.job, args.name)
     except (TemplateError, OSError) as exc:
-        print(f"callback template save: {exc}", file=sys.stderr)
+        print(f"callback template save: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"saved {out}")
     return 0
@@ -728,7 +820,7 @@ def _cmd_brief_check(args: argparse.Namespace) -> int:
     try:
         report = check_brief(load_brief(args.field), now=datetime.now(tz=UTC))
     except BriefError as exc:
-        print(f"callback brief check: {exc}", file=sys.stderr)
+        print(f"callback brief check: {explain(exc)}", file=sys.stderr)
         return 3
     print(report.verdict.upper())
     for finding in (*report.fails, *report.warns):
@@ -744,7 +836,7 @@ def _cmd_brief_show(args: argparse.Namespace) -> int:
     try:
         brief = load_brief(args.field)
     except BriefError as exc:
-        print(f"callback brief show: {exc}", file=sys.stderr)
+        print(f"callback brief show: {explain(exc)}", file=sys.stderr)
         return 3
     report = check_brief(brief, now=datetime.now(tz=UTC))
     if report.verdict == "fail":
@@ -776,7 +868,7 @@ def _cmd_template_use(args: argparse.Namespace) -> int:
     try:
         out = use(args.name, args.job, overwrite=args.overwrite)
     except (TemplateError, OSError) as exc:
-        print(f"callback template use: {exc}", file=sys.stderr)
+        print(f"callback template use: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{out}\nEdit it for this posting, then run `callback build {out} --job {args.job}`.")
     return 0
@@ -790,7 +882,7 @@ def _cmd_answers(args: argparse.Namespace) -> int:
     try:
         result, out_dir = build_answers(args.doc, *load_facts_judged())
     except (AnswersError, StoreError, OSError) as exc:
-        print(f"callback answers: {exc}", file=sys.stderr)
+        print(f"callback answers: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{headline(result.verdict)}  {out_dir / 'answers.md'}")
     if result.verdict == "pass":
@@ -810,11 +902,11 @@ def _cmd_outreach(args: argparse.Namespace) -> int:
     from core.profile.store import StoreError, load_facts
 
     try:
-        doc = Outreach.model_validate(yaml.safe_load(args.doc.read_text(encoding="utf-8")))
+        doc = Outreach.model_validate(load_yaml(args.doc.read_text(encoding="utf-8")))
         posting = resolve_inside(f"inbox/{doc.job_id}.md").read_text(encoding="utf-8")
         result = check_outreach(doc, load_facts(), posting)
     except (OSError, yaml.YAMLError, ValidationError, StoreError) as exc:
-        print(f"callback outreach: {exc}", file=sys.stderr)
+        print(f"callback outreach: {explain(exc)}", file=sys.stderr)
         return 3
     print(render_outreach(doc))
     print(f"\n{headline(result.verdict)}", file=sys.stderr)
@@ -833,7 +925,7 @@ def _cmd_finalize(args: argparse.Namespace) -> int:
     try:
         final = finalize(args.job, now=datetime.now(tz=UTC), accept_warnings=args.accept_warnings)
     except (FinalizeError, OSError) as exc:
-        print(f"callback finalize: {exc}", file=sys.stderr)
+        print(f"callback finalize: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"sealed: {final}")
     return 0
@@ -856,7 +948,7 @@ def _cmd_interview(args: argparse.Namespace) -> int:
     try:
         path = prepare(args.job)
     except (InterviewError, OSError) as exc:
-        print(f"callback interview: {exc}", file=sys.stderr)
+        print(f"callback interview: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"prep pack: {path}")
     return 0
@@ -879,7 +971,7 @@ def _cmd_gaps(args: argparse.Namespace) -> int:
         found = gaps(postings, load_profile(), load_facts())
         texts, missing = rejected_postings(load_applications())
     except (*_discovery_errors(), StoreError, ApplyError, ValueError) as exc:
-        print(f"callback gaps: {exc}", file=sys.stderr)
+        print(f"callback gaps: {explain(exc)}", file=sys.stderr)
         return 3
     rejected = named_by([tech for tech, _ in found], texts)
     if found:
@@ -915,7 +1007,7 @@ def _cmd_apply(args: argparse.Namespace) -> int:
             role_family=args.role_family,
         )
     except (ApplyError, ValidationError, OSError) as exc:
-        print(f"callback apply: {exc}", file=sys.stderr)
+        print(f"callback apply: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"packet: {packet}")
     for item in sorted(packet.iterdir()):
@@ -933,7 +1025,7 @@ def _cmd_outcome(args: argparse.Namespace) -> int:
     try:
         record_outcome(args.job, args.kind, now=datetime.now(tz=UTC))
     except ApplyError as exc:
-        print(f"callback outcome: {exc}", file=sys.stderr)
+        print(f"callback outcome: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"recorded {args.kind} for {args.job}")
     return 0
@@ -947,7 +1039,7 @@ def _cmd_void(args: argparse.Namespace) -> int:
     try:
         void_application(args.job, now=datetime.now(tz=UTC))
     except (ApplyError, OSError) as exc:
-        print(f"callback void: {exc}", file=sys.stderr)
+        print(f"callback void: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"voided {args.job}: its application record is removed")
     return 0
@@ -962,7 +1054,7 @@ def _cmd_funnel(_args: argparse.Namespace) -> int:
     try:
         applications = load_applications()
     except ApplyError as exc:
-        print(f"callback funnel: {exc}", file=sys.stderr)
+        print(f"callback funnel: {explain(exc)}", file=sys.stderr)
         return 3
     if not applications:
         print("no applications recorded yet")
@@ -983,7 +1075,7 @@ def _cmd_insights(_args: argparse.Namespace) -> int:
     try:
         applications = load_applications()
     except ApplyError as exc:
-        print(f"callback insights: {exc}", file=sys.stderr)
+        print(f"callback insights: {explain(exc)}", file=sys.stderr)
         return 3
     if not applications:
         print("no applications recorded yet")
@@ -1000,7 +1092,7 @@ def _cmd_applications(_args: argparse.Namespace) -> int:
     try:
         applications = load_applications()
     except ApplyError as exc:
-        print(f"callback applications: {exc}", file=sys.stderr)
+        print(f"callback applications: {explain(exc)}", file=sys.stderr)
         return 3
     for a in applications:
         latest = a.outcomes[-1].kind if a.outcomes else "no response yet"
@@ -1022,7 +1114,7 @@ def _cmd_letter(args: argparse.Namespace) -> int:
     try:
         result = build_letter(args.doc)
     except (BuildError, DocumentError, StoreError, OSError) as exc:
-        print(f"callback letter: {exc}", file=sys.stderr)
+        print(f"callback letter: {explain(exc)}", file=sys.stderr)
         return 3
     print(
         f"{headline('fail' if result.findings else 'pass')}  {result.out_dir / 'cover-letter.pdf'}"
@@ -1041,7 +1133,7 @@ def _cmd_export(args: argparse.Namespace) -> int:
     try:
         doc = load_doc(args.doc)
     except (DocumentError, OSError) as exc:
-        print(f"callback export: {exc}", file=sys.stderr)
+        print(f"callback export: {explain(exc)}", file=sys.stderr)
         return 3
     text = to_text(doc)
     verdict, missing = check_text_export(doc, text)
@@ -1070,7 +1162,7 @@ def _cmd_facts_github(args: argparse.Namespace) -> int:
     try:
         drafted = fetch_drafts(args.user, _github_fetcher())
     except DiscoveryError as exc:
-        print(f"callback facts github: {exc}", file=sys.stderr)
+        print(f"callback facts github: {explain(exc)}", file=sys.stderr)
         return 3
     for name, reason in drafted.skipped:
         print(f"skipped {name}: {reason}")
@@ -1094,7 +1186,7 @@ def _cmd_import(args: argparse.Namespace) -> int:
     try:
         done = import_resume(args.file)
     except (ExtractionError, OSError) as exc:
-        print(f"callback import: {exc}", file=sys.stderr)
+        print(f"callback import: {explain(exc)}", file=sys.stderr)
         return 3
     if done.hidden:
         print("HIDDEN CONTENT FOUND -- do not trust the extracted text as written:")
@@ -1102,6 +1194,8 @@ def _cmd_import(args: argparse.Namespace) -> int:
     if done.unscreened:
         print("COULD NOT SCREEN -- these parts were not checked for hidden text:")
         print("\n".join(f"  {f}" for f in done.unscreened))
+    if done.result.findings:
+        print("Nothing from the file is shown here. Open it, and the text file below, and compare.")
     print(f"{done.result.pages} page(s) read; text written to {done.text_file}")
     if done.advice:
         print("Advice (never a verdict):")
@@ -1119,19 +1213,19 @@ def _print_fact_problems(problems: dict[str, list[str]], *, to: TextIO) -> None:
 def _cmd_facts_add(args: argparse.Namespace) -> int:
     from core.draftcheck import left_out, refusals
     from core.factscmd import add_from_file, check_facts
-    from core.paths import ensure_home
+    from core.paths import ensure_home, expanded
     from core.profile.store import StoreError, load_facts
     from core.terminal import review_line
 
-    ensure_home()
     try:
-        added, rejected = add_from_file(args.file, replace=args.replace)
+        ensure_home()
+        added, rejected = add_from_file(expanded(args.file), replace=args.replace)
         problems = check_facts(added).problems if added else {}
         stored = load_facts()
         refused = refusals(added, stored) if added else {}
         missing = left_out(added, stored)
     except (StoreError, OSError) as exc:
-        print(f"callback facts add: {exc}", file=sys.stderr)
+        print(f"callback facts add: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"added {len(added)} fact(s), all unconfirmed until you run `callback facts confirm`")
     for fid, reason in rejected:
@@ -1161,7 +1255,7 @@ def _cmd_facts_check(args: argparse.Namespace) -> int:
     try:
         result = check_facts(list(args.ids))
     except (FactsError, StoreError) as exc:
-        print(f"callback facts check: {exc}", file=sys.stderr)
+        print(f"callback facts check: {explain(exc)}", file=sys.stderr)
         return 3
     for fid, reason in result.not_checked.items():
         print(f"  {fid}: not checked: {reason}")
@@ -1179,10 +1273,13 @@ def _cmd_facts_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_facts_list(args: argparse.Namespace) -> int:
-    from core.factscmd import state
+    from core.factscmd import NO_FACTS, state
     from core.profile.store import load_facts
 
-    for fid, fact in load_facts().items():
+    facts = load_facts()
+    if not facts:
+        print(NO_FACTS)
+    for fid, fact in facts.items():
         mark = state(fact)
         if args.unconfirmed and mark != "unconfirmed":
             continue
@@ -1192,20 +1289,20 @@ def _cmd_facts_list(args: argparse.Namespace) -> int:
 
 
 def _cmd_facts_confirm(args: argparse.Namespace) -> int:
-    from core.factscmd import ConfirmError, confirm, state
+    from core.factscmd import NO_FACTS, ConfirmError, confirm, state
     from core.paths import callback_home
     from core.profile.store import load_facts
 
     try:
         confirmed = confirm(list(args.ids), include_declined=args.include_declined)
     except ConfirmError as exc:
-        print(f"callback facts confirm: {exc}", file=sys.stderr)
+        print(f"callback facts confirm: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"confirmed {len(confirmed)} fact(s)")
     facts = load_facts()
     waiting = sum(state(f) == "unconfirmed" for f in facts.values())
     if not facts:
-        print(f"there are no facts in {callback_home()} yet")
+        print(f"looked in {callback_home()}: {NO_FACTS}")
     elif waiting:
         print(f"{waiting} still waiting: run the same line again when you are ready")
     else:
@@ -1219,7 +1316,7 @@ def _cmd_facts_retire(args: argparse.Namespace) -> int:
     try:
         retired = retire(list(args.ids))
     except ConfirmError as exc:
-        print(f"callback facts retire: {exc}", file=sys.stderr)
+        print(f"callback facts retire: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"retired {len(retired)} fact(s)")
     return 0
@@ -1231,7 +1328,7 @@ def _cmd_notes_list(args: argparse.Namespace) -> int:
     try:
         book = load()
     except NoteError as exc:
-        print(f"callback notes list: {exc}", file=sys.stderr)
+        print(f"callback notes list: {explain(exc)}", file=sys.stderr)
         return 3
     shown = [n for n in book.notes if args.all or n.status == "active"]
     if not shown:
@@ -1248,7 +1345,7 @@ def _cmd_notes_activate(args: argparse.Namespace) -> int:
     try:
         done = activate(args.id)
     except NoteError as exc:
-        print(f"callback notes activate: {exc}", file=sys.stderr)
+        print(f"callback notes activate: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{args.id} is active" if done else f"{args.id} left as it was")
     return 0
@@ -1264,7 +1361,7 @@ def _cmd_notes_propose(args: argparse.Namespace) -> int:
     try:
         note = propose(args.kind, args.text, source_context=args.context, now=datetime.now(tz=UTC))
     except NoteError as exc:
-        print(f"callback notes propose: {exc}", file=sys.stderr)
+        print(f"callback notes propose: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{note.id} is proposed and does nothing yet")
     print(f"to activate it, run in your own terminal: callback notes activate {note.id}")
@@ -1277,7 +1374,7 @@ def _cmd_notes_retire(args: argparse.Namespace) -> int:
     try:
         retire(args.id)
     except NoteError as exc:
-        print(f"callback notes retire: {exc}", file=sys.stderr)
+        print(f"callback notes retire: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{args.id} is retired")
     return 0
@@ -1292,7 +1389,7 @@ def _cmd_notes_families(args: argparse.Namespace) -> int:
         else:
             families = set_role_families([f.strip() for f in args.families.split(",") if f.strip()])
     except NoteError as exc:
-        print(f"callback notes families: {exc}", file=sys.stderr)
+        print(f"callback notes families: {explain(exc)}", file=sys.stderr)
         return 3
     print(", ".join(families) if families else "no role families")
     return 0
@@ -1307,12 +1404,13 @@ def _cmd_build(args: argparse.Namespace) -> int:
     try:
         result = build(args.doc, args.job)
     except (BuildError, DocumentError, StoreError, OSError) as exc:
-        print(f"callback build: {exc}", file=sys.stderr)
+        print(f"callback build: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"{headline(result.report.verdict)}  {result.out_dir / 'resume.pdf'}")
     for outcome in result.report.outcomes:
         print(f"  {outcome.gate:<10} {outcome.shown}")
     print(f"report: {result.out_dir / 'report.md'}")
+    print(f"{result.standing}.")
     return result.exit_code
 
 
@@ -1324,7 +1422,7 @@ def _cmd_copy(args: argparse.Namespace) -> int:
     try:
         copied = copy_out(args.job, args.to)
     except (CopyError, DocumentError, StoreError, OSError) as exc:
-        print(f"callback copy: {exc}", file=sys.stderr)
+        print(f"callback copy: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"resume: {copied.pdf}\nreport: {copied.report}\n\n{copied.text}", end="")
     return 0
@@ -1350,20 +1448,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.handler is None:
-        parser.print_help()
+        getattr(args, "shown", parser).print_help()
         return 0
+    from core.paths import OutsideHomeError
     from core.profile.store import StoreError
 
     # Piped output on Windows takes the system's code page, which has no letter
     # for most of the world's names. One it cannot write is escaped: a command
     # must not fail over its own message, least of all after doing its work.
-    reconfigure = getattr(sys.stdout, "reconfigure", None)
-    if reconfigure is not None:
-        reconfigure(errors="backslashreplace")
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
     try:
         result: int = args.handler(args)
-    except StoreError as exc:
-        print(f"callback: {exc}", file=sys.stderr)
+    except (StoreError, OSError, OutsideHomeError, UnicodeDecodeError) as exc:
+        # What a command did not expect to meet: a data folder or a file that
+        # cannot be used. Any other exception is a bug and keeps its traceback.
+        print(f"callback: {explain(exc)}", file=sys.stderr)
         return 3
     return result
 

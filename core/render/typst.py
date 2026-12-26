@@ -42,7 +42,7 @@ import typst
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
 
-from core.resume.models import ResumeDoc
+from core.resume.models import SUMMARY_TITLE, ResumeDoc
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_DIR = REPO_ROOT / "templates"
@@ -93,6 +93,7 @@ def _dates(start: str | None, end: str | None) -> str:
 def _payload(doc: ResumeDoc) -> dict[str, object]:
     return {
         "identity": {"name": doc.identity.name, "contact_line": _contact_line(doc)},
+        "summary": {"title": SUMMARY_TITLE, "text": doc.summary_text} if doc.summary else None,
         "sections": [
             {
                 "title": section.title,
@@ -143,7 +144,8 @@ def build_source(doc: ResumeDoc, *, font_family: str = DEFAULT_FONT) -> str:
         # in-place rather than read from a file. Don't "simplify" this back
         # to `.decode`; it doesn't exist in this version and never ran.
         f"#let data = json(bytes({json.dumps(data)}))\n"
-        f'#resume(identity: data.identity, sections: data.sections, font: "{font_family}")\n'
+        "#resume(identity: data.identity, summary: data.summary, sections: data.sections, "
+        f'font: "{font_family}")\n'
     )
 
 

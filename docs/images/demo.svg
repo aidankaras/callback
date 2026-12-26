@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1191" height="734" viewBox="0 0 1191 734" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1191" height="770" viewBox="0 0 1191 770" role="img" aria-labelledby="t">
 <title id="t">Output of scripts/demo.py on a synthetic candidate's resume draft. First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</title>
-<rect width="1191" height="734" rx="8" fill="#0d1117"/>
+<rect width="1191" height="770" rx="8" fill="#0d1117"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e6edf3">
 <text class="title" x="18" y="30" fill="#9da7b3">Output of scripts/demo.py on a synthetic candidate's resume draft.</text>
 <text class="title" x="18" y="48" fill="#9da7b3">First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</text>
@@ -15,31 +15,33 @@
 <text class="out" x="18" y="206">  lints      <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="224">  style      <tspan fill="#56d364">pass</tspan></text>
 <text class="out" x="18" y="242">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
-<text class="out" x="18" y="260"></text>
-<text class="out" x="18" y="278">Fix first:</text>
-<text class="out" x="18" y="296">- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable from the cited facts</text>
-<text class="out" x="18" y="314">- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical form 'Kubernetes') appears in no cited fact</text>
-<text class="out" x="18" y="332">- claims: skill 'Kubernetes' is backed by no confirmed fact</text>
-<text class="out" x="18" y="350"></text>
-<text class="out" x="18" y="368"><tspan fill="#79c0ff">$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed</tspan></text>
-<text class="out" x="18" y="386">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="404">  grounding  no unsupported number or name found; meaning not checked</text>
-<text class="out" x="18" y="422">  claims     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="440">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="458">  hidden     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="476">  skills     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="494">  lints      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="512">  style      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="530">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
-<text class="out" x="18" y="548"></text>
-<text class="out" x="18" y="566"><tspan fill="#79c0ff">$ callback build resume-slips.yaml --job acme-ml   # bullet 1 now claims something else</tspan></text>
-<text class="out" x="18" y="584">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="602">  grounding  no unsupported number or name found; meaning not checked</text>
-<text class="out" x="18" y="620"></text>
-<text class="out" x="18" y="638">Read these yourself:</text>
-<text class="out" x="18" y="656">- entry 1 (Northwind Analytics), bullet 1: Led 300 engineers using Python</text>
-<text class="out" x="18" y="674">  - fact: Cut the review queue to 300 items using Python</text>
-<text class="out" x="18" y="692"></text>
-<text class="out" x="18" y="710">as documented: one refused, one true one let through, one false one let through</text>
+<text class="out" x="18" y="260">NOT READY.</text>
+<text class="out" x="18" y="278"></text>
+<text class="out" x="18" y="296">Fix first:</text>
+<text class="out" x="18" y="314">- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable from the cited facts</text>
+<text class="out" x="18" y="332">- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical form 'Kubernetes') appears in no cited fact</text>
+<text class="out" x="18" y="350">- claims: skill 'Kubernetes' is backed by no confirmed fact</text>
+<text class="out" x="18" y="368"></text>
+<text class="out" x="18" y="386"><tspan fill="#79c0ff">$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed</tspan></text>
+<text class="out" x="18" y="404">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
+<text class="out" x="18" y="422">  grounding  no unsupported number or name found; meaning not checked</text>
+<text class="out" x="18" y="440">  claims     <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="458">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="476">  hidden     <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="494">  skills     <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="512">  lints      <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="530">  style      <tspan fill="#56d364">pass</tspan></text>
+<text class="out" x="18" y="548">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
+<text class="out" x="18" y="566">READY TO READ. Nothing was flagged.</text>
+<text class="out" x="18" y="584"></text>
+<text class="out" x="18" y="602"><tspan fill="#79c0ff">$ callback build resume-slips.yaml --job acme-ml   # bullet 1 now claims something else</tspan></text>
+<text class="out" x="18" y="620">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
+<text class="out" x="18" y="638">  grounding  no unsupported number or name found; meaning not checked</text>
+<text class="out" x="18" y="656"></text>
+<text class="out" x="18" y="674">Read these yourself:</text>
+<text class="out" x="18" y="692">- entry 1 (Northwind Analytics), bullet 1: Led 300 engineers using Python</text>
+<text class="out" x="18" y="710">  - fact: Cut the review queue to 300 items using Python</text>
+<text class="out" x="18" y="728"></text>
+<text class="out" x="18" y="746">as documented: one refused, one true one let through, one false one let through</text>
 </g>
 </svg>

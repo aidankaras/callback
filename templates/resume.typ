@@ -23,7 +23,16 @@
 // reads the same characters whatever their colour.
 #let accent = rgb("#1f3a5f")
 
-#let resume(identity: (:), sections: (), font: "Libertinus Serif", leading: 0.63em) = {
+#let heading-row(title) = block(above: 1.3em, below: 0.6em, width: 100%)[
+  #text(size: 11pt, weight: "bold", fill: accent)[#upper(title)]
+  // A smaller pull than the block gap, so the rule lands below the
+  // heading's descenders (the J in PROJECTS) rather than through them;
+  // measured by extracting both positions, not by eye.
+  #v(-0.12em)
+  #line(length: 100%, stroke: 0.7pt + accent)
+]
+
+#let resume(identity: (:), summary: none, sections: (), font: "Libertinus Serif", leading: 0.63em) = {
   set document(title: identity.name)
   set page(paper: "us-letter", margin: (x: 0.55in, y: 0.45in))
   set text(font: font, size: 10.5pt, hyphenate: false)
@@ -36,15 +45,15 @@
     #text(size: 10pt)[#identity.contact_line]
   ]
 
+  // A paragraph at body size, set as text and not as markup, so its rows are
+  // its own words and nothing else: the round-trip gate reads them back joined.
+  if summary != none {
+    heading-row(summary.title)
+    par(justify: false)[#summary.text]
+  }
+
   for section in sections {
-    block(above: 1.3em, below: 0.6em, width: 100%)[
-      #text(size: 11pt, weight: "bold", fill: accent)[#upper(section.title)]
-      // A smaller pull than the block gap, so the rule lands below the
-      // heading's descenders (the J in PROJECTS) rather than through them;
-      // measured by extracting both positions, not by eye.
-      #v(-0.12em)
-      #line(length: 100%, stroke: 0.7pt + accent)
-    ]
+    heading-row(section.title)
     if section.skills.len() > 0 {
       // Body size and weight, deliberately: a skills run rendered at
       // heading weight reads as an employer name to a parser that anchors

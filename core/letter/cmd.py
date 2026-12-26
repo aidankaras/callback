@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
-import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,11 +20,12 @@ from core.briefs import BriefError, load_checked_brief
 from core.buildcmd import BuildError
 from core.checks.hidden import check_hidden
 from core.draft import LETTER_ARTIFACTS
+from core.factscmd import none_usable
 from core.gates import GROUNDING_PASSED, headline
 from core.letter.checks import check_letter
 from core.letter.io import parse_letter
 from core.letter.render import render_letter
-from core.paths import private_dir, resolve_inside, write_private, write_private_bytes
+from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
 from core.profile.store import load_facts_judged
 from core.render.typst import RenderError, stamp_draft
 from core.resume.io import DocumentError, load_doc
@@ -47,11 +47,14 @@ def build_letter(path: Path) -> LetterBuild:
     posting_path = resolve_inside(f"inbox/{letter.job_id}.md")
     if not posting_path.is_file():
         raise BuildError(
-            f"no saved posting for {letter.job_id!r}: save it to {posting_path} first; "
-            "the letter's company, role and claims about the job are checked against it"
+            f"no saved posting for {letter.job_id!r}: save its text to {posting_path}, with "
+            "`# <role> - <company>` as the first line, then run this again. The letter's company, "
+            "role and claims about the job are checked against it"
         )
     posting = posting_path.read_text(encoding="utf-8")
     facts, judged = load_facts_judged()
+    if missing := none_usable(facts):
+        raise BuildError(missing)
 
     out_dir = private_dir(f"outputs/{letter.job_id}/draft")
     resume_path = out_dir / "resume.yaml"
@@ -61,7 +64,7 @@ def build_letter(path: Path) -> LetterBuild:
             resume = load_doc(resume_path)
         except DocumentError as exc:
             raise BuildError(f"cannot read the job's resume to check for reuse: {exc}") from exc
-        bullets = [b.text for s in resume.sections for e in s.entries for b in e.bullets]
+        bullets = [line.text for _, line in resume.statements()]
     for name in LETTER_ARTIFACTS:
         (out_dir / name).unlink(missing_ok=True)
 
@@ -70,7 +73,7 @@ def build_letter(path: Path) -> LetterBuild:
     except BriefError as exc:
         raise BuildError(str(exc)) from exc
     result = check_letter(letter, facts, posting, resume_bullets=bullets, brief=brief)
-    staging = Path(tempfile.mkdtemp(dir=out_dir, prefix=".letter."))
+    staging = staging_dir(out_dir)
     try:
         staged = staging / "cover-letter.pdf"
         try:

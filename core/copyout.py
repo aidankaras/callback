@@ -17,19 +17,21 @@ import hashlib
 import json
 import os
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
 from core.apply import ApplyError, judged_resume
-from core.paths import callback_home, resolve_inside, write_private
-from core.profile.models import Fact
+from core.paths import callback_home, expanded, new_beside, resolve_inside, write_private
+from core.profile.models import HEADER_KINDS, Fact, FactKind
 from core.profile.store import load_facts
 from core.resume.io import parse_doc
-from core.resume.models import ResumeDoc
+from core.resume.models import SUMMARY_TITLE, Bullet, ResumeDoc
 from core.review import header_fields
 
 STARTED_FROM = "resume-folder.txt"
+READY = "READY TO READ"
 _JOB_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 # Refused in a file name by Windows, or by every system.
 _NOT_IN_A_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
@@ -41,6 +43,7 @@ _LAYOUT_ADVICE = {
     "bullet_too_long": "Shorten it to two lines.",
     "too_many_bullets": "Drop the weakest.",
     "too_few_bullets": "Add a second line, or let the heading stand alone.",
+    "summary_too_long": "Keep only what this job asks for.",
     "current_role_omitted": "You still have this job. Leave it off only if you mean to.",
     "page_count": "Cut the entry this job has least use for.",
     "widow_line": "Trim a word or two.",
@@ -49,9 +52,12 @@ _LAYOUT_ADVICE = {
 }
 # How a finding names a bullet (`ResumeDoc.bullets`).
 _WHERE = re.compile(r"entry \d+ \((?P<heading>.+)\), bullet (?P<line>\d+)")
+# The style gate's word that a line holds nothing a reader could check. It is advice
+# about writing, repeated for every line it fits, so the report folds it into one.
 _NOTHING_SPECIFIC = re.compile(
     r"(?P<where>.+): no number and none of its cited facts' entities; .+"
 )
+_BULLET = re.compile(r"entry (?P<entry>\d+) \(.+\), bullet (?P<line>\d+)")
 
 
 class CopyError(ValueError):
@@ -93,7 +99,7 @@ def _destination(to: Path | None) -> Path:
             raise CopyError("no resume was imported, so say where to put it: --to <folder>")
         to = Path(record.read_text(encoding="utf-8").rstrip("\n"))
     # A person points at their resume as readily as at the folder it is in.
-    folder = (to.parent if to.is_file() else to).expanduser().resolve()
+    folder = expanded(to.parent if to.is_file() else to).resolve()
     if not folder.is_dir():
         raise CopyError(f"{folder} is not a folder; say where to put it: --to <folder>")
     if _in_home(folder):
@@ -123,13 +129,88 @@ def _advice(gate: str, finding: str) -> str:
     rule, _, detail = finding.partition(": ")
     if gate == "lints" and rule in _LAYOUT_ADVICE:
         return f"{detail}. {_LAYOUT_ADVICE[rule]}"
-    vague = _NOTHING_SPECIFIC.fullmatch(finding)
-    if gate == "style" and vague:
-        return (
-            f"{vague['where']} could say more: name a tool, a size or a result if you have one. "
-            "If you don't, leave it as it is."
-        )
     return finding
+
+
+def _is_vague(gate: str, finding: str) -> bool:
+    return gate == "style" and _NOTHING_SPECIFIC.fullmatch(finding) is not None
+
+
+def _could_say_more(
+    doc: ResumeDoc, facts: Mapping[str, Fact], outcomes: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """One line naming every line under a job or project that says nothing specific, or none.
+
+    A sentence of the summary says who the person is, and a line under a degree what
+    they studied: neither owes a figure, so neither is named.
+    """
+    entries = [entry for _, entry in doc.entries()]
+    headings = [entry.heading for entry in entries]
+    numbers: dict[int, list[str]] = {}
+    for o in outcomes:
+        for finding in o["findings"]:
+            vague = _NOTHING_SPECIFIC.fullmatch(finding) if o["gate"] == "style" else None
+            bullet = _BULLET.fullmatch(vague["where"]) if vague else None
+            if bullet is None:
+                continue
+            at = int(bullet["entry"]) - 1
+            kinds = {facts[s].kind for s in entries[at].sources if s in facts} & HEADER_KINDS
+            if kinds != {FactKind.EDUCATION}:
+                numbers.setdefault(at, []).append(bullet["line"])
+    if not numbers:
+        return []
+    named: list[str] = []
+    for at, lines in numbers.items():
+        entry = entries[at]
+        # Two jobs at one employer share a heading; the title tells them apart.
+        shared = headings.count(entry.heading) > 1 and entry.subheading
+        name = f"{entry.heading} ({entry.subheading})" if shared else entry.heading
+        said = f"{', '.join(lines[:-1])} and {lines[-1]}" if len(lines) > 1 else lines[0]
+        named.append(f"{name}, line{'s' if len(lines) > 1 else ''} {said}")
+    return [
+        f"Could say more: {'; '.join(named)}. Name a tool, a size or a result where you have "
+        "one, and leave the rest."
+    ]
+
+
+def to_look_at(
+    doc: ResumeDoc, facts: Mapping[str, Fact], outcomes: Sequence[Mapping[str, Any]]
+) -> list[str]:
+    """What the candidate is asked to look at in a resume that failed nothing. The gates'
+    own findings stay in the build's report, whether or not they are repeated here."""
+    advice = [
+        _advice(o["gate"], f)
+        for o in outcomes
+        for f in o["findings"]
+        if not _is_vague(o["gate"], f)
+    ]
+    return advice + _could_say_more(doc, facts, outcomes)
+
+
+def standing(
+    doc: ResumeDoc, facts: Mapping[str, Fact], outcomes: Sequence[Mapping[str, Any]]
+) -> str:
+    """Where the resume stands, in the words the build, the report and the skill share."""
+    verdicts = {o["verdict"] for o in outcomes}
+    if not verdicts or not verdicts <= {"pass", "warn"}:
+        return "NOT READY"
+    if to_look_at(doc, facts, outcomes):
+        return f"{READY}, with a few things to look at"
+    # A gate may have warned about a line that needs nothing from anyone. The build shows
+    # that warning, so this does not say that nothing was flagged.
+    return f"{READY}. Nothing {'needs a change' if 'warn' in verdicts else 'was flagged'}"
+
+
+def _beside(claims: list[Bullet], facts: dict[str, Fact]) -> list[str]:
+    """Each line the resume prints, with the facts it cites under it."""
+    lines: list[str] = []
+    for claim in claims:
+        lines.append(f"  - {claim.text}")
+        lines += [
+            f"      fact: {facts[s].text}" if s in facts else f"      no such fact: {s}"
+            for s in claim.sources
+        ]
+    return lines
 
 
 def report_text(
@@ -137,16 +218,14 @@ def report_text(
 ) -> str:
     """The short report on a resume that failed nothing: what to look at first,
     then each heading and line beside its fact."""
-    fixes = [_advice(o["gate"], f) for o in outcomes for f in o["findings"]]
+    fixes = to_look_at(doc, facts, outcomes)
     notes = [n for o in outcomes for n in o["notes"]]
     lines = [f"{doc.identity.name}: resume for {job_id}", ""]
+    opens = f"{standing(doc, facts, outcomes)}."
     if fixes:
-        lines += [
-            "READY TO READ, with a few things to look at. None of them stops you using it:",
-            *(f"  - {f}" for f in fixes),
-        ]
+        lines += [f"{opens} None of them stops you using it:", *(f"  - {f}" for f in fixes)]
     else:
-        lines += ["READY TO READ. Nothing was flagged."]
+        lines += [opens]
     lines += [
         "",
         "What was checked: numbers, dates, tools and names against the facts you confirmed,",
@@ -155,6 +234,8 @@ def report_text(
         "",
         "EACH LINE, BESIDE ITS FACT",
     ]
+    if doc.summary:
+        lines += ["", SUMMARY_TITLE, *_beside(doc.summary, facts)]
     for _, entry in doc.entries():
         dates = " - ".join(d for d in (entry.start, entry.end) if d)
         header = (entry.heading, entry.subheading, entry.location, dates)
@@ -164,24 +245,45 @@ def report_text(
             for s in entry.sources
             if s in facts
         ]
-        for bullet in entry.bullets:
-            lines.append(f"  - {bullet.text}")
-            lines += [
-                f"      fact: {facts[s].text}" if s in facts else f"      no such fact: {s}"
-                for s in bullet.sources
-            ]
+        lines += _beside(entry.bullets, facts)
     if notes:
         lines += ["", "GOOD TO KNOW", *(f"  - {n}" for n in notes)]
     return "\n".join(lines) + "\n"
 
 
+def _create(path: Path, data: bytes) -> None:
+    """Write `data` to a new file at `path`; `FileExistsError` if the name is taken.
+
+    A link is a taken name even when what it points at is gone. There is no
+    look before the write that something could slip in behind: POSIX refuses to
+    create through a link, and Windows, which would follow one, refuses to
+    rename onto one, so there the file is written under a name nobody can
+    have guessed and then renamed.
+    """
+    if os.name != "nt":
+        with path.open("xb") as handle:
+            try:
+                handle.write(data)
+            except BaseException:
+                path.unlink(missing_ok=True)
+                raise
+        return
+    fd, name = new_beside(path)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.rename(name, path)  # noqa: PTH104 -- `Path.rename` replaces on POSIX; this refuses here
+    except BaseException:
+        name.unlink()
+        raise
+
+
 def _write_new(folder: Path, stem: str, files: dict[str, bytes]) -> list[Path]:
     """Write `files` (suffix to bytes) under one free name in `folder`.
 
-    Every file is opened for creation only, so one that appears between the
-    look and the write is refused by the file system, not replaced. A link is
-    never written through, whether or not it leads anywhere. The files share a
-    number, so a report always stands beside its own PDF.
+    A name already taken, by a file or by a link, is the file system's to
+    refuse (`_create`). The files share a number, so a report always stands
+    beside its own PDF.
     """
     for n in range(1, _MAX_COPIES + 1):
         name = stem if n == 1 else f"{stem} {n}"
@@ -189,14 +291,8 @@ def _write_new(folder: Path, stem: str, files: dict[str, bytes]) -> list[Path]:
         try:
             for suffix, data in files.items():
                 path = folder / f"{name}{suffix}"
-                # A link is a taken name even when what it points at is gone.
-                # Windows would follow it on "xb" and create that file, in
-                # whatever folder the link names.
-                if os.path.lexists(path):
-                    raise FileExistsError(path)
-                with path.open("xb") as handle:
-                    written.append(path)
-                    handle.write(data)
+                _create(path, data)
+                written.append(path)
         except FileExistsError:
             # Only what this attempt created is taken back.
             for path in written:
@@ -222,7 +318,11 @@ def copy_out(job_id: str, to: Path | None = None) -> CopiedOut:
     draft = resolve_inside(f"outputs/{job_id}/draft")
     outcomes, pdf_sha256, doc_sha256 = _record(draft / "report.json")
     to_fix = [
-        _advice(o["gate"], f) for o in outcomes if o["verdict"] == "fail" for f in o["findings"]
+        _advice(o["gate"], f)
+        for o in outcomes
+        if o["verdict"] == "fail"
+        for f in o["findings"]
+        if not _is_vague(o["gate"], f)
     ]
     if to_fix:
         listed = "\n".join(f"  - {f}" for f in to_fix)

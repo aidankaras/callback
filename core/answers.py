@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from core.briefs import Brief, BriefError, load_checked_brief
 from core.checks.claims import name_findings
+from core.errors import load_yaml
 from core.letter.checks import (
     brief_findings,
     check_sentence,
@@ -136,7 +137,7 @@ def build_answers(
     `load_facts_judged`), recorded so a stale draft is refused at apply.
     """
     try:
-        doc = AnswerSet.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        doc = AnswerSet.model_validate(load_yaml(path.read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError, ValidationError) as exc:
         raise AnswersError(f"cannot read {path}: {exc}") from exc
     posting_path = resolve_inside(f"inbox/{doc.job_id}.md")

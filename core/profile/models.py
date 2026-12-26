@@ -55,7 +55,12 @@ class Trust(StrEnum):
 
 
 class FactKind(StrEnum):
-    """What a fact describes, including the two kinds that record a gap."""
+    """What a fact describes, including the two kinds that record a gap.
+
+    `SUMMARY` is a statement about the candidate as a whole ("Science teacher
+    moving into data analysis"). It belongs to no job, so only the resume's
+    summary may cite it, never a bullet.
+    """
 
     EXPERIENCE = "experience"
     EXPERIENCE_DETAIL = "experience_detail"
@@ -63,6 +68,7 @@ class FactKind(StrEnum):
     PROJECT = "project"
     SKILL = "skill"
     LINKS = "links"
+    SUMMARY = "summary"
     ABSENT = "absent"
     DECLINED = "declined"
 

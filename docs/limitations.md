@@ -57,6 +57,16 @@ by design rather than merely unimplemented.
   `tar czf backup.tgz ~`, `chmod -R u+w ~`, and `find ~ ... -exec ...` even when the command it
   runs only reads (`-exec` can run anything, and the guard does not judge what).
   It guards against accidental writes, not a determined process.
+  A command that finds its files while it runs is not caught either: `find ~ -name facts.yaml |
+  xargs sed -i s/a/b/` names no path the guard can resolve, and neither does a loop over a listing.
+- **The write guard with no Python** follows a much shorter rule. If you have facts on file, or it can't
+  tell, it refuses every write and every command. If you have none yet, it refuses only a call
+  whose text holds "callback", the name of the folder `CALLBACK_HOME` gives, or an escape that could spell
+  one. Until uv is installed and there is a first fact, that leaves open a call that reaches callback's
+  empty folder or the plugin's own files without naming either: through a wildcard (`.call*`), a
+  variable, a link, a script, a delete of a folder above them, or a name the shell puts together: split
+  by a line break or an empty variable (`.callb$@ack`), or with a letter escaped (`$'\x63allback'`). Someone could plant a facts file or a changed
+  plugin that way before you start, so read what `callback facts confirm` shows you, as always.
 - **The careers-page reader** refuses a host that resolves to a private, loopback or link-local
   address, but checks the address before connecting and the connection resolves the name again, so
   a host whose DNS answer changes in between (DNS rebinding) is not caught. It reads only the
@@ -121,5 +131,16 @@ by design rather than merely unimplemented.
 - The sensitive-attribute screen on fact storage is a heuristic refusal of self-attributed protected
   attributes (for example "I am married", "Date of birth: ..."), not a general PII classifier. It may
   refuse legitimate text that happens to match; rephrase the fact rather than bypass the check.
+- **A summary's first word may be a name nothing backs.** A capital there says nothing, so the check
+  goes by two short lists: it refuses well-known employers and schools, names your other facts give, and
+  words spelled like a name (`LinkedIn`, `eBay`), and it passes common opening words. Each part of a
+  hyphened word is judged by itself (`ex-Google`). Any other capitalised word is named in the report for
+  you to look at, and so is a well-known name in small letters (`google`); a lesser-known one in small
+  letters is not. A bullet's first word is not checked at all.
+- **A name that starts with a small letter is checked only as a summary's first word.** Anywhere else,
+  "worked with eBay" passes with no fact behind it.
+- **A resume's summary may join facts from different jobs.** A bullet may cite only its own entry's
+  facts; a sentence of the summary stands under no entry and may cite any confirmed fact, so a figure
+  from one job beside the name of another is not refused.
 - Section titles come from a fixed list, and a cover letter's courtesy sentences from a short fixed
   set. An unusual but legitimate title or sentence is refused rather than guessed about.

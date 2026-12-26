@@ -26,13 +26,21 @@ import pytest
 import yaml
 
 from core.checks.claims import check_claims
+from core.checks.style import resume_findings
 from core.cli import main
-from core.copyout import CopyError, copy_out, remember_folder
+from core.copyout import (
+    CopyError,
+    _create,  # pyright: ignore[reportPrivateUsage]
+    copy_out,
+    remember_folder,
+    standing,
+    to_look_at,
+)
 from core.draftcheck import CONTACT, left_out, refusals
 from core.factscmd import add_from_file, confirm
 from core.gates import run_gates
 from core.paths import ensure_home
-from core.profile.models import Fact, Provenance, Trust
+from core.profile.models import Fact, FactKind, Provenance, Trust
 from core.profile.store import load_facts
 from core.render.typst import render
 from core.resume.io import parse_doc
@@ -250,7 +258,7 @@ def test_everything_a_fact_could_back_is_on_the_screen(home: Path) -> None:
     for said in (
         "1. The job: Analyst at Harbor Lab",
         "employer: Harbor Lab | title: Analyst | place: Boston, MA | dates: Jun 2024 to Aug 2025",
-        "names as used: Tableau",
+        "names as used: Harbor Lab, Tableau",
         "2. Cut query time",
         "dates: Jul 2024 to Sep 2024",
         "figures: seconds before: 90; seconds after: 1,200.5 ms",
@@ -297,6 +305,11 @@ def test_every_waiting_fact_is_asked_about_once_whatever_it_is_filed_under(home:
         ({"kind": "absent", "text": "No SQL yet", "entities": ["SQL"]}, "names as used: SQL"),
         ({"numbers": {"rows": {"value": 12e9}}}, "figures: rows: 12,000,000,000\n"),
         ({"numbers": {"rate": {"value": 0.00001}}}, "figures: rate: 0.00001\n"),
+        # A year is not a quantity, and a product can share the employer's name.
+        ({"numbers": {"first_year": {"value": 2020}}}, "figures: first year: 2020\n"),
+        ({"numbers": {"rows": {"value": 2020, "unit": "ms"}}}, "figures: rows: 2,020 ms\n"),
+        ({"numbers": {"rows": {"value": 2100}}}, "figures: rows: 2,100\n"),
+        ({"entities": ["Harbor Lab"]}, "names as used: Harbor Lab\n"),
     ],
 )
 def test_what_is_easy_to_leave_off_the_screen_is_on_it(
@@ -544,12 +557,18 @@ def test_what_a_header_leaves_out_is_named_but_not_called_a_fault(home: Path) ->
 def test_the_line_is_the_same_for_every_shell_and_names_the_command() -> None:
     home = Path.home()
     assert review_line(home / ".claude/plugins/callback") == (
-        'uv run --project "$HOME/.claude/plugins/callback" callback facts confirm'
+        'uv run --locked --no-dev --project "$HOME/.claude/plugins/callback" callback facts confirm'
     )
     away = home.parent / "Some One" / "callback"
-    assert review_line(away) == f'uv run --project "{away.as_posix()}" callback facts confirm'
+    assert (
+        review_line(away)
+        == f'uv run --locked --no-dev --project "{away.as_posix()}" callback facts confirm'
+    )
     odd = home / "a$b" / "callback"
-    assert review_line(odd) == f"uv run --project '{odd.as_posix()}' callback facts confirm"
+    assert (
+        review_line(odd)
+        == f"uv run --locked --no-dev --project '{odd.as_posix()}' callback facts confirm"
+    )
 
 
 def _shells() -> list[Any]:
@@ -607,8 +626,9 @@ def test_the_line_reaches_an_install_whose_path_has_a_space(
         check=False,
     )
     assert done.returncode == 0, (done.stdout, done.stderr)
-    run, project, where, *command = json.loads(done.stdout.strip().splitlines()[-1])
-    assert [run, project, *command] == ["run", "--project", "callback", "facts", "confirm"]
+    *run, where, tool, facts, confirm = json.loads(done.stdout.strip().splitlines()[-1])
+    assert run == ["run", "--locked", "--no-dev", "--project"]
+    assert [tool, facts, confirm] == ["callback", "facts", "confirm"]
     # Git Bash may spell the drive its own way.
     spelled = re.sub(r"^/([a-z])/", lambda m: f"{m[1].upper()}:/", where.replace("\\", "/"))
     assert Path(spelled) == install
@@ -799,7 +819,7 @@ def test_the_copy_never_replaces_a_file(built: Path) -> None:
 @pytest.mark.parametrize("suffix", [".pdf", " report.txt"])
 def test_the_copy_never_writes_through_a_link(built: Path, tmp_path: Path, suffix: str) -> None:
     """Even one whose target is gone, which "xb" follows on Windows. Mutation:
-    drop the `lexists` check -- on Windows the file appears elsewhere."""
+    use "xb" there too -- on Windows the file appears elsewhere."""
     elsewhere = tmp_path / "elsewhere.bin"
     link = built / f"Maya Okoro resume {JOB}{suffix}"
     try:
@@ -810,6 +830,23 @@ def test_the_copy_never_writes_through_a_link(built: Path, tmp_path: Path, suffi
     assert not elsewhere.exists() and link.is_symlink()
     assert copied.pdf.name == f"Maya Okoro resume {JOB} 2.pdf"
     assert len(list(built.iterdir())) == 3, "a half-written pair"
+
+
+def test_a_link_that_appears_at_the_last_moment_is_not_written_through(tmp_path: Path) -> None:
+    """The write itself refuses the name, so there is no look to slip in behind.
+    Mutation: open with "xb" on every system -- on Windows the file appears
+    elsewhere."""
+    elsewhere, link = tmp_path / "elsewhere.bin", tmp_path / "x.pdf"
+    try:
+        link.symlink_to(elsewhere)
+    except OSError:
+        pytest.skip("this account may not make links")
+    with pytest.raises(FileExistsError):
+        _create(link, b"x")
+    assert not elsewhere.exists() and link.is_symlink()
+    assert [p for p in tmp_path.iterdir() if p.name != "cb"] == [link], (
+        "the unfinished file was left behind"
+    )
 
 
 @pytest.mark.slow
@@ -874,6 +911,112 @@ def test_the_report_puts_a_warning_in_words_a_stranger_can_act_on(built: Path, h
     for jargon in ("too_few_bullets", "lints", "grounding", "WARN"):
         assert jargon not in text, jargon
     assert "Git, Linux" in text.split("GOOD TO KNOW")[1]
+
+
+def _plain_fact(fid: str, kind: FactKind, text: str, parent: str | None = None) -> Fact:
+    confirmed = Provenance(source="user:x", trust=Trust.USER_CONFIRMED)
+    return Fact(id=fid, kind=kind, text=text, parent=parent, provenance=confirmed)
+
+
+def _style_warnings(
+    doc: ResumeDoc, facts: dict[str, Fact]
+) -> tuple[list[str], list[dict[str, Any]]]:
+    fails, warns = resume_findings(doc, facts, None)
+    assert not fails
+    verdict = "warn" if warns else "pass"
+    return warns, [{"gate": "style", "verdict": verdict, "findings": warns, "notes": []}]
+
+
+def test_could_say_more_is_one_line_about_the_lines_that_could() -> None:
+    """Six findings, four of them about a job's lines. Mutations: drop the degree
+    check -- State College is named; give each finding a line of its own -- four."""
+    detail = FactKind.EXPERIENCE_DETAIL
+    facts = {
+        f.id: f
+        for f in (
+            _plain_fact("me", FactKind.SUMMARY, "Teacher who likes a calm room"),
+            _plain_fact("lead", FactKind.EXPERIENCE, "Lead Teacher at Elm School"),
+            _plain_fact("aide", FactKind.EXPERIENCE, "Aide at Elm School"),
+            _plain_fact("shop", FactKind.EXPERIENCE, "Clerk at Corner Books"),
+            _plain_fact("degree", FactKind.EDUCATION, "BA at State College"),
+            _plain_fact("a", detail, "Planned lessons", "lead"),
+            _plain_fact("b", detail, "Taught 90 students", "lead"),
+            _plain_fact("c", detail, "Met with parents", "lead"),
+            _plain_fact("d", detail, "Helped in class", "aide"),
+            _plain_fact("e", detail, "Served customers", "shop"),
+        )
+    }
+
+    def entry(heading: str, title: str, header: list[str], *lines: str) -> dict[str, Any]:
+        bullets = [{"text": facts[i].text, "sources": [i]} for i in lines]
+        return {"heading": heading, "subheading": title, "sources": header, "bullets": bullets}
+
+    doc = ResumeDoc.model_validate(
+        {
+            "identity": {"name": "Dana Vex", "email": "d@example.com"},
+            "summary": [{"text": facts["me"].text, "sources": ["me"]}],
+            "sections": [
+                {
+                    "title": "Experience",
+                    "entries": [
+                        entry("Elm School", "Lead Teacher", ["lead"], "a", "b", "c"),
+                        entry("Elm School", "Aide", ["aide"], "d"),
+                        entry("Corner Books", "Clerk", ["shop"], "e"),
+                    ],
+                },
+                # A job's line put under a degree: the gate asks about it, the report does not.
+                {
+                    "title": "Education",
+                    "entries": [entry("State College", "BA", ["degree", "e"], "e")],
+                },
+            ],
+        }
+    )
+    warns, outcomes = _style_warnings(doc, facts)
+    assert len(warns) == 6 and "State College" in warns[-1], "premise: the gate named all six"
+    assert to_look_at(doc, facts, outcomes) == [
+        "Could say more: Elm School (Lead Teacher), lines 1 and 3; Elm School (Aide), line 1; "
+        "Corner Books, line 1. Name a tool, a size or a result where you have one, and leave "
+        "the rest."
+    ]
+    assert standing(doc, facts, outcomes) == "READY TO READ, with a few things to look at"
+
+    # With only the summary and the degree left, there is nothing to ask of anyone.
+    doc.sections = doc.sections[1:]
+    warns, outcomes = _style_warnings(doc, facts)
+    assert len(warns) == 2 and to_look_at(doc, facts, outcomes) == []
+    assert standing(doc, facts, outcomes) == "READY TO READ. Nothing needs a change"
+
+
+@pytest.mark.slow
+def test_the_build_the_report_and_the_skill_say_the_same_words(
+    built: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Mutation: print the build's own headline last instead -- fails."""
+    clean = tailored(STUDENT)
+    short = tailored(STUDENT)
+    short["sections"][1]["entries"][0]["bullets"].pop()
+    for doc, code, said in (
+        (clean, 0, "READY TO READ. Nothing was flagged."),
+        (short, 1, "READY TO READ, with a few things to look at."),
+    ):
+        capsys.readouterr()
+        assert main(["build", str(_document(home, doc)), "--job", JOB]) == code
+        assert capsys.readouterr().out.splitlines()[-1] == said
+        assert copy_out(JOB, built).text.splitlines()[2].startswith(said)
+    clean["sections"][1]["entries"][0]["bullets"][0]["text"] = "Answer 90 tickets a week"
+    assert main(["build", str(_document(home, clean)), "--job", JOB]) == 2
+    assert capsys.readouterr().out.splitlines()[-1] == "NOT READY."
+    assert '"ready to read"' in (ROOT / "skills/tailor/SKILL.md").read_text(encoding="utf-8")
+
+
+def test_the_skill_finishes_its_own_edits_before_the_first_copy() -> None:
+    """In two trial sessions it edited after copying, and the person had two PDFs."""
+    skill = (ROOT / "skills/tailor/SKILL.md").read_text(encoding="utf-8")
+    for part in (skill.split("## The whole path")[1], skill.split("## Each posting\n")[1]):
+        part = part.split("\n## ")[0]
+        assert 0 < part.index("critic") < re.search(r"`copy` ?(?:\n|once)", part).start()  # pyright: ignore[reportOptionalMemberAccess]
+    assert "name the one to use first" in skill
 
 
 def test_a_name_the_console_has_no_letters_for_does_not_stop_a_command(home: Path) -> None:

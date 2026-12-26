@@ -22,7 +22,7 @@ are decidable without judgement:
 - **A resume bullet with nothing specific warns.** No digit, and none of its
   cited facts' entities in its text. A bullet can be grounded and still say
   nothing a reader can check. It warns rather than fails: some good bullets
-  carry neither. A line under a degree is not asked: coursework, honors and
+  carry neither. A line about a degree is not asked: coursework, honors and
   the like say what was studied, which is not an outcome to put a size on.
 """
 
@@ -33,9 +33,11 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from core.aliases import canonicalize, synonyms
 from core.briefs import Brief
+from core.checks.claims import lineage
 from core.checks.grounding import checkable_entity_tokens
+from core.checks.openers import opening
 from core.profile.models import HEADER_KINDS, Fact, FactKind
-from core.resume.models import Entry, ResumeDoc
+from core.resume.models import Bullet, Entry, ResumeDoc
 
 MIN_COPIED_WORDS = 6
 
@@ -164,34 +166,56 @@ def text_findings(
     return found
 
 
-def _is_a_degree(entry: Entry, facts: Mapping[str, Fact]) -> bool:
-    """Whether `entry`'s header rests on a degree and on nothing else.
+def _rests_on(sources: Iterable[str], facts: Mapping[str, Fact]) -> set[FactKind]:
+    """The kinds of entry that the facts in `sources` are, or are filed under."""
+    return {
+        facts[above].kind
+        for s in sources
+        for above in lineage(s, facts)
+        if facts[above].kind in HEADER_KINDS
+    }
 
-    A job that also cites a degree is still a job, so its lines are still asked.
+
+def _is_about_a_degree(entry: Entry, bullet: Bullet, facts: Mapping[str, Fact]) -> bool:
+    """Whether `bullet` says what was studied: its entry's header rests on a
+    degree and nothing else, and so do the facts the bullet itself cites.
+
+    A job that also cites a degree is still a job, and a job's line placed under
+    a degree is still a job's line, so both are still asked.
     """
-    headers = {facts[s].kind for s in entry.sources if s in facts} & HEADER_KINDS
-    return headers == {FactKind.EDUCATION}
+    degree = {FactKind.EDUCATION}
+    header = {facts[s].kind for s in entry.sources if s in facts} & HEADER_KINDS
+    return header == degree and _rests_on(bullet.sources, facts) == degree
 
 
 def resume_findings(
     doc: ResumeDoc, facts: Mapping[str, Fact], brief: Brief | None
 ) -> tuple[list[str], list[str]]:
-    """`(fails, warns)` for every bullet in `doc`: stock phrases and copying
-    fail; a bullet with nothing specific warns, unless it stands under a degree."""
+    """`(fails, warns)` for every bullet and summary sentence in `doc`: stock
+    phrases and copying fail; a line with nothing specific warns, unless it is
+    about a degree. So does a summary sentence whose first word may be a name:
+    grounding refuses the ones that surely are (`core.checks.openers`)."""
     fails: list[str] = []
     warns: list[str] = []
-    under_a_degree = {
+    about_a_degree = {
         id(bullet)
         for _, entry in doc.entries()
-        if _is_a_degree(entry, facts)
         for bullet in entry.bullets
+        if _is_about_a_degree(entry, bullet, facts)
     }
-    for label, bullet in doc.bullets():
+    for label, bullet in doc.statements():
         cited = [facts[s] for s in bullet.sources if s in facts]
         fails += text_findings(label, bullet.text, brief, own=[f.text for f in cited])
-        if id(bullet) not in under_a_degree and not is_specific(bullet.text, cited):
+        if id(bullet) not in about_a_degree and not is_specific(bullet.text, cited):
             warns.append(
                 f"{label}: no number and none of its cited facts' entities; "
                 "name the system, the scale or the result"
             )
+    for n, sentence in enumerate(doc.summary, start=1):
+        cited = [facts[s] for s in sentence.sources if s in facts]
+        warns += [
+            f"summary, sentence {n}: it opens with {word!r}, which no fact it cites states and "
+            "which may be a name. If it is one, take it out or cite the fact that states it"
+            for word in opening(sentence.text, cited, facts.values()).unsure
+        ]
     return fails, warns

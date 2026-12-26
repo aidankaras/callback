@@ -1,6 +1,8 @@
 ## Finding postings
 
-Postings come from the employer's own board, never from a scraper.
+Postings come from the employer's own board, never from a scraper. Never fetch a
+posting page yourself after callback refuses it: ask for the company and find the
+role on its own board, or ask the user to paste the text.
 
 - **Onboarding.** Ask which companies the user wants to watch, then find
   each one's applicant-tracking board with a web search, e.g.

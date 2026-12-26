@@ -25,7 +25,7 @@ from core.profile.models import HEADER_KINDS, Dates, Fact, FactKind, Trust
 _ISO_DATE = re.compile(r"\d{4}(?:-(?:0[1-9]|1[0-2])(?:-\d{2})?)?")
 # What an email, a phone number, a URL or a bare domain has and a name does not.
 _ADDRESS = re.compile(r"[@/\d]|\.[a-z]{2,}$", re.IGNORECASE)
-_QUOTED = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT})
+_QUOTED = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT, FactKind.SUMMARY})
 CONTACT = "contact details"
 
 

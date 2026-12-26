@@ -87,7 +87,8 @@ while the download goes on. Give it a few minutes, then use `/mcp` and Reconnect
 
 **"blocked by callback write guard: no Python 3.10+ found to run it."** callback checks every file
 Claude writes and every command it runs, so that only you can change your confirmed facts. Without
-Python it can't check, so it refuses all of them, in every project, until that is fixed.
+Python it can't check. If you have facts on file, it refuses every write and command, in every project,
+until that is fixed. If you have none yet, it refuses only what mentions callback.
 - If the message goes on to say uv is not installed, install uv as above.
 - If it says "uv is getting one for callback", wait a minute and try again. If it comes back, run
   `uv python install 3.12` in a terminal.

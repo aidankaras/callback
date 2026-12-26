@@ -164,7 +164,9 @@ def test_retiring_needs_the_candidate_and_a_fact_that_exists(tmp_path: Path) -> 
     def no_terminal() -> _Asked:
         raise OSError(6, "No such device or address")
 
-    with pytest.raises(ConfirmError, match="typed by the candidate"):
+    with pytest.raises(
+        ConfirmError, match=r"Retiring a fact is yours to do.*callback facts retire a$"
+    ):
         retire(["a"], open_tty=no_terminal)
     with pytest.raises(ConfirmError, match="no such fact"):
         retire(["zzz"], open_tty=_Asked("y\n"))

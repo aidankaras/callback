@@ -118,14 +118,15 @@ def connect(open_tty: Callable[[], Terminal] | None = None) -> Terminal:
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def review_line(root: Path | None = None) -> str:
+def review_line(root: Path | None = None, command: str = "facts confirm") -> str:
     """The line the candidate pastes to review their facts, for this copy of callback.
 
     One line that PowerShell and a POSIX shell read alike. Both expand `$HOME`
     inside double quotes and keep the result one word, so a home folder or an
     install path with a space in it needs nothing more. A path holding a
     character either shell would act on inside double quotes is given whole,
-    in single quotes, which both take literally.
+    in single quotes, which both take literally. `--no-dev` keeps uv from
+    downloading the development tools for someone who only wants to answer.
     """
     root = root or _REPO_ROOT
     try:
@@ -133,8 +134,17 @@ def review_line(root: Path | None = None) -> str:
     except ValueError:
         where = root.as_posix()
     if re.search(r'[$`"\\!]', where.removeprefix("$HOME")):
-        return f"uv run --project '{root.as_posix()}' callback facts confirm"
-    return f'uv run --project "{where}" callback facts confirm'
+        return f"uv run --locked --no-dev --project '{root.as_posix()}' callback {command}"
+    return f'uv run --locked --no-dev --project "{where}" callback {command}'
+
+
+def own_terminal(what: str, exc: NoTerminalError, command: str = "facts confirm") -> str:
+    """The refusal of a command that needs the person themselves, with the way to run it."""
+    return (
+        f"{what}, so this reads your answers from a terminal window of your own, and there is "
+        f"none here ({exc}). Open one (on Windows press Start and type PowerShell; on a Mac "
+        f"press Cmd+Space and type Terminal) and paste this line: {review_line(command=command)}"
+    )
 
 
 _ITEMS = re.compile(r"\d+(?:-\d+)?(?:[,\s]+\d+(?:-\d+)?)*")

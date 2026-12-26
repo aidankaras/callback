@@ -117,26 +117,25 @@ def prepare(job_id: str) -> Path:
         lines.append(f"Latest: {latest.kind} on {latest.occurred_at:%Y-%m-%d}.")
     lines += ["", "## The posting", "", posting.strip() or "(no saved posting)", ""]
     lines += ["## Stories behind each claim", ""]
-    for section in doc.sections:
-        for entry in section.entries:
-            for bullet in entry.bullets:
-                lines.append(f"- **{bullet.text}** ({entry.heading})")
-                for fid in bullet.sources:
-                    fact = facts.get(fid)
-                    if fact is None:
-                        lines.append(f"  - (fact {fid!r} is no longer stored)")
-                    elif fact.retired_on is not None and fact.was_confirmed():
-                        # Retiring keeps a fact out of later documents. This one
-                        # went out resting on it, and its text cannot have
-                        # changed since: a confirmed fact is never rewritten.
-                        lines.append(
-                            f"  - {fact.text} (retired {fact.retired_on:%Y-%m-%d}, "
-                            "after this was sent)"
-                        )
-                    elif not fact.selectable():
-                        lines.append(f"  - (fact {fid!r} is no longer confirmed; not shown)")
-                    else:
-                        lines.append(f"  - {fact.text}")
+    claims = [("summary", sentence) for sentence in doc.summary]
+    claims += [(entry.heading, bullet) for _, entry in doc.entries() for bullet in entry.bullets]
+    for where, claim in claims:
+        lines.append(f"- **{claim.text}** ({where})")
+        for fid in claim.sources:
+            fact = facts.get(fid)
+            if fact is None:
+                lines.append(f"  - (fact {fid!r} is no longer stored)")
+            elif fact.retired_on is not None and fact.was_confirmed():
+                # Retiring keeps a fact out of later documents. This one
+                # went out resting on it, and its text cannot have
+                # changed since: a confirmed fact is never rewritten.
+                lines.append(
+                    f"  - {fact.text} (retired {fact.retired_on:%Y-%m-%d}, after this was sent)"
+                )
+            elif not fact.selectable():
+                lines.append(f"  - (fact {fid!r} is no longer confirmed; not shown)")
+            else:
+                lines.append(f"  - {fact.text}")
     # The packet's plain-text resume is the gated document's own text, so it is
     # used rather than a re-extraction of the PDF.
     lines += ["", "## What you sent", "", "### Resume", ""]

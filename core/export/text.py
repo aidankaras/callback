@@ -17,7 +17,7 @@ from __future__ import annotations
 import textwrap
 from typing import Literal
 
-from core.resume.models import Entry, ResumeDoc
+from core.resume.models import SUMMARY_TITLE, Entry, ResumeDoc
 
 
 def _dates(entry: Entry) -> str:
@@ -43,6 +43,8 @@ def to_text(doc: ResumeDoc, *, width: int = 78) -> str:
     parts = [identity.location, identity.email, identity.phone, *identity.links]
     contact = " | ".join(part for part in parts if part)
     lines = [identity.name, *_wrap(contact, width)]
+    if doc.summary:
+        lines += ["", SUMMARY_TITLE.upper(), *_wrap(doc.summary_text, width)]
     for section in doc.sections:
         lines += ["", section.title.upper()]
         for entry in section.entries:
@@ -78,6 +80,8 @@ def _document_fields(doc: ResumeDoc) -> list[tuple[str, str]]:
         fields.append(("phone", identity.phone))
     if identity.location:
         fields.append(("city", identity.location))
+    if doc.summary:
+        fields += [("summary_title", SUMMARY_TITLE.upper()), ("summary", doc.summary_text)]
     for n, section in enumerate(doc.sections):
         fields.append((f"section_title[{n}]", section.title.upper()))
         fields += [(f"skill[{n}][{i}]", skill) for i, skill in enumerate(section.all_skills)]
@@ -118,7 +122,9 @@ def check_text_export(doc: ResumeDoc, text: str) -> tuple[Literal["pass", "fail"
     ]
     entries = _entry_fields(doc)
     headers = [" | ".join(_flat(v) for _, v in fields) for fields in entries]
-    cursor = 0
+    # Past the summary, which may name an employer before that employer's entry.
+    summary = _flat(doc.summary_text)
+    cursor = max(flat.find(summary), 0) + len(summary) if summary in flat else 0
     for k, fields in enumerate(entries):
         found = flat.find(headers[k], cursor)
         if found >= 0:

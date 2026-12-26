@@ -4,7 +4,7 @@ Only once the user has read the draft and wants to apply, run:
 
 ```bash
 # the `apply` tool takes the same fields; this is the fallback form
-uv run --project <repo root> callback apply <job-id> --company "<company>" --title "<role>" \
+uv run --locked --no-dev --project <repo root> callback apply <job-id> --company "<company>" --title "<role>" \
   --location "<location>" --url "<posting url>" --source <greenhouse|lever|ashby|workday|linkedin|handshake|indeed|company-site|email|referral|other>
 ```
 
@@ -28,6 +28,11 @@ uv run --project <repo root> callback apply <job-id> --company "<company>" --tit
   there is no tool for it, because an outcome is the user's to state.
 
 ## Keeping the record current
+
+**Report outcomes as counts.** Cite `funnel` and `insights` as counts ("3 of 9"),
+say "too few to compare" when a group is marked not comparable, and never call
+a template, fact or channel better or worse. `insights` also lists a grounding
+failure that recurs across jobs: mention it once, naming the fact to fix.
 
 - **Where to start a session.** `callback agenda` answers "what now" from what
   is already recorded: a booked interview with no prep pack, a draft built but

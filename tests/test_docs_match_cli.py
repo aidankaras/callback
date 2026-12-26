@@ -24,11 +24,15 @@ DOCS = (
     "README.md",
     "docs/how-it-works.md",
     "docs/using-callback.md",
+    "docs/tracker.md",
+    "docs/privacy.md",
     "docs/limitations.md",
     "skills/tailor/SKILL.md",
     *SKILL_REFERENCES,
 )
-MENTION = re.compile(r"`(?:uv run --project <repo root> )?callback ([a-z-]+)(?: ([a-z-]+))?")
+MENTION = re.compile(
+    r"`(?:uv run --locked --no-dev --project <repo root> )?callback ([a-z-]+)(?: ([a-z-]+))?"
+)
 
 
 def test_the_skill_reference_files_are_scanned() -> None:
@@ -68,7 +72,7 @@ def test_the_documents_name_subcommands_that_exist() -> None:
         children = _subcommands(commands[command])
         # A second word is a subcommand only where the command has any; on the
         # others it is an argument, e.g. `callback letter letter.yaml`.
-        if children and second and second not in children:
+        if children and second and second[0] != "-" and second not in children:
             wrong.append(f"{command} {second}")
     assert wrong == [], f"documented but not a subcommand: {wrong}"
 

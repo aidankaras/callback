@@ -68,7 +68,7 @@ def test_confirmation_without_a_terminal_changes_nothing(tmp_path: Path, home: P
     def no_tty() -> io.StringIO:
         raise OSError(6, "No such device or address")
 
-    with pytest.raises(ConfirmError, match="typed by the candidate"):
+    with pytest.raises(ConfirmError, match=r"yours to confirm.*callback facts confirm$"):
         confirm([], open_tty=no_tty)
     assert store.read_bytes() == before
 

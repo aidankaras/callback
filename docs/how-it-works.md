@@ -29,7 +29,7 @@ with an argv front end.
 | [`core/buildcmd.py`](../core/buildcmd.py) | `callback build`: render, run the gates, write the report, stamp a failed draft |
 | [`core/gates.py`](../core/gates.py) | runs every gate on one document and folds the seven outcomes into one verdict |
 | [`core/checks/grounding.py`](../core/checks/grounding.py) | numbers, dates, technologies and names in each bullet against its cited facts; [`numbers.py`](../core/checks/numbers.py) and [`derive.py`](../core/checks/derive.py) parse and recompute numbers |
-| [`core/checks/claims.py`](../core/checks/claims.py) | headers, identity block and listed skills against the facts |
+| [`core/checks/claims.py`](../core/checks/claims.py) | headers, summary, identity block and listed skills against the facts |
 | [`core/checks/roundtrip.py`](../core/checks/roundtrip.py) | re-extracts the PDF with [`naive_extract.py`](../core/checks/naive_extract.py) and checks each field comes back in its own entry |
 | [`core/checks/hidden.py`](../core/checks/hidden.py) | invisible, tiny, off-page or unpainted text, suspicious Unicode and metadata |
 | [`core/checks/skills.py`](../core/checks/skills.py), [`lints.py`](../core/checks/lints.py), [`style.py`](../core/checks/style.py) | unbacked skills, layout advice, stock phrases |
@@ -82,6 +82,7 @@ FAIL  ~/.callback/outputs/acme-ml/draft/resume.pdf
   lints      pass
   style      pass
 report: ~/.callback/outputs/acme-ml/draft/report.md
+NOT READY.
 ```
 
 and the report it names opens with what to fix:

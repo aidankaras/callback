@@ -20,7 +20,6 @@ import hashlib
 import json
 import re
 import shutil
-import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, cast
@@ -29,9 +28,10 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from core.draft import ORIGIN
+from core.errors import load_yaml
 from core.export.text import to_text
 from core.finalize import FinalizeError, record_event
-from core.paths import private_dir, resolve_inside, write_private, write_private_bytes
+from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
 from core.profile.store import facts_sha256
 from core.resume.io import DocumentError, parse_doc
 from core.resume.models import ResumeDoc
@@ -213,7 +213,7 @@ def load_applications() -> list[Application]:
         return []
     try:
         text = path.read_text(encoding="utf-8")
-        parsed: object = yaml.safe_load(text)
+        parsed: object = load_yaml(text)
         if parsed is None and not text.strip():
             return []
         if not isinstance(parsed, list):
@@ -362,13 +362,9 @@ def _based_on(draft: Path) -> str | None:
 
 
 def _cited(doc: ResumeDoc) -> tuple[str, ...]:
-    ids = {
-        fid
-        for section in doc.sections
-        for entry in section.entries
-        for fid in (*entry.sources, *(s for b in entry.bullets for s in b.sources))
-    }
-    return tuple(sorted(ids))
+    headers = {fid for _, entry in doc.entries() for fid in entry.sources}
+    lines = {fid for _, line in doc.statements() for fid in line.sources}
+    return tuple(sorted(headers | lines))
 
 
 def _role_family(requested: str | None, prior: Application | None) -> str | None:
@@ -436,7 +432,7 @@ def apply(
     # Built in a staging directory and moved into place only once the record
     # is saved: a packet with no record is one the volume rules never hear of.
     job_dir = private_dir(f"outputs/{target.job_id}")
-    staging = Path(tempfile.mkdtemp(dir=job_dir, prefix=".packet."))
+    staging = staging_dir(job_dir)
     try:
         write_private_bytes(staging / "resume.pdf", resume.read_bytes())
         if letter is not None:

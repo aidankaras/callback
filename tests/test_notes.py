@@ -65,7 +65,9 @@ def test_activation_shows_the_full_text_and_origin_and_needs_a_yes(home: Path) -
 def test_without_a_terminal_nothing_is_activated(home: Path) -> None:
     note = notes.propose("goal", "Targeting ML infrastructure roles", source_context=None, now=NOW)
     before = (home / "notes.yaml").read_bytes()
-    with pytest.raises(NoteError, match="only the candidate"):
+    with pytest.raises(
+        NoteError, match=r"Only you can activate a note.*callback notes activate n1$"
+    ):
         notes.activate(note.id, open_tty=_no_tty)
     assert (home / "notes.yaml").read_bytes() == before
 

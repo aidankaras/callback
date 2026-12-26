@@ -21,7 +21,7 @@ see `core.terminal` for what that does and does not guarantee.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -32,17 +32,26 @@ from pydantic import ValidationError
 
 from core.checks.claims import lineage
 from core.checks.grounding import Verdict, check_bullet
-from core.errors import yaml_problem
+from core.errors import load_yaml, unparsed
 from core.profile.models import Fact, FactKind, Provenance, Trust
 from core.profile.store import (
     StoreError,
+    StoreWriteError,
     add_fact,
     fact_validation_problems,
     load_facts,
     save_facts,
 )
 from core.review import group_text, grouped, plain
-from core.terminal import NoTerminalError, Terminal, ask, ask_wrong, connect
+from core.terminal import (
+    NoTerminalError,
+    Terminal,
+    ask,
+    ask_wrong,
+    connect,
+    own_terminal,
+    review_line,
+)
 
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}")
 
@@ -55,6 +64,32 @@ class ConfirmError(FactsError):
     """A decision only the candidate can make could not be asked for; nothing was changed."""
 
 
+NO_FACTS = (
+    "there are no facts yet. Import your resume with `callback import <resume.pdf>`, or ask "
+    "Claude to; the facts drafted from it are added with `callback facts add <file.yaml>`"
+)
+
+
+def none_usable(facts: Mapping[str, Fact]) -> str | None:
+    """Why no document can be checked against `facts` yet and what to do, or
+    None when at least one is confirmed and in use."""
+    if any(f.selectable() for f in facts.values()):
+        return None
+    if any(state(f) == "unconfirmed" for f in facts.values()):
+        return (
+            "none of your facts is confirmed yet, so there is nothing to check this against. "
+            f"In your own terminal, paste this line and answer it: {review_line()}"
+        )
+    return (
+        NO_FACTS
+        if not facts
+        else (
+            "every fact on file is one you called wrong or took out of use. Add the corrected ones "
+            "with `callback facts add <file.yaml>`"
+        )
+    )
+
+
 def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list[tuple[str, str]]]:
     """Add every fact listed in the YAML file at `path`.
 
@@ -64,11 +99,13 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
     stored one is still a draft (`core.profile.store.add_fact`).
     """
     try:
-        parsed: object = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        raise StoreError(f"{path} is {yaml_problem(exc)}") from exc
+        parsed: object = load_yaml(path.read_text(encoding="utf-8"))
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        raise StoreError(unparsed(path, exc)) from exc
     if not isinstance(parsed, list):
-        raise StoreError(f"{path} must contain a list of facts")
+        raise StoreError(
+            f"{path} must contain a list of facts: start each one with `- id:`, at the left edge"
+        )
     # The boundary where this starts trusting the file's shape;
     # `Fact.model_validate` below is what checks each entry.
     bodies = cast("list[object]", parsed)
@@ -79,6 +116,15 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
         # An entry's own id only when it looks like one: the file may be any
         # file on the machine, and its "id" any value in it.
         label = fid if isinstance(fid, str) and _ID.fullmatch(fid) else f"#{position}"
+        if not isinstance(body, dict):
+            rejected.append(
+                (
+                    label,
+                    "it is not a fact: start it with `- id:`, and put `kind`, `text` and "
+                    "`provenance` on lines of their own under that",
+                )
+            )
+            continue
         try:
             fact = Fact.model_validate(body)
             if fact.was_confirmed():
@@ -110,6 +156,8 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
             # The reason, not the entry: the file may be any file on the machine.
             rejected.append((label, fact_validation_problems(exc)))
             continue
+        except StoreWriteError:
+            raise
         except StoreError as exc:
             rejected.append((label, str(exc)))
             continue
@@ -148,11 +196,20 @@ def _unknown(ids: list[str], facts: dict[str, Fact]) -> list[str]:
     return [i for i in ids if i not in facts]
 
 
-# The kinds a bullet quotes: a detail of a role, and a project, whose text is
-# its one-line description. A role or a degree reaches the page through its
+def _typed(ids: list[str]) -> str:
+    """`ids` as they can stand in a line to paste, whichever shell reads it."""
+    return " ".join(i if _ID.fullmatch(i) else "<id>" for i in ids)
+
+
+def _no_such(ids: list[str]) -> str:
+    return f"no such fact(s): {ids}. `callback facts list` shows every id"
+
+
+# The kinds a line quotes: a detail of a role, a line of the summary, and a
+# project, whose text is its one-line description. A role or a degree reaches the page through its
 # header fields, which the claims check compares field by field; its text
 # restates them ("Boston, MA"), and would fail as prose on the state's initials.
-_QUOTED_BY_BULLETS = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT})
+_QUOTED_BY_BULLETS = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT, FactKind.SUMMARY})
 
 
 @dataclass(frozen=True)
@@ -196,7 +253,7 @@ def check_facts(ids: list[str]) -> FactsChecked:
     facts = load_facts()
     unknown = _unknown(ids, facts)
     if unknown:
-        raise FactsError(f"no such fact(s): {unknown}")
+        raise FactsError(_no_such(unknown))
     named = [facts[i] for i in dict.fromkeys(ids)]
     targets = named or [f for f in facts.values() if f.retired_on is None and f.declined_on is None]
     problems: dict[str, list[str]] = {}
@@ -241,7 +298,7 @@ def confirm(
     facts = load_facts()
     unknown = _unknown(ids, facts)
     if unknown:
-        raise ConfirmError(f"no such fact(s): {unknown}")
+        raise ConfirmError(_no_such(unknown))
     if ids:
         targets = [facts[i] for i in ids]
         web = [f.id for f in targets if f.provenance.trust is Trust.WEB]
@@ -271,9 +328,7 @@ def confirm(
     try:
         tty = connect(open_tty)
     except NoTerminalError as exc:
-        raise ConfirmError(
-            f"confirmation must be typed by the candidate in a terminal ({exc})"
-        ) from exc
+        raise ConfirmError(own_terminal("Your facts are yours to confirm", exc)) from exc
 
     # Lineage, not only the fact: which entry a fact may back follows from what
     # it is filed under, and that was on the screen too.
@@ -327,7 +382,7 @@ def retire(ids: list[str], *, open_tty: Callable[[], Terminal] | None = None) ->
     facts = load_facts()
     unknown = _unknown(ids, facts)
     if unknown:
-        raise ConfirmError(f"no such fact(s): {unknown}")
+        raise ConfirmError(_no_such(unknown))
     targets = [facts[i] for i in dict.fromkeys(ids) if facts[i].retired_on is None]
     if not targets:
         return []
@@ -335,7 +390,7 @@ def retire(ids: list[str], *, open_tty: Callable[[], Terminal] | None = None) ->
         tty = connect(open_tty)
     except NoTerminalError as exc:
         raise ConfirmError(
-            f"retiring a fact must be typed by the candidate in a terminal ({exc})"
+            own_terminal("Retiring a fact is yours to do", exc, f"facts retire {_typed(ids)}")
         ) from exc
 
     chosen: dict[str, Fact] = {}

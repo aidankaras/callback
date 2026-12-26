@@ -60,6 +60,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.checks.hidden import CANNOT_JUDGE, HiddenFinding, HiddenKind
+from core.errors import os_problem
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,9 +101,15 @@ import pdfplumber
 from core.checks.hidden import check_hidden
 
 path = Path(sys.argv[1])
-with pdfplumber.open(str(path)) as pdf:
-    text = "\\n".join(page.extract_text() or "" for page in pdf.pages)
-    pages = len(pdf.pages)
+try:
+    with pdfplumber.open(str(path)) as pdf:
+        text = "\\n".join(page.extract_text() or "" for page in pdf.pages)
+        pages = len(pdf.pages)
+except Exception as exc:
+    if "Password" not in type(exc.__context__).__name__ + type(exc).__name__:
+        raise
+    print(json.dumps({"locked": True}))
+    sys.exit(0)
 _, findings = check_hidden(path)
 found = [{"kind": str(f.kind), "detail": f.detail} for f in findings]
 print(json.dumps({"text": text, "pages": pages, "findings": found}))
@@ -110,9 +117,10 @@ print(json.dumps({"text": text, "pages": pages, "findings": found}))
 
 
 def _worker_failure(completed: subprocess.CompletedProcess[str]) -> str:
-    """Why the worker failed, in one line: how it exited, then the last line
-    of its stderr -- a Python traceback's final line is the exception, and its
-    first four hundred characters are not."""
+    """Why the worker failed, in one line: how it exited, then the name of the
+    exception it died of, from the last line of its stderr. The exception's
+    message stays behind: a parser's can quote the file, and what a file hides
+    must not reach a session through the error about it."""
     code = completed.returncode
     if code < 0:
         try:
@@ -122,7 +130,18 @@ def _worker_failure(completed: subprocess.CompletedProcess[str]) -> str:
     else:
         how = f"exited with status {code}"
     lines = completed.stderr.strip().splitlines()
-    return f"{how}: {lines[-1]}" if lines else how
+    name = re.match(r"[A-Za-z_][\w.]*(?=:|$)", lines[-1]) if lines else None
+    return f"{how}: {name[0]}" if name else how
+
+
+_SAVE_AS_PDF = (
+    "open the resume in the program it was written in and save it as a PDF "
+    "(Word: File, Save As, PDF; Google Docs: File, Download, PDF), then import that"
+)
+_SAVE_AGAIN = (
+    "open it in a PDF viewer and print it to a new PDF, or export it again from the program it was "
+    "written in, then import the new file"
+)
 
 
 class ExtractionError(ValueError):
@@ -174,14 +193,16 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
 
     Raises `ExtractionError` (a `ValueError`) if `path`'s extension is not
     supported, if its first bytes do not match that extension, if the
-    worker process times out, or if the worker process fails for any other
-    reason. Never falls back to parsing in-process on any of those paths --
-    a file that cannot be read safely in the sandboxed child is not read at
-    all.
+    worker process times out, if the file is locked with a password or holds
+    no text at all, or if the worker process fails for any other reason. Never
+    falls back to parsing in-process on any of those paths -- a file that
+    cannot be read safely in the sandboxed child is not read at all.
     """
     suffix = path.suffix.lower()
     if suffix not in MAGIC:
-        raise ExtractionError(f"unsupported file type {suffix!r}; only .pdf is supported")
+        raise ExtractionError(
+            f"unsupported file type {suffix!r}; only .pdf is supported: {_SAVE_AS_PDF}"
+        )
 
     # Bounded read: four bytes, not the whole file. A file chosen by someone
     # else has not been validated at all yet at this point, so reading it in
@@ -191,9 +212,13 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         with path.open("rb") as handle:
             header = handle.read(len(MAGIC[suffix]))
     except OSError as exc:
-        raise ExtractionError(f"could not read {path.name}: {exc}") from exc
+        why = f"{path} is a folder: give the path of the PDF in it" if path.is_dir() else None
+        raise ExtractionError(f"could not read {path.name}: {why or os_problem(exc)}") from exc
     if not header.startswith(MAGIC[suffix]):
-        raise ExtractionError(f"file contents do not match the {suffix} extension")
+        raise ExtractionError(
+            f"the contents of {path.name} do not match the {suffix} extension, so it is not a PDF: "
+            f"{_SAVE_AS_PDF}"
+        )
 
     try:
         # `cwd` is pinned explicitly rather than left to whatever directory
@@ -203,9 +228,10 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         # working directory -- but that is a property of how the package
         # happens to be installed, not a guarantee this function makes
         # about itself. Pinning `cwd` removes the dependency on that detail
-        # entirely, at no cost.
+        # entirely, at no cost. It is also why the file is named in full: a
+        # relative path means the caller's directory, not this one.
         completed = subprocess.run(
-            [sys.executable, "-c", _WORKER, str(path)],
+            [sys.executable, "-c", _WORKER, str(path.absolute())],
             capture_output=True,
             text=True,
             timeout=timeout_s,
@@ -219,16 +245,26 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         # module's own vocabulary, with the timeout that was exceeded kept
         # in the message so a caller knows whether retrying with a longer
         # one is worth trying at all.
-        raise ExtractionError(f"reading {path.name} timed out after {timeout_s}s") from err
+        raise ExtractionError(
+            f"reading {path.name} timed out after {timeout_s}s: {_SAVE_AGAIN}"
+        ) from err
 
     if completed.returncode != 0:
-        raise ExtractionError(f"could not read {path.name}: {_worker_failure(completed)}")
+        raise ExtractionError(
+            f"could not read {path.name} ({_worker_failure(completed)}). It may be damaged: "
+            f"{_SAVE_AGAIN}"
+        )
 
     try:
         payload = json.loads(completed.stdout)
     except json.JSONDecodeError as err:
         raise ExtractionError(f"could not read {path.name}: malformed worker output") from err
 
+    if payload == {"locked": True}:
+        raise ExtractionError(
+            f"{path.name} is locked with a password, so its text cannot be read. Open it with the "
+            "password, print it to a new PDF, then import that one"
+        )
     try:
         findings = [
             HiddenFinding(HiddenKind(f["kind"]), str(f["detail"])) for f in payload["findings"]
@@ -245,6 +281,11 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         raise ExtractionError(
             f"could not read {path.name}: unexpected worker output {err}"
         ) from err
+    if not result.text.strip():
+        raise ExtractionError(
+            f"{path.name} holds no text, only a picture of it, as a scan does. If you have the "
+            f"file it was made from, {_SAVE_AS_PDF}. If not, paste the resume's text into the chat"
+        )
     return result
 
 

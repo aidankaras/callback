@@ -299,15 +299,16 @@ def test_worker_failure_is_reported_not_raised_as_a_bare_parser_exception(tmp_pa
             1,
             "Traceback (most recent call last):\n"
             + "  File x, line 1, in f\n" * 40
-            + "PdfminerException: bad pw\n",
-            "PdfminerException: bad pw",
+            + "x.PdfminerException: near b'words the file holds'\n",
+            r"exited with status 1: x\.PdfminerException\)",
         ),
     ],
 )
 def test_a_failed_worker_says_why(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, returncode: int, stderr: str, expected: str
 ) -> None:
-    """The last stderr line is the exception; the head of a traceback is not."""
+    """The last stderr line is the exception; the head of a traceback is not.
+    Only its name is passed on, since its message can quote the file."""
 
     def fake_run(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess([], returncode, stdout="", stderr=stderr)
@@ -315,8 +316,9 @@ def test_a_failed_worker_says_why(
     monkeypatch.setattr("core.ingest.extract.subprocess.run", fake_run)
     pdf = tmp_path / "x.pdf"
     pdf.write_bytes(b"%PDF-1.4")
-    with pytest.raises(ExtractionError, match=expected):
+    with pytest.raises(ExtractionError, match=expected) as raised:
         extract_document(pdf)
+    assert "words the file holds" not in str(raised.value)
 
 
 @pytest.mark.slow

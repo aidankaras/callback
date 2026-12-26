@@ -15,15 +15,16 @@ import hashlib
 import json
 import re
 import shutil
-import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from core.briefs import BriefError, load_checked_brief
+from core.copyout import standing
 from core.draft import RESUME_ARTIFACTS
+from core.factscmd import none_usable
 from core.gates import GateOutcome, GateReport, headline, run_gates
-from core.paths import private_dir, write_private, write_private_bytes
+from core.paths import private_dir, staging_dir, write_private, write_private_bytes
 from core.profile.store import load_facts_judged
 from core.render.typst import RenderError, render, stamp_draft
 from core.resume.io import parse_doc
@@ -36,13 +37,15 @@ _MAX_ACTIONS = 3
 
 
 class BuildError(ValueError):
-    """A build that could not start: a bad job id or an unreadable document."""
+    """A build that could not start: a bad job id, an unreadable document, or no confirmed fact."""
 
 
 @dataclass(frozen=True)
 class BuildResult:
     report: GateReport
     out_dir: Path
+    # The verdict in the words the copied report opens with.
+    standing: str
 
     @property
     def exit_code(self) -> int:
@@ -96,6 +99,8 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     doc_bytes = doc_path.read_bytes()
     doc = parse_doc(doc_bytes, origin=doc_path)
     facts, judged = load_facts_judged()
+    if missing := none_usable(facts):
+        raise BuildError(missing)
     # The page limit is the candidate's, not the document's: a draft cannot
     # grant itself a second page.
     try:
@@ -120,7 +125,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
 
     # Render and gate inside a fresh, unpredictably named directory, then
     # publish the exact bytes that were gated.
-    staging = Path(tempfile.mkdtemp(dir=out_dir, prefix=".build."))
+    staging = staging_dir(out_dir)
     try:
         staged = staging / "resume.pdf"
         try:
@@ -140,6 +145,15 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     # hash below, so a draft built from a file elsewhere is still complete.
     write_private_bytes(out_dir / "resume.yaml", doc_bytes)
 
+    outcomes = [
+        {
+            "gate": o.gate,
+            "verdict": o.verdict,
+            "findings": list(o.findings),
+            "notes": list(o.notes),
+        }
+        for o in report.outcomes
+    ]
     record = {
         "verdict": report.verdict,
         "doc": str(doc_path),
@@ -148,15 +162,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
         # The facts the gates judged against, so a later seal can refuse if
         # they have changed since.
         "facts_sha256": judged,
-        "outcomes": [
-            {
-                "gate": o.gate,
-                "verdict": o.verdict,
-                "findings": list(o.findings),
-                "notes": list(o.notes),
-            }
-            for o in report.outcomes
-        ],
+        "outcomes": outcomes,
         # Per-fact grounding failures, which `core.recurring` reads across jobs.
         "fact_findings": [
             {"kind": f.kind, "facts": list(f.facts), "detail": f.detail}
@@ -166,4 +172,4 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     }
     write_private(out_dir / "report.json", json.dumps(record, indent=2) + "\n")
     write_private(out_dir / "report.md", render_report(report))
-    return BuildResult(report=report, out_dir=out_dir)
+    return BuildResult(report, out_dir, standing(doc, facts, outcomes))

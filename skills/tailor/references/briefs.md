@@ -87,10 +87,13 @@ is used.
 
 ## The critic
 
-After a build passes or warns, dispatch one subagent on the session's own
+After a build passes or warns, and before the first `copy`, dispatch one subagent on the session's own
 model. Its persona is a hiring manager in that field, holding its claims. Give it the built document and the facts its bullets cite.
 Ask for at most three bullets or sentences, weakest first, each with the
 reason and a sharper alternative that uses only the facts already cited.
 
-Show the user what it returns. It is advice, never a gate: a rewrite it
-suggests is built and gated like any other change.
+It is advice, never a gate. Make the changes you agree with yourself, each still
+saying only what its facts say, and build again: a rewrite is gated like any other
+change. One round is enough. Then copy, and tell the user in a line or two what you
+changed and what you left. A suggestion that needs a fact they haven't confirmed is
+a question for them, not an edit.

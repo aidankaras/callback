@@ -87,7 +87,7 @@ own file name is refused by the write guard, in any folder there). A YAML list, 
 | Field | On | What it holds |
 |---|---|---|
 | `id` | every fact | short, unique; letters, digits, `-` `_` `.` `:` |
-| `kind` | every fact | `links`, `experience`, `education`, `project`, `experience_detail` (a line under any of those three), `skill` |
+| `kind` | every fact | `links`, `experience`, `education`, `project`, `experience_detail` (a line under any of those three), `skill`, `summary` (a sentence of the summary at the top) |
 | `text` | every fact | one true statement in the resume's own words |
 | `provenance` | every fact | `{source: "import:<file>", trust: import_unconfirmed}`, or `source: "assistant:<topic>"` for something they told you |
 | `organization` | `experience`, `education`, `project` | **required on all three**: the employer, the school, or the project's name, as the heading prints it |
@@ -164,6 +164,12 @@ sections:
   Write dates as `Jun 2024`. A role with no `end` in its fact prints `Present`; a
   fact with
   `expected: true` must print `Expected May 2027`.
+- **`summary`** goes above `sections`, and only if the person's resume has one or
+  they ask. At most three sentences, 60 words in all, each its own item:
+  `summary: [{text: "Help desk assistant moving into data analysis.", sources: [goal]}]`.
+  A sentence may cite any confirmed fact. What it says about the person as a whole,
+  such as where they are heading, needs a fact of its own, `kind: summary` with no
+  `parent`, which they confirm like any other.
 - **`sources`** on an entry holds the fact for its header. On a bullet, the facts
   it restates, all from that entry.
 - An entry has either no bullets or two to six. One alone is a layout warning.

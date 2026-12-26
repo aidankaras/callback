@@ -24,6 +24,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.profile.models import Identity
 
+# The heading a summary prints under. Fixed, so it can never carry a claim.
+SUMMARY_TITLE = "Summary"
+
 
 def carries_content(text: str) -> bool:
     """True if `text` contains at least one letter or digit.
@@ -213,8 +216,18 @@ class ResumeDoc(BaseModel):
     model_config = {"extra": "forbid"}
 
     identity: Identity
+    # A few sentences above the sections, each citing its facts as a bullet does.
+    summary: list[Bullet] = Field(default_factory=list[Bullet])
     sections: list[Section] = Field(default_factory=list[Section])
     brief: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")
+
+    @property
+    def summary_text(self) -> str:
+        """The summary as one paragraph, as every rendering of the document
+        prints it: a sentence given without its full stop gets one, so two
+        never run together."""
+        texts = (" ".join(s.text.split()) for s in self.summary)
+        return " ".join(t if t[-1] in ".!?" else f"{t}." for t in texts)
 
     def entries(self) -> list[tuple[str, Entry]]:
         """Every entry in document order, with the label findings use for it:
@@ -230,3 +243,10 @@ class ResumeDoc(BaseModel):
             for label, entry in self.entries()
             for n, b in enumerate(entry.bullets, start=1)
         ]
+
+    def statements(self) -> list[tuple[str, Bullet]]:
+        """Everything the document says in prose, labelled: the summary's
+        sentences (`summary, sentence 1`), then every bullet. A check on what a
+        line claims reads these; one on how bullets are laid out reads `bullets`."""
+        summary = [(f"summary, sentence {n}", s) for n, s in enumerate(self.summary, start=1)]
+        return [*summary, *self.bullets()]

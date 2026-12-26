@@ -63,10 +63,9 @@ search rather than being reported as a pile of unrelated recovery failures
 on top of the one real ordering problem.
 
 Identity (name, email, phone, city) gets the header region: everything before the
-first entry anchor that was actually found. The header's end is defined by
-the first *found* anchor, not a fixed row count, so a template that adds a
-summary line above the first entry still gets a correctly sized header
-region rather than one hard-coded to today's layout. When no entry anchor
+first entry anchor that was actually found, or before the summary when there
+is one. The header's end is defined by what was *found*, not a fixed row
+count, so it is not hard-coded to today's layout. When no entry anchor
 was found at all (a document with no entries, or one where every entry's
 own heading search failed), identity falls back to an unscoped search too,
 since there is then no entry region for an identity value to be mistaken
@@ -155,7 +154,7 @@ from pathlib import Path
 import pdfplumber
 
 from core.checks.naive_extract import naive_segments, normalize
-from core.resume.models import Entry, ResumeDoc
+from core.resume.models import SUMMARY_TITLE, Entry, ResumeDoc
 
 # Below this fraction of declared characters recovered, the document is
 # failing to survive being read by a naive parser even where individual
@@ -247,6 +246,13 @@ class _Scope(Enum):
     value its own boundary" -- for a skill, that boundary already exists
     and is exactly its section's."""
 
+    SUMMARY = "summary"
+    """The summary's heading and its text: from the row that is the heading
+    alone to the end of the text (`_summary_span`). Found before anything
+    else, because its prose may hold any other declared value whole -- an
+    employer, the word "experience" -- and every other region begins after it
+    or, for identity, ends before it."""
+
     ENTRY = "entry"
     """Everything an entry owns except its own heading (subheading,
     location, dates, bullets): that entry's own region."""
@@ -307,6 +313,13 @@ def declared_fields(doc: ResumeDoc) -> list[_Declared]:
         out.append(_Declared("phone", doc.identity.phone, critical=True, scope=_Scope.HEADER))
     if doc.identity.location:
         out.append(_Declared("city", doc.identity.location, critical=True, scope=_Scope.HEADER))
+    if doc.summary:
+        out.append(_Declared("summary_title", SUMMARY_TITLE, critical=True, scope=_Scope.SUMMARY))
+        out.append(
+            _Declared(
+                "summary", doc.summary_text, critical=True, scope=_Scope.SUMMARY, is_bullet=True
+            )
+        )
     index = 0
     for section_index, section in enumerate(doc.sections):
         out.append(
@@ -724,12 +737,41 @@ def _entry_spans(anchors: list[int | None], flat_len: int) -> list[tuple[int, in
     return spans
 
 
-def _section_regions(doc: ResumeDoc, anchors: list[int | None]) -> list[tuple[int, int | None]]:
+def _summary_span(
+    doc: ResumeDoc, flat: list[str], declared_values: Sequence[str]
+) -> tuple[int | None, int | None, int]:
+    """Where the summary's heading and text were found, and the first segment past them.
+
+    The text is matched as a bullet is, as whole consecutive rows. When either
+    part is missing nothing is known to lie past it, so the end is 0 and every
+    other search covers the page from its start, as in a document without a
+    summary; the missing part is itself a critical failure.
+    """
+    title = SUMMARY_TITLE.casefold()
+    title_at = next((i for i, s in enumerate(flat) if normalize(s).casefold() == title), None)
+    if title_at is None:
+        return None, None, 0
+    text_at = _find_bullet(doc.summary_text, flat, declared_values, start=title_at + 1)
+    if text_at is None:
+        return title_at, None, 0
+    # The rows the match used, counted by joining them the way it did.
+    target = normalize(doc.summary_text).casefold()
+    end = text_at + 1
+    while target not in flat[text_at].casefold() and target not in _joined(
+        [row.casefold() for row in flat[text_at:end]]
+    ):
+        end += 1
+    return title_at, text_at, end
+
+
+def _section_regions(
+    doc: ResumeDoc, anchors: list[int | None], *, first: int = 0
+) -> list[tuple[int, int | None]]:
     """The `[start, end)` region each section's own title must be found
     within, one entry per section, in declared order.
 
     A section's region starts just past the last entry anchor found in any
-    section before it (or `0`, for the first section) and ends at the first
+    section before it (or at `first`, past any summary, for the first section) and ends at the first
     anchor found among its *own* entries, or is left unbounded (`None`) if
     none of them have one -- `_find`'s own `end=None` already means "search
     to the end of `flat`", so leaving the end as `None` here gives that
@@ -741,7 +783,7 @@ def _section_regions(doc: ResumeDoc, anchors: list[int | None]) -> list[tuple[in
     a whole section's worth of anchors fails to be found.
     """
     regions: list[tuple[int, int | None]] = []
-    start = 0
+    start = first
     index = 0
     for section in doc.sections:
         count = len(section.entries)
@@ -851,8 +893,11 @@ def check_roundtrip(doc: ResumeDoc, pdf_path: Path) -> RoundTripResult:
     # sharing one heading still land on two different anchors; an inclusive
     # advance would let the second lookup re-match the first entry's own
     # segment, collapsing two entries into one region below.
+    summary_at, summary_text_at, past_summary = (
+        _summary_span(doc, flat, declared_values) if doc.summary else (None, None, 0)
+    )
     anchors: list[int | None] = []
-    cursor = 0
+    cursor = past_summary
     for entry in entries:
         position = _find(entry.heading, flat, declared_values, start=cursor)
         anchors.append(position)
@@ -860,7 +905,7 @@ def check_roundtrip(doc: ResumeDoc, pdf_path: Path) -> RoundTripResult:
             cursor = position + 1
 
     entry_spans = _entry_spans(anchors, len(flat))
-    section_regions = _section_regions(doc, anchors)
+    section_regions = _section_regions(doc, anchors, first=past_summary)
     # The header region: everything before the first entry anchor found
     # anywhere in the document. `None` (no entry anchor found at all -- no
     # entries, or every entry's own heading search failed) means there is
@@ -868,12 +913,17 @@ def check_roundtrip(doc: ResumeDoc, pdf_path: Path) -> RoundTripResult:
     # `_region` passes that straight through as `_find`'s `end`, which
     # already means "search to the end of `flat`" when it is `None`.
     header_end = next((a for a in anchors if a is not None), None)
+    if summary_at is not None:
+        header_end = summary_at
 
     positions: dict[str, int | None] = {}
+    if doc.summary:
+        positions = {"summary_title": summary_at, "summary": summary_text_at}
     # Skills resolve last: a skills-only section's region is bounded by the
     # position of whatever follows it, known only once every non-skill field
     # has been found.
-    for d in [d for d in declared if not d.is_skill] + [d for d in declared if d.is_skill]:
+    rest = [d for d in declared if d.scope is not _Scope.SUMMARY]
+    for d in [d for d in rest if not d.is_skill] + [d for d in rest if d.is_skill]:
         start, end = _region(
             d, header_end=header_end, section_regions=section_regions, entry_spans=entry_spans
         )

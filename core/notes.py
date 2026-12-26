@@ -34,9 +34,10 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from core.errors import load_yaml
 from core.paths import ensure_home, resolve_inside, write_private
 from core.profile.store import StoreError, screen_sensitive
-from core.terminal import NoTerminalError, Terminal, ask, connect
+from core.terminal import NoTerminalError, Terminal, ask, connect, own_terminal
 
 NOTES_FILE = "notes.yaml"
 MAX_TEXT = 200
@@ -121,7 +122,7 @@ def load() -> Notebook:
         return Notebook()
     try:
         text = path.read_text(encoding="utf-8")
-        parsed: object = yaml.safe_load(text)
+        parsed: object = load_yaml(text)
         if parsed is None and not text.strip():
             return Notebook()
         return Notebook.model_validate(parsed)
@@ -201,7 +202,7 @@ def activate(note_id: str, *, open_tty: Callable[[], Terminal] | None = None) ->
         tty = connect(open_tty)
     except NoTerminalError as exc:
         raise NoteError(
-            f"only the candidate can activate a note, in their own terminal ({exc})"
+            own_terminal("Only you can activate a note", exc, f"notes activate {note_id}")
         ) from exc
     try:
         tty.write(f"\n{note.id} ({note.kind}, {note.status}, from {origin})\n  {note.text}\n")

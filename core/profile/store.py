@@ -20,7 +20,7 @@ import yaml
 from pydantic import ValidationError
 
 from core.aliases import canonicalize
-from core.errors import yaml_problem
+from core.errors import load_yaml, yaml_problem
 from core.paths import OutsideHomeError, resolve_inside, write_private
 from core.profile.models import Dates, Derivation, Fact, Provenance, Quantity, Trust
 
@@ -96,6 +96,10 @@ class StoreError(Exception):
 
 class SensitiveFieldError(StoreError):
     """Raised when a fact would record an attribute callback refuses to store."""
+
+
+class StoreWriteError(StoreError):
+    """The fact store could not be written, so nothing further can be either."""
 
 
 class DuplicateFactError(StoreError):
@@ -179,9 +183,12 @@ def load_facts() -> dict[str, Fact]:
     except OSError as exc:
         raise StoreError(f"could not read {path}: {exc}") from exc
     try:
-        parsed = yaml.load(text, Loader=_UniqueKeyLoader)  # a SafeLoader subclass
+        parsed = load_yaml(text, _UniqueKeyLoader)  # a SafeLoader subclass
     except yaml.YAMLError as exc:
-        raise StoreError(f"{path} is {yaml_problem(exc)}") from exc
+        raise StoreError(
+            f"{path} is {yaml_problem(exc)}. Only callback writes this file, so undo the last "
+            "change made to it by hand, or fix that line in a text editor"
+        ) from exc
     if parsed is None:
         parsed = {}
     elif not isinstance(parsed, dict):
@@ -273,7 +280,7 @@ def save_facts(facts: dict[str, Fact]) -> None:
     try:
         write_private(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
     except OSError as exc:
-        raise StoreError(f"could not write {path}: {exc}") from exc
+        raise StoreWriteError(f"could not write {path}: {exc}") from exc
 
 
 def add_fact(fact: Fact, *, replace: bool = False) -> None:

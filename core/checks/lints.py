@@ -30,6 +30,7 @@ FIX_ORDER: tuple[str, ...] = (
     "bullet_too_long",
     "too_many_bullets",
     "too_few_bullets",
+    "summary_too_long",
     "current_role_omitted",
     "page_count",
     "widow_line",
@@ -39,6 +40,8 @@ FIX_ORDER: tuple[str, ...] = (
 
 ORPHAN_TAIL_FILL = 0.5
 HEADING_ONLY_FILL = 0.15
+MAX_SUMMARY_SENTENCES = 3
+MAX_SUMMARY_WORDS = 60
 
 
 @dataclass(frozen=True)
@@ -109,6 +112,16 @@ def check_lints(
                         f"{entry.heading}: {count} bullet(s); at least {min_bullets} per role",
                     )
                 )
+
+    words = len(doc.summary_text.split())
+    if len(doc.summary) > MAX_SUMMARY_SENTENCES or words > MAX_SUMMARY_WORDS:
+        lints.append(
+            Lint(
+                "summary_too_long",
+                f"the summary is {len(doc.summary)} sentence(s) and {words} words; at most "
+                f"{MAX_SUMMARY_SENTENCES} and {MAX_SUMMARY_WORDS}",
+            )
+        )
 
     if len(fills) > max_pages:
         lints.append(Lint("page_count", f"{len(fills)} pages; at most {max_pages}"))

@@ -27,7 +27,7 @@ terms, and the check fails on it.
 
 - **Form answers.** When the application form asks free-text questions,
   write `outputs/<job-id>/draft/answers.yaml` (format in
-  `docs/using-callback.md`). Include each question's character or word
+  `docs/tracker.md`). Include each question's character or word
   limit, and call the `answers` tool with its path.
   The sentences follow the cover-letter kinds. `apply` puts passing answers
   in the packet.

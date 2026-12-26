@@ -101,7 +101,7 @@ def test_a_failure_is_a_tool_error_not_an_empty_result(
 
     monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
     ensure_home()
-    with pytest.raises(ToolError, match="No such file or directory") as raised:
+    with pytest.raises(ToolError, match=r"there is no file at .*missing\.yaml") as raised:
         call("build", {"doc_path": str(tmp_path / "missing.yaml"), "job_id": "x"})
     assert not isinstance(raised.value, UnexpectedToolError)
 

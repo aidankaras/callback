@@ -35,9 +35,10 @@ from core.checks.claims import (
     omitted_location,
     skills_shown_by_entries,
 )
-from core.checks.grounding import Verdict, check_bullet
+from core.checks.grounding import Finding, FindingKind, Verdict, check_bullet
 from core.checks.hidden import check_hidden
 from core.checks.lints import Lint, check_lints
+from core.checks.openers import opening
 from core.checks.roundtrip import check_roundtrip
 from core.checks.skills import check_skills
 from core.checks.style import resume_findings
@@ -162,16 +163,15 @@ class GateReport:
 
 
 def _grounding(doc: ResumeDoc, facts: Mapping[str, Fact]) -> tuple[GateOutcome, list[str]]:
-    """Ground each bullet on its own, returning the outcome and the texts of
-    the bullets that passed -- the only bullets that count as evidence for a
-    listed skill."""
+    """Ground each bullet, and each sentence of the summary, on its own,
+    returning the outcome and the texts of those that passed -- the only lines
+    that count as evidence for a listed skill."""
     findings: list[str] = []
     by_fact: list[FactFinding] = []
     grounded: list[str] = []
     unread: list[Unread] = []
     failed = False
-    bullets = doc.bullets()
-    for i, (label, bullet) in enumerate(bullets):
+    for i, (label, bullet) in enumerate(doc.statements()):
         cited = tuple(sorted(set(bullet.sources)))
         unknown = [s for s in bullet.sources if s not in facts]
         if unknown:
@@ -184,6 +184,16 @@ def _grounding(doc: ResumeDoc, facts: Mapping[str, Fact]) -> tuple[GateOutcome, 
         verdict, bullet_findings = check_bullet(
             bullet.text, [facts[s] for s in bullet.sources], index=i
         )
+        if i < len(doc.summary):
+            # A summary sentence may not open with a name its facts do not state;
+            # a bullet opens with a verb, and keeps the exemption.
+            found = opening(bullet.text, [facts[s] for s in bullet.sources], facts.values())
+            if found.names:
+                verdict = Verdict.FAIL
+                bullet_findings = bullet_findings + [
+                    Finding(i, FindingKind.UNSUPPORTED_NAME, f"{name!r} appears in no cited fact")
+                    for name in found.names
+                ]
         findings.extend(f"{label}: {f.kind}: {f.detail}" for f in bullet_findings)
         if verdict is Verdict.FAIL:
             failed = True
@@ -192,7 +202,7 @@ def _grounding(doc: ResumeDoc, facts: Mapping[str, Fact]) -> tuple[GateOutcome, 
             grounded.append(bullet.text)
             cited_texts = tuple(facts[s].text for s in bullet.sources)
             unread.append(Unread(label, bullet.text, cited_texts))
-    if not bullets:
+    if not doc.bullets():
         findings.append("document has no bullets to ground")
         failed = True
     outcome = GateOutcome(

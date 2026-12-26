@@ -54,6 +54,7 @@ from pydantic import BaseModel, Field, StringConstraints, ValidationError, model
 from core.aliases import ALIAS_TABLE, canonicalize
 from core.checks.grounding import checkable_entity_tokens, iso_month_dates
 from core.discovery.store import Criteria, Found
+from core.errors import load_yaml
 from core.paths import resolve_inside, write_private
 from core.profile.models import Fact
 
@@ -414,7 +415,7 @@ def load_profile() -> Profile:
     if not path.exists():
         return Profile()
     try:
-        return Profile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+        return Profile.model_validate(load_yaml(path.read_text(encoding="utf-8")) or {})
     except (OSError, yaml.YAMLError, ValidationError) as exc:
         raise ProfileError(f"{path} is not a readable profile: {exc}") from exc
 

@@ -9,7 +9,7 @@ an escape.
 from __future__ import annotations
 
 import os
-import tempfile
+import secrets
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -22,10 +22,31 @@ class OutsideHomeError(ValueError):
     """Raised when a requested path resolves outside the data home."""
 
 
+class DataHomeError(OSError):
+    """The data home cannot be written; the message says what to do about it."""
+
+
+def _unwritable(home: Path, exc: OSError) -> DataHomeError:
+    reason = exc.strerror or type(exc).__name__
+    return DataHomeError(
+        f"callback cannot write to its data folder, {home} ({reason}). Make that folder one you "
+        "can write to, or set CALLBACK_HOME to another folder of yours, then run this again"
+    )
+
+
+def expanded(path: Path) -> Path:
+    """`path` with a leading `~` spelled out, or as it is when it names no user:
+    `~nobody/x` is then reported as a file that is not there."""
+    try:
+        return path.expanduser()
+    except RuntimeError:
+        return path
+
+
 def callback_home() -> Path:
     """Return the configured data home, honouring the `CALLBACK_HOME` override."""
     override = os.environ.get("CALLBACK_HOME")
-    return Path(override).expanduser() if override else DEFAULT_HOME
+    return expanded(Path(override)) if override else DEFAULT_HOME
 
 
 def ensure_home() -> Path:
@@ -37,13 +58,16 @@ def ensure_home() -> Path:
     home. Parents that already existed are left untouched.
     """
     home = callback_home()
-    _create_missing_parents(home)
-    home.mkdir(mode=DIR_MODE, exist_ok=True)
-    home.chmod(DIR_MODE)
-    for name in ("inbox", "outputs", "targets", "briefs", "base"):
-        sub = home / name
-        sub.mkdir(mode=DIR_MODE, exist_ok=True)
-        sub.chmod(DIR_MODE)
+    try:
+        _create_missing_parents(home)
+        home.mkdir(mode=DIR_MODE, exist_ok=True)
+        home.chmod(DIR_MODE)
+        for name in ("inbox", "outputs", "targets", "briefs", "base"):
+            sub = home / name
+            sub.mkdir(mode=DIR_MODE, exist_ok=True)
+            sub.chmod(DIR_MODE)
+    except OSError as exc:
+        raise _unwritable(home, exc) from exc
     return home
 
 
@@ -56,7 +80,8 @@ def _create_missing_parents(path: Path) -> None:
     """
     missing: list[Path] = []
     ancestor = path.parent
-    while not ancestor.exists():
+    # A drive that is not there has no parent to stop at: `Z:/` is its own.
+    while not ancestor.exists() and ancestor != ancestor.parent:
         missing.append(ancestor)
         ancestor = ancestor.parent
     for directory in reversed(missing):
@@ -95,10 +120,36 @@ def private_dir(relative: str) -> Path:
     while current != home and not current.exists():
         missing.append(current)
         current = current.parent
-    for directory in reversed(missing):
-        directory.mkdir(mode=DIR_MODE)
-        directory.chmod(DIR_MODE)
+    try:
+        for directory in reversed(missing):
+            directory.mkdir(mode=DIR_MODE)
+            directory.chmod(DIR_MODE)
+    except OSError as exc:
+        raise _unwritable(callback_home(), exc) from exc
     return target
+
+
+# `tempfile` would do the next two jobs, but on Windows it takes "access is
+# denied" for a name already in use and tries another, without end: in a folder
+# that refuses writes, a command would hang instead of saying so.
+def new_beside(path: Path) -> tuple[int, Path]:
+    """An open file under a new random name in `path`'s folder, 0600; the caller
+    closes the descriptor and moves or removes the file."""
+    flags = os.O_RDWR | os.O_CREAT | os.O_EXCL
+    for extra in ("O_BINARY", "O_NOINHERIT", "O_NOFOLLOW"):
+        flags |= getattr(os, extra, 0)
+    name = path.with_name(f".{path.name}.{secrets.token_hex(8)}.tmp")
+    return os.open(name, flags, FILE_MODE), name
+
+
+def staging_dir(parent: Path) -> Path:
+    """A new directory, 0700 and randomly named, inside the data home's `parent`."""
+    staging = parent / f".staging.{secrets.token_hex(8)}"
+    try:
+        staging.mkdir(mode=DIR_MODE)
+    except PermissionError as exc:
+        raise _unwritable(callback_home(), exc) from exc
+    return staging
 
 
 def write_private(path: Path, text: str) -> None:
@@ -109,9 +160,9 @@ def write_private(path: Path, text: str) -> None:
 def write_private_bytes(path: Path, data: bytes) -> None:
     """Write `data` to `path` atomically, at mode 0600, without ever truncating it in place.
 
-    The temporary file comes from `tempfile.mkstemp` in the same directory as
+    The temporary file comes from `new_beside`, in the same directory as
     `path` -- never a system temp directory, since a rename across
-    filesystems is not atomic. `mkstemp` creates it exclusively, at 0600,
+    filesystems is not atomic. It is created exclusively, at 0600,
     under a random name, so nothing can be planted at that name in advance
     (a name derived from the pid could be, as a symlink the write would then
     follow). `os.replace` then swaps it into place in one atomic step; if
@@ -119,8 +170,10 @@ def write_private_bytes(path: Path, data: bytes) -> None:
     A failure only ever touches the temporary file, which is removed before
     the exception propagates.
     """
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    tmp = Path(name)
+    try:
+        fd, tmp = new_beside(path)
+    except PermissionError as exc:
+        raise _unwritable(callback_home(), exc) from exc
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
@@ -163,7 +216,15 @@ def delete_all() -> Iterator[Path]:
                 entry.rmdir()
                 yield entry
             else:
-                entry.unlink()
+                try:
+                    entry.unlink()
+                except PermissionError:
+                    # Windows does not remove a read-only file, and a sealed
+                    # document and the signing key are read-only.
+                    if entry.is_symlink():
+                        raise
+                    entry.chmod(FILE_MODE)
+                    entry.unlink()
                 yield entry
 
     yield from _walk(home)
