@@ -9,16 +9,18 @@ in it refuses the draft if it finds a number, date, known tool or name that no c
 **How much invented text gets past a check like that?**
 
 <!-- measured:headline -->
-On 20,330 sentences written by language models, in which people had marked the invented parts, the check caught **24%** of the 1,669 sentences with an invention, 20% by pointing at the invented words, and let 76% through. Of the 2,301 sentences it refused, **18%** held an invention.
+On 20,330 sentences written by language models, in which people had marked invented parts, the check caught **24%** of the 1,669 sentences with a marked invention, 20% by pointing at the invented words, and let 76% through. Of the 2,301 sentences it refused, **18%** held a marked one. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 <!-- measured:ragtruth -->
-| | Inventions caught | Caught at the invented words | Refusals that held an invention | Unmarked sentences refused |
+| | Marked inventions caught | Caught at the invented words | Refusals that held a marked one | Unmarked sentences refused |
 |---|---|---|---|---|
 | callback's check | 24.1% [21.4, 27.2] | 20.4% [17.6, 23.3] | 17.5% [15.2, 20.0] | 10.2% [9.5, 10.9] |
 | plain lookup | 23.8% [21.1, 26.6] | 20.1% [17.3, 22.8] | 18.7% [16.0, 21.4] | 9.3% [8.6, 9.9] |
 | word novelty | 25.6% [22.8, 28.4] | 24.6% [21.9, 27.3] | 16.7% [14.8, 18.7] | 11.4% [10.3, 12.5] |
 | refusing at random, as often | 11.3% | | 8.2% | 11.3% |
+
+**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 The sentences are the test split of [RAGTruth](https://github.com/ParticleMedia/RAGTruth): web
@@ -75,7 +77,7 @@ A worked-out percentage is accepted whatever it is said about, and a figure with
 one counts as the same.
 
 <!-- measured:model_line -->
-A small open entailment model, asked about the same bullets, refused 114 of the 120 with a changed direction, "not" or scope. It missed all 40 where only who did the work changed, and refused 21 of 40 true percentages. On 1,209 of the RAGTruth sentences it also refused 81% of those nobody had marked.
+A small open entailment model, asked about the same bullets, refused 114 of the 120 with a changed direction, "not" or scope. It missed all 40 where only who did the work changed, and refused 21 of 40 true percentages. On 1,209 of the RAGTruth sentences it also refused 81% of those nobody had marked. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 An AI agent wrote the facts, the templates and the false bullets, knowing how the check works.

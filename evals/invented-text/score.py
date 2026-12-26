@@ -44,6 +44,12 @@ PAGES = {
 }
 MODEL_ROWS = HERE / "entailment-ragtruth.csv"
 
+# Ends every block that rests on RAGTruth's marks. README.md in this folder has the sources.
+LIMIT = (
+    '**Limit:** "caught" counts only inventions that people marked. Later marking found several '
+    "times as many invented passages, so a refusal of an unmarked sentence may be right."
+)
+
 # The share of new words above which the word-novelty baseline refuses. Chosen
 # on the training split so that it refuses as many unmarked sentences there as
 # the shipped check does (`protocol.md`).
@@ -223,7 +229,20 @@ def with_model(rows: Sequence[Saved]) -> list[Saved]:
 
 
 def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
-    """Every measured passage of the README, by name."""
+    """Every measured passage of the READMEs, by name.
+
+    Whatever is not built from the resume bullets alone rests on RAGTruth's marks, so it
+    ends with their limit.
+    """
+    marked = {
+        name: f"{text}\n\n{LIMIT}" if text.startswith("|") else f"{text} {LIMIT}"
+        for name, text in ragtruth_blocks(rows).items()
+    }
+    return {**marked, **pair_blocks(pairs)}
+
+
+def ragtruth_blocks(rows: Sequence[Saved]) -> dict[str, str]:
+    """The passages that use RAGTruth's marks, before their limit is added."""
     out: dict[str, str] = {}
     main = ("shipped", "lookup", "novelty")
     bounds = intervals(rows, tuple(NAMES))
@@ -232,14 +251,14 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     r = s.rates()
     out["headline"] = (
         f"On {s.marked + s.unmarked:,} sentences written by language models, in which people had "
-        f"marked the invented parts, the check caught **{_pct(r['recall'])}** of the "
-        f"{s.marked:,} sentences with an invention, {_pct(r['located'])} by pointing at the "
+        f"marked invented parts, the check caught **{_pct(r['recall'])}** of the "
+        f"{s.marked:,} sentences with a marked invention, {_pct(r['located'])} by pointing at the "
         f"invented words, and let {_pct(1 - r['recall'])} through. "
-        f"Of the {s.refused:,} sentences it refused, **{_pct(r['precision'])}** held an invention."
+        f"Of the {s.refused:,} sentences it refused, **{_pct(r['precision'])}** held a marked one."
     )
     table = [
-        "| | Inventions caught | Caught at the invented words | Refusals that held an invention "
-        "| Unmarked sentences refused |",
+        "| | Marked inventions caught | Caught at the invented words | Refusals that held "
+        "a marked one | Unmarked sentences refused |",
         "|---|---|---|---|---|",
     ]
     order = ("recall", "located", "precision", "false_refusals")
@@ -255,14 +274,14 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     )
     out["ragtruth"] = "\n".join(table)
     out["pointing"] = "\n".join(
-        ["| | Refusals pointing at the invention |", "|---|---|"]
+        ["| | Refusals pointing at a marked invention |", "|---|---|"]
         + [
             f"| {NAMES[d]} | {_with(got[d].rates()['pointing'], bounds[d]['pointing'])} |"
             for d in main
         ]
     )
     tasks = [
-        "| Text | Sentences | With an invention | Caught | Refusals that held one "
+        "| Text | Sentences | With a marked invention | Caught | Refusals that held one "
         "| Unmarked refused |",
         "|---|---|---|---|---|---|",
     ]
@@ -278,7 +297,8 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
         )
     out["tasks"] = "\n".join(tasks)
     parts = [
-        "| | Inventions caught | Refusals that held an invention | Unmarked sentences refused |",
+        "| | Marked inventions caught | Refusals that held a marked one "
+        "| Unmarked sentences refused |",
         "|---|---|---|---|",
     ]
     for d in ("shipped", "no_rounding", "no_name_forms", "no_claim_words", "lookup"):
@@ -302,13 +322,15 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     out["implicit"] = (
         f"In {dropped} marked sentences the annotators noted that the added words are true, only "
         f"absent from the source. Counting those as unmarked, the check catches "
-        f"{100 * i['recall']:.1f}% and {100 * i['precision']:.1f}% of its refusals are right."
+        f"{100 * i['recall']:.1f}% and {100 * i['precision']:.1f}% of its refusals "
+        f"held a marked one."
     )
     both = with_model(rows)
     compared = ("shipped", "lookup", "entailment")
     b = intervals(both, compared)
     lines = [
-        "| | Inventions caught | Refusals that held an invention | Unmarked sentences refused |",
+        "| | Marked inventions caught | Refusals that held a marked one "
+        "| Unmarked sentences refused |",
         "|---|---|---|---|",
     ]
     for d in compared:
@@ -322,9 +344,8 @@ def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
     c = count(both, "entailment")
     out["model_size"] = (
         f"{c.marked + c.unmarked:,} sentences from {len({x['source_id'] for x in both})} sources, "
-        f"{c.marked} of them with an invention."
+        f"{c.marked} of them with a marked invention."
     )
-    out.update(pair_blocks(pairs))
     answers = load(HERE / "entailment.csv")
     meaning = [x for x in answers if x["kind"] in ("direction", "negation", "scope")]
     seen = sum(int(x["entailment"]) for x in meaning)
@@ -487,15 +508,20 @@ def more_blocks(pairs: Sequence[Saved], more: Sequence[Saved]) -> dict[str, str]
     }
 
 
-_BLOCK = re.compile(r"<!-- measured:(\w+) -->\n(.*?)\n?<!-- /measured -->", re.DOTALL)
+_BLOCK = re.compile(r"<!-- measured:(.+?) -->\n(.*?)\n?<!-- /measured -->", re.DOTALL)
+
+
+def found(page: str) -> list[tuple[str, str]]:
+    """The name and text of every measured block on a page, a repeated name each time."""
+    return _BLOCK.findall(page)
 
 
 def mismatches(readme: str, expected: dict[str, str], needed: Sequence[str]) -> list[str]:
     """Names of measured blocks that differ from `expected`, that it doesn't know, or
     that are `needed` and not on the page: a deleted table is no match."""
-    found = dict(_BLOCK.findall(readme))
-    wrong = [name for name, text in found.items() if expected.get(name) != text]
-    return wrong + [f"{name} (missing)" for name in needed if name not in found]
+    there = found(readme)
+    wrong = [name for name, text in there if expected.get(name) != text]
+    return wrong + [f"{name} (missing)" for name in needed if name not in dict(there)]
 
 
 def fill(readme: str, expected: dict[str, str]) -> str:

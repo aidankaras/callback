@@ -86,6 +86,9 @@ Added after the results were known:
   and started again with 30.
 - The rates with the spans that annotators noted as true counted as unmarked.
 - The second set of false bullets, below.
+- On 2026-12-26, what the marks miss, beside every rate that rests on them, and "marked" in the
+  labels of those rates. No rate changed.
+- On the same day, the test split scored again on fuller marks, by the rules in the last section.
 
 ## Addition of 2026-12-15: what the extra rules let in, and other wordings
 
@@ -113,3 +116,83 @@ refuse, the README says which.
 which is few. Here each has six per fact: four in ordinary words and two that use a phrase from the
 check's list of claim words ("sole developer", "doubled", "thousands", "dozens"). Counts are given
 for the two groups apart.
+
+## Addition of 2026-12-26: the same sentences, marked again
+
+Written before callback's check, the lookup, word novelty or random flags were scored on the new
+marks. The commit that adds this section and the code for the measures comes before the commit that
+adds the results. Known beforehand: every result on the old marks, the counts below, and a few of
+the new marks read to learn the file's format. No refusal had been set beside a new mark.
+
+**Source.** RAGTruth-Enhance, from Yu, Zhang, Lin, Briand and Muñoz, *Retromorphic Testing with
+Hierarchical Verification for Hallucination Detection in RAG*,
+[arXiv 2603.27752v1](https://arxiv.org/abs/2603.27752v1), 29 March 2026. The file is in the authors'
+archive, *A toolkit for ase 2026 research track paper RT4CHART*, creators given as "Anonymous",
+[doi.org/10.5281/zenodo.19249142](https://doi.org/10.5281/zenodo.19249142), the record's only version,
+27 March 2026. The record says CC BY 4.0; the archive holds no license file of its own.
+
+| File | SHA-256 |
+|---|---|
+| `rt4hallucination-master.zip` | `9ba183c86c26aa292b96ffe3038286cdde5e63fc85f8b87518f8c13f65abd23d` |
+| in it, `RAGTruth-Enhance/dataset/response.jsonl` | `f2ee6935862e54d757fa729120967e12d9e364671b95177a7ac2614ae16ad32b` |
+
+**How the new marks were made**, by the paper's section 4.2. A language model, not named, judged
+every answer. Where its judgment matched the old marks, they were left as they were; the authors
+read 70 of those and report more than 98% as right. The other 1,546 answers, 58%, went to two of the
+paper's authors, who reviewed each on their own and settled differences by talking; they report
+fewer than 0.5% left in dispute. The paper doesn't say whether the two saw the model's judgment or
+the old marks while reviewing, how often they agreed before talking, or whether the model was the
+detector the paper presents. In the file, exactly 1,546 answers have marks that differ from the old
+ones, so in no answer the model picked did the authors leave the old marks as they were. The new
+marks are fuller. They are not independent of a model, and an invention that both the model and the
+first annotators missed is still unmarked.
+
+**How the rows map.** The file holds 2,675 answers. They are the 2,675 test answers scored above,
+by id, with the same source and the same text to the letter, so the sentences and offsets are the
+same 20,330. RAGTruth's test split has 25 more, all with `quality` other than `good`, which were
+never scored here; no answer of the new file is without a partner. Marked spans go from 1,533 to
+4,749, and answers with at least one from 943 to 1,582: 676 answers gain their first mark and 37 lose
+their last. Of the old spans, 309 are not in the new file with the same start and end, and 155 of
+those overlap no new span.
+
+**Rules kept.** Sentences, "marked", the adapter, the detectors and the limit of 77% stay as they
+are above. That limit was chosen on the old marks of the training split and is not chosen again. The
+check is not changed, whatever comes out.
+
+**Measures**, in `answers.py`, each on the old and on the new marks. A *flag* is a refused sentence.
+An answer is *blocked* when it has at least one, as `callback build` refuses a whole draft.
+
+1. *Sentences caught*: marked sentences flagged, of all marked. Beside it, unmarked sentences
+   flagged, of all unmarked.
+2. *Answers blocked*: of the answers that hold a marked invention, those blocked; the same for the
+   answers that hold none; and of the blocked answers that hold one, those where at least one flag
+   stands on a marked sentence.
+3. *Flags that hit a marked passage*: flags on a sentence that holds a marked invention, of all
+   flags; and, more strictly, flags with a refused word inside the marked words.
+
+**Compared**: callback's check, the plain lookup, word novelty, and flags placed at random: as many
+in each answer as callback raised there, on sentences of that answer drawn without looking. The
+random figures are expected values, worked out. Random flags block the same answers as callback by
+construction, and refuse no word, so the strict form of measure 3 has no random figure.
+
+**Intervals.** As above: 95%, 2,000 resamples of whole sources, seed 0, the same resamples for every
+detector and for both sets of marks. Differences are callback's rate minus the other's.
+
+**Reading.**
+
+- *Against the lookup*, on the new marks, from the differences in measure 1. Both intervals within 3
+  points of zero: "no better". Otherwise "better" when callback catches more, its interval wholly
+  above zero, without flagging more unmarked sentences, or flags fewer without catching less; "worse"
+  in the mirrored cases; "a trade" when it catches more and also flags more, or less and less; and
+  "not told apart" when both intervals hold zero. If the word is "no better", "worse" or "not told
+  apart", the front page says so.
+- *Against random flags*: the flags find marked passages better than chance only if the interval of
+  the difference in measure 3, first form, lies wholly above zero.
+- *Old against new*: with more sentences marked, any flag, a random one too, is more often on a
+  marked sentence. So a higher share of flags on marked sentences is not called an improvement, and
+  the random figure on the same marks stands beside it.
+- The front page shows both sets of marks side by side, whichever way the numbers move, and calls
+  neither the truth.
+
+Not scored again: the tables by kind of text, with one part removed, without the marks noted as true,
+and the small model. They stay on the old marks and keep that limit.

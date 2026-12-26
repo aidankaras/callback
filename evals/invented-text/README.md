@@ -4,42 +4,66 @@
 read. It was committed before the test split was scored. This page holds the results that don't fit
 on the front page.
 
+## What the marks miss
+
+Every rate on RAGTruth here counts a sentence as holding an invention only if RAGTruth's annotators
+marked one. Two later markings of the same answers say those marks miss most inventions:
+
+- **RAGTruth++** marked 408 of the test answers again, all news summaries and question answering. It
+  has 865 invented spans where the marks used here have 86
+  ([dataset](https://huggingface.co/datasets/blue-guardrails/ragtruth-plus-plus),
+  [paper that reports both counts](https://arxiv.org/abs/2603.27752)). It states no license.
+- **RAGTruth-Enhance**, by the authors of that paper, covers the whole test split and reports 3.1
+  times as many spans. A language model picked the answers that people then marked again. The paper
+  promises the data on acceptance, but the authors' [toolkit](https://doi.org/10.5281/zenodo.19249142)
+  already holds it, in a record licensed CC BY 4.0.
+
+Neither is used here: no row, and no rate worked out from one. So "caught" is the share of *marked*
+inventions, a refusal counted as wrong may be right, and how the rates would move on fuller marks is
+not known. The comparison with the plain lookup rests on the same marks.
+
 ## Results on RAGTruth's test split
 
 By kind of text, for callback's check:
 
 <!-- measured:tasks -->
-| Text | Sentences | With an invention | Caught | Refusals that held one | Unmarked refused |
+| Text | Sentences | With a marked invention | Caught | Refusals that held one | Unmarked refused |
 |---|---|---|---|---|---|
 | facts to prose | 8,237 | 11% | 20.0% [17.3, 22.9] | 18.0% [15.6, 20.5] | 11.7% [10.9, 12.4] |
 | news summary | 5,084 | 5% | 28.5% [22.5, 35.3] | 12.2% [9.6, 15.1] | 11.2% [9.6, 12.8] |
 | question answering | 7,009 | 7% | 30.0% [22.5, 38.5] | 21.8% [15.4, 28.6] | 7.7% [6.4, 9.1] |
+
+**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 How often a refusal points at the invented words, of all refusals:
 
 <!-- measured:pointing -->
-| | Refusals pointing at the invention |
+| | Refusals pointing at a marked invention |
 |---|---|
 | callback's check | 14.8% [12.6, 17.3] |
 | plain lookup | 15.8% [13.2, 18.5] |
 | word novelty | 16.1% [14.2, 18.0] |
+
+**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 With one part removed, and against the plain lookup:
 
 <!-- measured:parts -->
-| | Inventions caught | Refusals that held an invention | Unmarked sentences refused |
+| | Marked inventions caught | Refusals that held a marked one | Unmarked sentences refused |
 |---|---|---|---|
 | callback's check | 24.1% | 17.5% | 10.2% |
 | callback without rounding | 24.6% | 17.8% | 10.2% |
 | callback without name forms | 24.1% | 17.5% | 10.2% |
 | callback without claim words | 23.4% | 18.8% | 9.1% |
 | plain lookup | 23.8% | 18.7% | 9.3% |
+
+**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 <!-- measured:gap -->
-Check minus lookup, in points: caught +0.4 [-0.9, +1.6], unmarked sentences refused +0.9 [+0.6, +1.2].
+Check minus lookup, in points: caught +0.4 [-0.9, +1.6], unmarked sentences refused +0.9 [+0.6, +1.2]. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 Both intervals lie within 3 points of zero, so by the rule set beforehand the check is no better
@@ -52,7 +76,7 @@ The adapter reads the source in the check's favour, and some refusals are its fa
 says "CA" does not back "California", and "Monday" does not back "Mondays".
 
 <!-- measured:implicit -->
-In 112 marked sentences the annotators noted that the added words are true, only absent from the source. Counting those as unmarked, the check catches 24.4% and 16.5% of its refusals are right.
+In 112 marked sentences the annotators noted that the added words are true, only absent from the source. Counting those as unmarked, the check catches 24.4% and 16.5% of its refusals held a marked one. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 ## Results on the resume bullets
@@ -139,15 +163,17 @@ On RAGTruth it read a random 30 of the 450 test sources, which is what an hour o
 allowed, so the intervals are wide:
 
 <!-- measured:model_size -->
-1,209 sentences from 30 sources, 97 of them with an invention.
+1,209 sentences from 30 sources, 97 of them with a marked invention. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 <!-- measured:model -->
-| | Inventions caught | Refusals that held an invention | Unmarked sentences refused |
+| | Marked inventions caught | Refusals that held a marked one | Unmarked sentences refused |
 |---|---|---|---|
 | callback's check | 24.7% [14.0, 35.8] | 15.9% [8.2, 25.2] | 11.4% [8.1, 15.3] |
 | plain lookup | 23.7% [13.8, 34.4] | 16.3% [8.9, 24.6] | 10.6% [7.7, 14.4] |
 | small entailment model | 84.5% [75.0, 92.6] | 8.4% [5.8, 10.9] | 80.8% [74.6, 86.0] |
+
+**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 It refuses most of everything there, and on the bullets it misses every change of who did the work. The bullets are one sentence against one sentence, in the same

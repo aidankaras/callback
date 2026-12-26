@@ -2,12 +2,17 @@
 
     uv run python evals/invented-text/ragtruth.py --data DIR --split train --sources 300
     uv run python evals/invented-text/ragtruth.py --data DIR --split test
+    uv run python evals/invented-text/ragtruth.py --data DIR --split test --marks NEW
 
 DIR holds `response.jsonl` and `source_info.jsonl` from
 https://github.com/ParticleMedia/RAGTruth at the commit named in `protocol.md`; the
 files' hashes are checked before anything runs. The rules here (what counts
 as a sentence, as marked, as a source fact) were fixed in `protocol.md` before the
 test split was opened.
+
+NEW holds the `response.jsonl` of RAGTruth-Enhance, the same answers marked again (`protocol.md`,
+addition of 2026-12-26). Its marks then take the place of RAGTruth's, and only what differs from
+`ragtruth-test.csv` is saved, to `ragtruth-enhance.csv`.
 
 The repository keeps ids, character offsets and verdicts only. The text comes
 from news articles, web pages and Yelp, whose terms are not RAGTruth's to
@@ -38,6 +43,8 @@ SHA256 = {
     "response.jsonl": "e4c2e4ac24fff676d8984cc61c35d791612fadc58015335d97dd632375e18073",
     "source_info.jsonl": "0dffc26ea9f3c1c3d7c7e8336b56ef1646e3cec876edffcca3c9c624d12d578b",
 }
+# `RAGTruth-Enhance/dataset/response.jsonl` in the archive at doi.org/10.5281/zenodo.19249142.
+ENHANCE_SHA256 = "f2ee6935862e54d757fa729120967e12d9e364671b95177a7ac2614ae16ad32b"
 RUN = ("shipped", "lookup", "no_rounding", "no_name_forms", "no_claim_words")
 COLUMNS = [
     "task",
@@ -55,6 +62,9 @@ COLUMNS = [
     "novelty",
     "novelty_inside",
 ]
+# What the new marks change. `response_id` and `start` say which sentence a row is about.
+REMARKED = ["response_id", "start", "marked", "shipped", "lookup", "novelty_inside"]
+Labels = dict[str, list[dict[str, Any]]]
 _CLOCK = re.compile(r"\b(\d{1,2}):(\d{1,2})\b")
 _BREAK = re.compile(r"(?<=[.!?])[\"')]*\s+(?=[A-Z0-9\"'(])")
 
@@ -127,7 +137,28 @@ def picked(data: Path, split: str, count: int | None) -> set[str] | None:
     return set(random.Random(0).sample(ids, count))
 
 
-def rows(data: Path, split: str, only: set[str] | None = None) -> Iterator[dict[str, object]]:
+def new_labels(data: Path, marks: Path) -> Labels:
+    """The new marks by answer, after checking that they are about RAGTruth's own test answers:
+    the same ids, sources and text, so that offsets mean the same, and none left without marks."""
+
+    def read(folder: Path) -> dict[str, dict[str, Any]]:
+        with (folder / "response.jsonl").open(encoding="utf-8") as lines:
+            return {r["id"]: r for r in map(json.loads, lines) if r["split"] == "test"}
+
+    ours = {i: r for i, r in read(data).items() if r["quality"] == "good"}
+    theirs = read(marks)
+    if ours.keys() != theirs.keys():
+        sys.exit(f"{len(ours.keys() ^ theirs.keys())} answers are in only one of the two sets")
+    for i, record in ours.items():
+        if any(record[k] != theirs[i][k] for k in ("source_id", "response")):
+            sys.exit(f"answer {i} differs between the two sets")
+    return {i: r["labels"] for i, r in theirs.items()}
+
+
+def rows(
+    data: Path, split: str, only: set[str] | None = None, labels: Labels | None = None
+) -> Iterator[dict[str, object]]:
+    """One row per sentence, by RAGTruth's marks or by `labels` in their place."""
     sources: dict[str, dict[str, Any]] = {}
     with (data / "source_info.jsonl").open(encoding="utf-8") as lines:
         for line in lines:
@@ -142,13 +173,14 @@ def rows(data: Path, split: str, only: set[str] | None = None) -> Iterator[dict[
             sid = record["source_id"]
             if only is not None and sid not in only:
                 continue
+            marks = record["labels"] if labels is None else labels[record["id"]]
             if sid not in facts:
                 facts[sid] = source_fact(sources[sid]["source_info"])
             for start, end in sentences(record["response"]):
                 sentence = record["response"][start:end]
                 if not re.search(r"\w", sentence):
                     continue
-                hits = [x for x in record["labels"] if x["start"] < end and x["end"] > start]
+                hits = [x for x in marks if x["start"] < end and x["end"] > start]
                 spans = [(x["start"] - start, x["end"] - start) for x in hits]
                 row: dict[str, object] = {
                     "task": sources[sid]["task_type"],
@@ -173,17 +205,26 @@ def main() -> int:
     parser.add_argument("--split", choices=("train", "test"), required=True)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--sources", type=int, help="a fixed random choice of this many sources")
+    parser.add_argument("--marks", type=Path, help="folder with RAGTruth-Enhance's response.jsonl")
     args = parser.parse_args()
-    for name, expected in SHA256.items():
-        found = hashlib.sha256((args.data / name).read_bytes()).hexdigest()
+    if args.marks and args.split != "test":
+        parser.error("the new marks cover the test split only")
+    pinned = {args.data / name: expected for name, expected in SHA256.items()}
+    if args.marks:
+        pinned[args.marks / "response.jsonl"] = ENHANCE_SHA256
+    for path, expected in pinned.items():
+        found = hashlib.sha256(path.read_bytes()).hexdigest()
         if found != expected:
-            sys.exit(f"{name} is not the pinned file: sha256 {found}")
-    out = args.out or HERE / f"ragtruth-{args.split}.csv"
+            sys.exit(f"{path} is not the pinned file: sha256 {found}")
+    labels = new_labels(args.data, args.marks) if args.marks else None
+    out = args.out or HERE / f"ragtruth-{'enhance' if args.marks else args.split}.csv"
     with out.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, COLUMNS, lineterminator="\n")
+        writer = csv.DictWriter(
+            handle, REMARKED if args.marks else COLUMNS, extrasaction="ignore", lineterminator="\n"
+        )
         writer.writeheader()
         count = 0
-        for row in rows(args.data, args.split, picked(args.data, args.split, args.sources)):
+        for row in rows(args.data, args.split, picked(args.data, args.split, args.sources), labels):
             writer.writerow(row)
             count += 1
     print(f"{count} sentences written to {out}")
