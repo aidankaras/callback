@@ -8,12 +8,15 @@
 3. Run again now, every detector gives the verdicts saved in `pairs.csv` and `more.csv`.
 4. Every measured block both READMEs must hold is there, and is what the saved verdicts give.
    Numbers in the running text around the blocks are not read.
-5. Every block that rests on RAGTruth's marks says in the block what the marks miss.
+   The fuller marks must be about the same sentences, and those verdicts refuse the same ones;
+   the saved passages must mark exactly the sentences saved as marked.
+5. Every block that rests on RAGTruth's marks, the first or the fuller ones, says in the block
+   what those marks miss.
 6. The worked example builds as documented (`scripts/demo.py`).
 
 Exits 1 and names the step when any of them fails. What it can't do offline:
-rebuild `ragtruth-test.csv`, which needs the dataset
-(`evals/invented-text/README.md`).
+rebuild `ragtruth-test.csv`, `ragtruth-enhance.csv` and `ragtruth-spans.csv`, which needs the
+datasets (`evals/invented-text/README.md`).
 """
 
 from __future__ import annotations
@@ -123,7 +126,10 @@ def resume_bullets() -> list[str]:
 
 
 def readme_numbers() -> list[str]:
-    made = score.blocks(score.load(FOLDER / "ragtruth-test.csv"), score.load(FOLDER / "pairs.csv"))
+    try:
+        made = score.saved_blocks()
+    except ValueError as error:
+        return [f"the saved sentences and marks do not fit: {error}"]
     wrong: list[str] = []
     for page, needed in score.PAGES.items():
         for name in score.mismatches(page.read_text(encoding="utf-8"), made, needed):
@@ -131,24 +137,47 @@ def readme_numbers() -> list[str]:
     return wrong
 
 
-# What a block must say when it rests on RAGTruth's marks. Written out here, not read from
-# `score.LIMIT`, so that emptying or softening that sentence fails too.
+# What a block must say when it rests on RAGTruth's own marks alone, and when it sets them beside
+# the fuller ones. Written out here, not read from `score.LIMIT` and `score.LIMIT_BOTH`, so that
+# emptying or softening those sentences fails too.
 LIMIT_SAYS = (
     "counts only inventions that people marked",
     "found several times as many invented passages",
     "a refusal of an unmarked sentence may be right",
 )
+LIMIT_BOTH_SAYS = (
+    "counts only inventions that are marked",
+    "hold a third as many passages as the fuller ones",
+    "a language model picked the 58% of answers",
+    "two of their authors reviewed",
+    "some inventions are probably still unmarked",
+)
+ON_BOTH_MARKS = {
+    "headline",
+    "ragtruth",
+    "moved",
+    "suited",
+    "sentences",
+    "flags",
+    "answers",
+    "differences",
+}
 _COMMENT = re.compile(r"<!--.*?(?:-->|$)", re.DOTALL)
 
 
 def without_limit(page: str, unmarked: Collection[str]) -> list[str]:
-    """Names of the page's measured blocks that lack the limit, but for those in `unmarked`,
-    which use no marks. A new block needs the limit until it is known to use none, and a
-    limit inside an HTML comment, which no reader sees, is no limit."""
+    """Names of the page's measured blocks that lack the limit of the marks they use, but for
+    those in `unmarked`, which use none. A new block needs the limit of the first marks until it
+    is known to use others or none, and a limit inside an HTML comment, which no reader sees, is
+    no limit."""
     return [
         name
         for name, text in score.found(page)
-        if name not in unmarked and not all(words in _COMMENT.sub("", text) for words in LIMIT_SAYS)
+        if name not in unmarked
+        and not all(
+            words in _COMMENT.sub("", text)
+            for words in (LIMIT_BOTH_SAYS if name in ON_BOTH_MARKS else LIMIT_SAYS)
+        )
     ]
 
 

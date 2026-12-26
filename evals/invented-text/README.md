@@ -6,25 +6,143 @@ on the front page.
 
 ## What the marks miss
 
-Every rate on RAGTruth here counts a sentence as holding an invention only if RAGTruth's annotators
-marked one. Two later markings of the same answers say those marks miss most inventions:
+Every rate on RAGTruth here counts a sentence as holding an invention only if someone marked one.
+Two later markings of the same answers say that RAGTruth's own marks, the *first marks* below, miss
+most inventions:
 
 - **RAGTruth++** marked 408 of the test answers again, all news summaries and question answering. It
   has 865 invented spans where the marks used here have 86
   ([dataset](https://huggingface.co/datasets/blue-guardrails/ragtruth-plus-plus),
-  [paper that reports both counts](https://arxiv.org/abs/2603.27752)). It states no license.
-- **RAGTruth-Enhance**, by the authors of that paper, covers the whole test split and reports 3.1
-  times as many spans. A language model picked the answers that people then marked again. The paper
-  promises the data on acceptance, but the authors' [toolkit](https://doi.org/10.5281/zenodo.19249142)
-  already holds it, in a record licensed CC BY 4.0.
+  [paper that reports both counts](https://arxiv.org/abs/2603.27752)). It states no license, so it
+  isn't used here.
+- **RAGTruth-Enhance**, by the authors of that paper, covers the whole test split and holds 4,749
+  spans where the first marks have 1,533. These are the *fuller marks* below.
 
-Neither is used here: no row, and no rate worked out from one. So "caught" is the share of *marked*
-inventions, a refusal counted as wrong may be right, and how the rates would move on fuller marks is
-not known. The comparison with the plain lookup rests on the same marks.
+The fuller marks have limits of their own. A language model judged every answer first. Only where it
+disagreed with the first marks, in 1,546 of 2,675 answers, did two of the paper's authors review the
+answer. In the file the marks of all 1,546 differ from the first ones, in place or in kind: in no
+answer the model picked did the authors leave the first marks as they were. So the fuller marks may
+follow the model closely, and the paper doesn't say which model it was or whether the two saw what it
+said. The other answers keep the first marks, and an invention there that the model also passed over
+is still unmarked. [`protocol.md`](protocol.md) has the source, the file hashes and how the rows map.
 
-## Results on RAGTruth's test split
+<!-- measured:moved -->
+Of the 3,658 sentences with a fuller mark, 2,166 (59%) have none of the first marks; 177 of the 1,669 with a first mark lost it. Of the 1,898 refusals by callback's check that the first marks count as wrong, 297 (16%) hold a fuller mark; 20 of the 403 they count as right no longer do. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
 
-By kind of text, for callback's check:
+The passages they add also suit one detector more than another: a smaller share of them holds
+anything that callback or the plain lookup looks at.
+
+<!-- measured:suited -->
+A digit, or a capitalised word after the first word, stands in 37% of the 1,533 passages of the first marks and in 29% of the 4,749 passages of the fuller marks. Of the 2,166 sentences that only the fuller marks mark, word novelty refuses 19.5% [17.4, 21.7], callback's check refuses 13.7% [12.2, 15.4] and the plain lookup refuses 12.4% [10.9, 14.0]. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+So part of the distance between callback and word novelty on the fuller marks comes from what was
+added. That doesn't show which marks are right: people may have overlooked such passages the first
+time, or a model may be quicker to call them invented.
+
+"Caught" is therefore the share of *marked* inventions under either set, and a refusal counted as
+wrong may be right.
+
+## Results on RAGTruth's test split, by the first and the fuller marks
+
+The rules, the measures and the reading were committed before anything was scored on the fuller
+marks. Both sets are about the same 20,330 sentences, and what each detector refuses is the same; only
+the marks differ. The last row has as many refusals in each answer as callback's check, on sentences
+drawn at random, worked out as expected values. The number to compare a rate with is that row under
+the same marks, not the same row under the other marks.
+
+Sentences:
+
+<!-- measured:sentences -->
+| | Caught, first marks | Caught, fuller marks | Caught at the marked words, first marks | Caught at the marked words, fuller marks | Unmarked refused, first marks | Unmarked refused, fuller marks |
+|---|---|---|---|---|---|---|
+| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 20.4% [17.6, 23.3] | 12.9% [11.2, 14.5] | 10.2% [9.5, 10.9] | 9.7% [9.0, 10.4] |
+| plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 20.1% [17.3, 22.8] | 12.3% [10.7, 14.0] | 9.3% [8.6, 9.9] | 8.9% [8.2, 9.5] |
+| word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 24.6% [21.9, 27.3] | 22.4% [20.4, 24.3] | 11.4% [10.3, 12.5] | 10.3% [9.3, 11.5] |
+| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] |  |  | 10.9% [10.2, 11.6] | 10.6% [9.9, 11.3] |
+
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+Caught at the marked words: the sentence was refused, and a word it was refused for stands inside
+the marks. From the first marks to the fuller ones that rate falls by more than a third for callback's
+check and for the plain lookup, and by about a tenth for word novelty.
+
+Where the refusals stand, of all refusals:
+
+<!-- measured:flags -->
+| | On a marked sentence, first marks | On a marked sentence, fuller marks | At the marked words, first marks | At the marked words, fuller marks |
+|---|---|---|---|---|
+| callback's check | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] | 14.8% [12.6, 17.3] | 20.5% [18.1, 23.0] |
+| plain lookup | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] | 15.8% [13.2, 18.5] | 21.2% [18.4, 24.0] |
+| word novelty | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] | 16.1% [14.2, 18.0] | 32.1% [29.9, 34.3] |
+| as many refusals, placed at random | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |  |  |
+
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+The rates at the marked words, here and above, favour word novelty: it refuses for every new word in a
+sentence that is mostly new words, so some of them nearly always stand inside the marks.
+
+`callback build` refuses a whole draft for one sentence, so an answer counts as blocked when at least
+one of its sentences is refused. It can be blocked for the wrong sentence:
+
+<!-- measured:answers -->
+| | Marks | Answers with a marked invention | Blocked | Of those, refused at a marked sentence | Answers without one | Blocked |
+|---|---|---|---|---|---|---|
+| callback's check | first | 943 | 73.0% [69.7, 76.1] | 44.5% [40.5, 48.5] | 1,732 | 39.5% [36.6, 42.1] |
+| callback's check | fuller | 1,582 | 63.5% [60.5, 66.2] | 52.0% [48.5, 55.5] | 1,093 | 33.7% [30.2, 36.9] |
+| plain lookup | first | 943 | 70.3% [67.2, 73.5] | 44.3% [40.4, 48.3] | 1,732 | 36.4% [33.6, 39.1] |
+| plain lookup | fuller | 1,582 | 60.4% [57.6, 63.3] | 50.6% [47.1, 54.2] | 1,093 | 30.8% [27.7, 34.0] |
+| word novelty | first | 943 | 69.4% [65.4, 73.0] | 51.4% [47.0, 55.6] | 1,732 | 31.1% [28.3, 33.7] |
+| word novelty | fuller | 1,582 | 59.4% [55.7, 62.8] | 61.3% [57.6, 64.8] | 1,093 | 23.1% [20.4, 25.8] |
+| as many refusals, placed at random | first | 943 | 73.0% [69.7, 76.1] | 32.4% [30.5, 34.2] | 1,732 | 39.5% [36.6, 42.1] |
+| as many refusals, placed at random | fuller | 1,582 | 63.5% [60.5, 66.2] | 42.9% [41.1, 44.7] | 1,093 | 33.7% [30.2, 36.9] |
+
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+Random refusals block the same answers as callback's check because they are as many in each.
+
+Callback's check minus each of the others, in points:
+
+<!-- measured:differences -->
+| callback's check minus | Marks | Caught | Refusals that held one | Unmarked refused |
+|---|---|---|---|---|
+| plain lookup | first | +0.4 [-0.9, +1.6] | -1.2 [-2.1, -0.3] | +0.9 [+0.6, +1.2] |
+| plain lookup | fuller | +0.9 [+0.2, +1.6] | -0.9 [-1.9, +0.1] | +0.9 [+0.5, +1.2] |
+| word novelty | first | -1.4 [-5.4, +2.7] | +0.8 [-1.4, +3.2] | -1.2 [-2.5, +0.0] |
+| word novelty | fuller | -4.1 [-6.8, -1.3] | -3.0 [-5.8, -0.0] | -0.6 [-1.9, +0.6] |
+| as many refusals, placed at random | first | +7.9 [+5.9, +10.1] | +5.7 [+4.3, +7.3] | -0.7 [-0.9, -0.5] |
+| as many refusals, placed at random | fuller | +4.0 [+2.9, +5.1] | +6.3 [+4.6, +8.0] | -0.9 [-1.1, -0.6] |
+
+Against the plain lookup, by the rule set beforehand: no better on the first marks, no better on the fuller ones.
+
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+"No better" means that both differences from the lookup, caught and unmarked refused, have intervals
+within 3 points of zero. On the fuller marks the check catches slightly more than the lookup and
+refuses slightly more unmarked sentences. Most of the extra refusals come from its list of claim
+words: "recommended" is on it because "Sam recommended me" is a claim in a cover letter, and it is an
+ordinary word about a restaurant.
+
+Sentence by sentence, word novelty does better than callback's check by the fuller marks: it catches
+more, without a clear difference in unmarked sentences refused. Its refusals also hold a marked
+invention slightly more often, but that interval almost reaches zero. By whole answers, callback's
+check blocks a few more of those with a marked invention, and many more of those without one. The rule
+set beforehand covers the lookup only; this is read from the tables. The limit of 77% was chosen on the
+first marks and not again.
+
+The check does find marked sentences more often than chance, by either set of marks.
+
+What this doesn't show: how often callback is right on resumes, how much is invented in text no one
+has marked, or which set of marks is right where they disagree.
+
+## By the first marks only
+
+These tables were not scored again. By kind of text, for callback's check:
 
 <!-- measured:tasks -->
 | Text | Sentences | With a marked invention | Caught | Refusals that held one | Unmarked refused |
@@ -32,18 +150,6 @@ By kind of text, for callback's check:
 | facts to prose | 8,237 | 11% | 20.0% [17.3, 22.9] | 18.0% [15.6, 20.5] | 11.7% [10.9, 12.4] |
 | news summary | 5,084 | 5% | 28.5% [22.5, 35.3] | 12.2% [9.6, 15.1] | 11.2% [9.6, 12.8] |
 | question answering | 7,009 | 7% | 30.0% [22.5, 38.5] | 21.8% [15.4, 28.6] | 7.7% [6.4, 9.1] |
-
-**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
-<!-- /measured -->
-
-How often a refusal points at the invented words, of all refusals:
-
-<!-- measured:pointing -->
-| | Refusals pointing at a marked invention |
-|---|---|
-| callback's check | 14.8% [12.6, 17.3] |
-| plain lookup | 15.8% [13.2, 18.5] |
-| word novelty | 16.1% [14.2, 18.0] |
 
 **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
@@ -62,15 +168,8 @@ With one part removed, and against the plain lookup:
 **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
-<!-- measured:gap -->
-Check minus lookup, in points: caught +0.4 [-0.9, +1.6], unmarked sentences refused +0.9 [+0.6, +1.2]. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
-<!-- /measured -->
-
-Both intervals lie within 3 points of zero, so by the rule set beforehand the check is no better
-than the lookup on this text. It refuses slightly more unmarked sentences. Most of that comes from
-its list of claim words: "recommended" is on it because "Sam recommended me" is a claim in a cover
-letter, and it is an ordinary word about a restaurant. Without rounding the check would catch a
-little more here, since a rounded number that people marked as wrong can still match.
+Without rounding the check would catch a little more here, since a rounded number that people
+marked as wrong can still match.
 
 The adapter reads the source in the check's favour, and some refusals are its fault: a source that
 says "CA" does not back "California", and "Monday" does not back "Mondays".
@@ -186,8 +285,11 @@ models in general.
 | File | What it is |
 |---|---|
 | `detectors.py` | the shipped check, the check with one part removed, the two baselines |
-| `ragtruth.py` | turns RAGTruth into `ragtruth-test.csv` |
+| `ragtruth.py` | turns RAGTruth into `ragtruth-test.csv`, and the fuller marks into `ragtruth-enhance.csv` |
 | `ragtruth-test.csv` | 20,330 sentences as ids, offsets and verdicts: 0 let through, 1 refused, 2 refused and pointing at a marked span |
+| `ragtruth-enhance.csv` | for the same sentences in the same order, what the fuller marks change: whether one is marked, and whether a refusal points at it |
+| `ragtruth-spans.csv` | every marked passage of both sets, as offsets, and whether it holds a digit or a capitalised word after its first word |
+| `answers.py` | the measures on both sets of marks: sentences caught, answers blocked, refusals on a marked passage, refusals at random |
 | `facts.csv`, `pairs.py`, `pairs.csv` | the invented facts, the templates, the bullets with verdicts |
 | `entailment.py`, `entailment.csv`, `entailment-ragtruth.csv` | the small model's answers |
 | `more.py`, `more.csv` | the second set: near misses of the extra rules, and six wordings of each change |
@@ -196,6 +298,11 @@ models in general.
 
 The sentences themselves are not here. They come from news articles, web pages and Yelp, whose terms
 RAGTruth's MIT license can't pass on.
+
+`ragtruth-enhance.csv` and the fuller marks in `ragtruth-spans.csv` are derived from *A toolkit for ase 2026 research track paper RT4CHART*, creators
+given as "Anonymous", [doi.org/10.5281/zenodo.19249142](https://doi.org/10.5281/zenodo.19249142), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: its marked spans are reduced to
+yes or no for each sentence and each refusal, and to offsets with a yes or no; its texts are left out.
 
 ## Run it again
 
@@ -211,4 +318,12 @@ RAGTruth at commit `c103204b9ce28d6bbad859304bf30de72b8ed8fe` into a folder and 
 
 ```bash
 uv run python evals/invented-text/ragtruth.py --data FOLDER --split test
+```
+
+For `ragtruth-enhance.csv` and `ragtruth-spans.csv`, take `RAGTruth-Enhance/dataset/response.jsonl` out of the
+[archive](https://doi.org/10.5281/zenodo.19249142) into a second folder and add it. Both files' hashes
+are checked first:
+
+```bash
+uv run python evals/invented-text/ragtruth.py --data FOLDER --split test --marks SECOND_FOLDER
 ```

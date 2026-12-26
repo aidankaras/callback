@@ -12,7 +12,8 @@ test split was opened.
 
 NEW holds the `response.jsonl` of RAGTruth-Enhance, the same answers marked again (`protocol.md`,
 addition of 2026-12-26). Its marks then take the place of RAGTruth's, and only what differs from
-`ragtruth-test.csv` is saved, to `ragtruth-enhance.csv`.
+`ragtruth-test.csv` is saved, to `ragtruth-enhance.csv`. Beside it, `ragtruth-spans.csv` lists every
+marked passage of both sets.
 
 The repository keeps ids, character offsets and verdicts only. The text comes
 from news articles, web pages and Yelp, whose terms are not RAGTruth's to
@@ -64,6 +65,9 @@ COLUMNS = [
 ]
 # What the new marks change. `response_id` and `start` say which sentence a row is about.
 REMARKED = ["response_id", "start", "marked", "shipped", "lookup", "novelty_inside"]
+SPANS = ["marks", "response_id", "start", "end", "visible"]
+_VISIBLE = re.compile(r"\d|(?<![\w+#.-])[A-Z]")
+_FIRST_WORD = re.compile(r"[^A-Za-z\d]*[A-Za-z][\w+#.-]*")
 Labels = dict[str, list[dict[str, Any]]]
 _CLOCK = re.compile(r"\b(\d{1,2}):(\d{1,2})\b")
 _BREAK = re.compile(r"(?<=[.!?])[\"')]*\s+(?=[A-Z0-9\"'(])")
@@ -155,6 +159,27 @@ def new_labels(data: Path, marks: Path) -> Labels:
     return {i: r["labels"] for i, r in theirs.items()}
 
 
+def visible(passage: str) -> bool:
+    """Whether a passage holds something callback or the plain lookup could look at: a digit, or a
+    capitalised word after its first word."""
+    first = _FIRST_WORD.match(passage)
+    after = passage[first.end() :] if first else passage
+    return bool(re.search(r"\d", passage) or _VISIBLE.search(after))
+
+
+def spans(data: Path, labels: Labels) -> Iterator[dict[str, object]]:
+    """Every passage marked in the answers of `labels`, by RAGTruth's own marks and by those."""
+    with (data / "response.jsonl").open(encoding="utf-8") as lines:
+        answers = {r["id"]: r for r in map(json.loads, lines) if r["id"] in labels}
+    first = {i: answers[i]["labels"] for i in labels}
+    for name, marks in (("first", first), ("fuller", labels)):
+        for i, found in marks.items():
+            for x in sorted(found, key=lambda x: (x["start"], x["end"])):
+                passage = answers[i]["response"][x["start"] : x["end"]]
+                values = (name, i, x["start"], x["end"], int(visible(passage)))
+                yield dict(zip(SPANS, values, strict=True))
+
+
 def rows(
     data: Path, split: str, only: set[str] | None = None, labels: Labels | None = None
 ) -> Iterator[dict[str, object]]:
@@ -228,6 +253,11 @@ def main() -> int:
             writer.writerow(row)
             count += 1
     print(f"{count} sentences written to {out}")
+    if labels is not None:
+        with out.with_name("ragtruth-spans.csv").open("w", encoding="utf-8", newline="") as handle:
+            passages = csv.DictWriter(handle, SPANS, lineterminator="\n")
+            passages.writeheader()
+            passages.writerows(spans(args.data, labels))
     return 0
 
 

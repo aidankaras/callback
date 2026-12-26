@@ -50,6 +50,7 @@ class Tally:
 
         return {
             "caught": share(self.on_marked, self.marked),
+            "caught_inside": share(self.inside, self.marked),
             "held": share(self.on_marked, self.flags),
             "inside": share(self.inside, self.flags),
             "unmarked_refused": share(self.flags - self.on_marked, self.sentences - self.marked),

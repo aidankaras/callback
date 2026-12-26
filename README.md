@@ -9,24 +9,32 @@ in it refuses the draft if it finds a number, date, known tool or name that no c
 **How much invented text gets past a check like that?**
 
 <!-- measured:headline -->
-On 20,330 sentences written by language models, in which people had marked invented parts, the check caught **24%** of the 1,669 sentences with a marked invention, 20% by pointing at the invented words, and let 76% through. Of the 2,301 sentences it refused, **18%** held a marked one. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
+On 20,330 sentences written by language models, the check caught **24%** of the 1,669 in which people had marked an invention, and **19%** of the 3,658 with one after the same answers were marked again, more fully. The others went through. Counting only refusals for a word inside the marked ones, it caught 20% by the first marks and **13%** by the fuller ones. Of the 2,301 sentences it refused, **18%** held a marked invention by the first marks and **30%** by the fuller ones; as many refusals placed at random in the same answers would have held one 12% and 23% of the time. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
 <!-- measured:ragtruth -->
-| | Marked inventions caught | Caught at the invented words | Refusals that held a marked one | Unmarked sentences refused |
+| | Caught, first marks | Caught, fuller marks | Refusals that held one, first marks | Refusals that held one, fuller marks |
 |---|---|---|---|---|
-| callback's check | 24.1% [21.4, 27.2] | 20.4% [17.6, 23.3] | 17.5% [15.2, 20.0] | 10.2% [9.5, 10.9] |
-| plain lookup | 23.8% [21.1, 26.6] | 20.1% [17.3, 22.8] | 18.7% [16.0, 21.4] | 9.3% [8.6, 9.9] |
-| word novelty | 25.6% [22.8, 28.4] | 24.6% [21.9, 27.3] | 16.7% [14.8, 18.7] | 11.4% [10.3, 12.5] |
-| refusing at random, as often | 11.3% | | 8.2% | 11.3% |
+| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] |
+| plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] |
+| word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] |
+| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |
 
-**Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
 The sentences are the test split of [RAGTruth](https://github.com/ParticleMedia/RAGTruth): web
-answers, news summaries and business descriptions, not resumes. Brackets are 95% intervals. On this
-text callback is no better than a plain lookup that asks whether each number and capitalised word
-stands in the source. What its extra rules are worth shows on resume bullets, below.
+answers, news summaries and business descriptions, not resumes. The first marks are RAGTruth's own.
+The fuller ones, [RAGTruth-Enhance](https://doi.org/10.5281/zenodo.19249142), are a later marking of
+the same answers. Brackets are 95% intervals.
+
+By either set of marks callback is no better than a plain lookup that asks whether each number and
+capitalised word stands in the source: the differences lie within the 3 points
+[set beforehand](evals/invented-text/protocol.md) as too small to count. By the fuller marks word novelty, a cruder rule that refuses
+a sentence when more than 77% of its content words are absent from the source, catches more than
+callback does. A refusal holds a marked invention more often by the fuller marks mostly because more
+sentences are marked: the last row, refusing at random, rises about as much. What callback's extra rules are
+worth shows on resume bullets, below.
 
 ```bash
 uv run --locked python scripts/check.py   # compares the tables here with the saved data, offline
@@ -118,8 +126,9 @@ postings on employers' own boards and keeps a record of what was sent.
 
 - **No rate for real resumes.** The measured rates come from other kinds of text, and the resume
   bullets are built from templates. Whether the tool helps anyone get an interview is unknown.
-- **The marks are not perfect.** People marked the sentences, and some inventions are probably
-  unmarked, so a few of the wrong refusals may be right.
+- **The marks are not perfect.** The first marks miss more than half of the sentences that the fuller
+  ones mark, so some refusals they count as wrong may be right. The fuller marks came about with a
+  language model's help, and probably still miss some inventions.
 - **A false fact passes.** The check compares a draft with what the candidate confirmed, and
   nothing else.
 - **Little recorded use.** The history records one real resume built with it (#17) and no outside users.

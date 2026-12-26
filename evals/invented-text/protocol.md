@@ -89,6 +89,17 @@ Added after the results were known:
 - On 2026-12-26, what the marks miss, beside every rate that rests on them, and "marked" in the
   labels of those rates. No rate changed.
 - On the same day, the test split scored again on fuller marks, by the rules in the last section.
+  Refusing at random now means as many refusals in each answer as the check has there; before, it
+  meant as many over all sentences. The rate "caught at the invented words", now "caught at the
+  marked words", moved from the front page's table to its first paragraph and the table in
+  `README.md` here. It is not among the measures above, was at first left out of the pages, and was
+  put back after a review: it is a share of the marked sentences, not of the refusals, and it falls
+  further than "caught" does. The count of sentences and refusals that the two sets of marks judge
+  differently was added after the results were known, and so was what kind of passage the fuller
+  marks add and who refuses those sentences. Two
+  corrections in that section after a second reader's recount, neither touching a rule or a rate: the
+  old spans not kept are 310 and 156, not 309 and 155, which counted a span listed twice as one; and
+  the inventions still unmarked for sure are those in answers that were not reviewed.
 
 ## Addition of 2026-12-15: what the extra rules let in, and other wordings
 
@@ -144,15 +155,15 @@ fewer than 0.5% left in dispute. The paper doesn't say whether the two saw the m
 the old marks while reviewing, how often they agreed before talking, or whether the model was the
 detector the paper presents. In the file, exactly 1,546 answers have marks that differ from the old
 ones, so in no answer the model picked did the authors leave the old marks as they were. The new
-marks are fuller. They are not independent of a model, and an invention that both the model and the
-first annotators missed is still unmarked.
+marks are fuller. They are not independent of a model, and in the answers that were not reviewed, an
+invention that the model also passed over is still unmarked.
 
 **How the rows map.** The file holds 2,675 answers. They are the 2,675 test answers scored above,
 by id, with the same source and the same text to the letter, so the sentences and offsets are the
 same 20,330. RAGTruth's test split has 25 more, all with `quality` other than `good`, which were
 never scored here; no answer of the new file is without a partner. Marked spans go from 1,533 to
 4,749, and answers with at least one from 943 to 1,582: 676 answers gain their first mark and 37 lose
-their last. Of the old spans, 309 are not in the new file with the same start and end, and 155 of
+their last. Of the old spans, 310 are not in the new file with the same start and end, and 156 of
 those overlap no new span.
 
 **Rules kept.** Sentences, "marked", the adapter, the detectors and the limit of 77% stay as they

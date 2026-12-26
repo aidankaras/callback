@@ -68,5 +68,5 @@ answers:
     - {source_id: r, response_id: r1, sentences: [[0, 0]]}
   # As fractions.
   rates:
-    shipped: {caught: 1/4, held: 1/4, inside: 1/4, unmarked_refused: 3/8, blocked: 2/3, blocked_there: 1/2, clean_blocked: 1/2}
+    shipped: {caught: 1/4, caught_inside: 1/4, held: 1/4, inside: 1/4, unmarked_refused: 3/8, blocked: 2/3, blocked_there: 1/2, clean_blocked: 1/2}
     random: {caught: 1/3, held: 1/3, unmarked_refused: 1/3, blocked: 2/3, blocked_there: 7/12, clean_blocked: 1/2}

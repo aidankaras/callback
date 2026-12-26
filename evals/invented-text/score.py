@@ -4,7 +4,9 @@
     uv run python evals/invented-text/score.py --write    # put them into README.md
 
 Needs no network and no text: `ragtruth-test.csv` holds ids, offsets and
-verdicts, `pairs.csv` the synthetic bullets. Every figure in the README stands
+verdicts, `ragtruth-enhance.csv` what fuller marks on the same sentences change,
+`ragtruth-spans.csv` the places of the marked passages of both sets,
+`pairs.csv` the synthetic bullets. Every figure in the README stands
 between `<!-- measured:NAME -->` markers and is compared with this output by
 `scripts/check.py`.
 """
@@ -20,6 +22,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import astuple, dataclass
 from pathlib import Path
 
+import answers
 import pairs as resume_bullets
 
 HERE = Path(__file__).resolve().parent
@@ -28,10 +31,14 @@ ROOT = HERE.parent.parent
 PAGES = {
     ROOT / "README.md": ("headline", "ragtruth", "seen", "rules", "model_line"),
     HERE / "README.md": (
+        "moved",
+        "suited",
+        "sentences",
+        "flags",
+        "answers",
+        "differences",
         "tasks",
-        "pointing",
         "parts",
-        "gap",
         "implicit",
         "changes",
         "true_forms",
@@ -44,10 +51,18 @@ PAGES = {
 }
 MODEL_ROWS = HERE / "entailment-ragtruth.csv"
 
-# Ends every block that rests on RAGTruth's marks. README.md in this folder has the sources.
+# Ends every block that rests on RAGTruth's own marks alone. README.md in this folder has the
+# sources.
 LIMIT = (
     '**Limit:** "caught" counts only inventions that people marked. Later marking found several '
     "times as many invented passages, so a refusal of an unmarked sentence may be right."
+)
+# Ends every block that sets RAGTruth's own marks, the first ones, beside the fuller ones.
+LIMIT_BOTH = (
+    '**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as '
+    "many passages as the fuller ones. For the fuller ones a language model picked the 58% of "
+    "answers that two of their authors reviewed; the rest kept the first marks, so some "
+    "inventions are probably still unmarked."
 )
 
 # The share of new words above which the word-novelty baseline refuses. Chosen
@@ -206,6 +221,10 @@ def _pct(value: float) -> str:
     return f"{100 * value:.0f}%"
 
 
+def _points(value: float, bounds: tuple[float, float]) -> str:
+    return f"{100 * value:+.1f} [{100 * bounds[0]:+.1f}, {100 * bounds[1]:+.1f}]"
+
+
 def _with(value: float, bounds: tuple[float, float]) -> str:
     return f"{100 * value:.1f}% [{100 * bounds[0]:.1f}, {100 * bounds[1]:.1f}]"
 
@@ -228,58 +247,217 @@ def with_model(rows: Sequence[Saved]) -> list[Saved]:
     return [{**x, "entailment": answer} for x, answer in keyed if answer is not None]
 
 
-def blocks(rows: Sequence[Saved], pairs: Sequence[Saved]) -> dict[str, str]:
+def remarked(rows: Sequence[Saved], new: Sequence[Saved]) -> list[Saved]:
+    """The saved sentences with the fuller marks in place of the first. Refuses marks that are
+    not about the same sentences in the same order, or verdicts that refuse other sentences."""
+    if len(rows) != len(new):
+        raise ValueError(f"{len(rows)} sentences saved, {len(new)} marked again")
+    out: list[Saved] = []
+    for row, again in zip(rows, new, strict=True):
+        where = f"answer {row['response_id']}, sentence at {row['start']}"
+        if any(row[k] != again[k] for k in ("response_id", "start")):
+            raise ValueError(f"{where}: the new marks are about another sentence")
+        if any((row[d] == "0") != (again[d] == "0") for d in ("shipped", "lookup")):
+            raise ValueError(f"{where}: refused in one file only")
+        kept = {k: row[k] for k in ("task", "source_id", "end", "novelty")}
+        out.append({**kept, **again})
+    return out
+
+
+def blocks(
+    rows: Sequence[Saved], pairs: Sequence[Saved], new: Sequence[Saved], spans: Sequence[Saved]
+) -> dict[str, str]:
     """Every measured passage of the READMEs, by name.
 
-    Whatever is not built from the resume bullets alone rests on RAGTruth's marks, so it
-    ends with their limit.
+    Whatever is not built from the resume bullets alone rests on people's marks, so it ends
+    with the limit of the marks it uses.
     """
-    marked = {
-        name: f"{text}\n\n{LIMIT}" if text.startswith("|") else f"{text} {LIMIT}"
-        for name, text in ragtruth_blocks(rows).items()
+
+    def ending(texts: dict[str, str], limit: str) -> dict[str, str]:
+        return {
+            name: f"{text}\n\n{limit}" if text.startswith("|") else f"{text} {limit}"
+            for name, text in texts.items()
+        }
+
+    return {
+        **ending(both_marks_blocks(rows, new, spans), LIMIT_BOTH),
+        **ending(ragtruth_blocks(rows), LIMIT),
+        **pair_blocks(pairs),
     }
-    return {**marked, **pair_blocks(pairs)}
+
+
+COMPARED = {
+    "shipped": "callback's check",
+    "lookup": "plain lookup",
+    "novelty": "word novelty",
+    answers.AT_RANDOM: "as many refusals, placed at random",
+}
+
+
+def _moved(rows: Sequence[Saved], again: Sequence[Saved]) -> str:
+    """How many sentences, and how many refusals, the fuller marks count otherwise."""
+
+    def tally(first: str, fuller: str | None = None, *, refused: bool = False) -> int:
+        return sum(
+            a["marked"] == first
+            and fuller in (None, b["marked"])
+            and (not refused or a["shipped"] != "0")
+            for a, b in zip(rows, again, strict=True)
+        )
+
+    gained, lost = tally("0", "1"), tally("1", "0")
+    fuller = gained + tally("1", "1")
+    wrong, now_held = tally("0", refused=True), tally("0", "1", refused=True)
+    return (
+        f"Of the {fuller:,} sentences with a fuller mark, {gained:,} ({_pct(gained / fuller)}) "
+        f"have none of the first marks; {lost:,} of the {tally('1'):,} with a first mark lost it. "
+        f"Of the {wrong:,} refusals by callback's check that the first marks count as wrong, "
+        f"{now_held:,} ({_pct(now_held / wrong)}) hold a fuller mark; "
+        f"{tally('1', '0', refused=True):,} of the {tally('1', refused=True):,} they count as "
+        f"right no longer do."
+    )
+
+
+def _overlap_the_marked(part: Sequence[Saved], spans: Sequence[Saved], name: str) -> None:
+    """Refuses passages that don't mark exactly the sentences saved as marked."""
+    places: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for x in spans:
+        places[x["response_id"]].append((int(x["start"]), int(x["end"])))
+    for row in part:
+        start, end = int(row["start"]), int(row["end"])
+        hit = any(a < end and b > start for a, b in places[row["response_id"]])
+        if hit != (row["marked"] == "1"):
+            where = f"answer {row['response_id']}, sentence at {start}"
+            raise ValueError(f"{where}: the {name} marks and their passages disagree")
+
+
+def _suited(marks: dict[str, Sequence[Saved]], spans: Sequence[Saved]) -> str:
+    """What kind of passage the fuller marks add, and who refuses the sentences they add."""
+    seen: list[str] = []
+    for name, part in marks.items():
+        passages = [x for x in spans if x["marks"] == name]
+        _overlap_the_marked(part, passages, name)
+        share = sum(x["visible"] == "1" for x in passages) / len(passages)
+        seen.append(f"{_pct(share)} of the {len(passages):,} passages of the {name} marks")
+    both = zip(marks["first"], marks["fuller"], strict=True)
+    added = [b for a, b in both if (a["marked"], b["marked"]) == ("0", "1")]
+    detectors = ("novelty", "shipped", "lookup")
+    bounds = intervals(added, detectors)
+    said = [
+        f"{COMPARED[d]} refuses " + _with(count(added, d).rates()["recall"], bounds[d]["recall"])
+        for d in detectors
+    ]
+    return (
+        f"A digit, or a capitalised word after the first word, stands in {seen[0]} and in "
+        f"{seen[1]}. Of the {len(added):,} sentences that only the fuller marks mark, "
+        f"{said[0]}, {said[1]} and the {said[2]}."
+    )
+
+
+def both_marks_blocks(
+    rows: Sequence[Saved], new: Sequence[Saved], spans: Sequence[Saved]
+) -> dict[str, str]:
+    """The passages that set the first marks beside the fuller ones, before their limit."""
+    marks: dict[str, Sequence[Saved]] = {"first": rows, "fuller": remarked(rows, new)}
+    by_source = {
+        m: {d: answers.by_source(part, d, verdict) for d in COMPARED} for m, part in marks.items()
+    }
+    sums = {m: {d: answers.total(p.values()) for d, p in by_source[m].items()} for m in marks}
+    rates = {m: {d: t.rates() for d, t in sums[m].items()} for m in marks}
+    bounds = {m: answers.intervals(by_source[m]) for m in marks}
+
+    def table(
+        columns: dict[str, str],
+    ) -> str:
+        """One row per detector, each rate by the first and then by the fuller marks. A random
+        refusal is for no word, so it has no rate at the marked words."""
+        lines = [
+            "| | " + " | ".join(f"{c}, {m} marks" for c in columns.values() for m in marks) + " |",
+            "|---" * (1 + 2 * len(columns)) + "|",
+        ]
+        for d, label in COMPARED.items():
+            cells = [
+                ""
+                if d == answers.AT_RANDOM and "inside" in k
+                else _with(rates[m][d][k], bounds[m][d][k])
+                for k in columns
+                for m in marks
+            ]
+            lines.append(f"| {label} | " + " | ".join(cells) + " |")
+        return "\n".join(lines)
+
+    first, fuller = (sums[m]["shipped"] for m in marks)
+    a, b = (rates[m]["shipped"] for m in marks)
+    chance = [_pct(rates[m][answers.AT_RANDOM]["held"]) for m in marks]
+    out = {
+        "headline": (
+            f"On {first.sentences:,} sentences written by language models, the check caught "
+            f"**{_pct(a['caught'])}** of the {first.marked:,} in which people had marked an "
+            f"invention, and **{_pct(b['caught'])}** of the {fuller.marked:,} with one after the "
+            f"same answers were marked again, more fully. The others went through. Counting only "
+            f"refusals for a word inside the marked ones, it caught {_pct(a['caught_inside'])} by "
+            f"the first marks and **{_pct(b['caught_inside'])}** by the fuller ones. Of the "
+            f"{first.flags:,} sentences it refused, **{_pct(a['held'])}** held a marked invention "
+            f"by the first marks and **{_pct(b['held'])}** by the fuller ones; as many refusals "
+            f"placed at random in the same answers would have held one {chance[0]} and "
+            f"{chance[1]} of the time."
+        ),
+        "moved": _moved(rows, marks["fuller"]),
+        "suited": _suited(marks, spans),
+        "ragtruth": table({"caught": "Caught", "held": "Refusals that held one"}),
+        "sentences": table(
+            {
+                "caught": "Caught",
+                "caught_inside": "Caught at the marked words",
+                "unmarked_refused": "Unmarked refused",
+            }
+        ),
+        "flags": table({"held": "On a marked sentence", "inside": "At the marked words"}),
+    }
+    lines = [
+        "| | Marks | Answers with a marked invention | Blocked | Of those, refused at a marked "
+        "sentence | Answers without one | Blocked |",
+        "|---" * 7 + "|",
+    ]
+    for d, label in COMPARED.items():
+        for m in marks:
+            t, r, i = sums[m][d], rates[m][d], bounds[m][d]
+            lines.append(
+                f"| {label} | {m} | {t.answers:,} | {_with(r['blocked'], i['blocked'])} "
+                f"| {_with(r['blocked_there'], i['blocked_there'])} "
+                f"| {t.clean:,} | {_with(r['clean_blocked'], i['clean_blocked'])} |"
+            )
+    out["answers"] = "\n".join(lines)
+    lines = [
+        "| callback's check minus | Marks | Caught | Refusals that held one | Unmarked refused |",
+        "|---" * 5 + "|",
+    ]
+    for d, label in COMPARED.items():
+        if d == "shipped":
+            continue
+        for m in marks:
+            cells = [
+                _points(rates[m]["shipped"][k] - rates[m][d][k], bounds[m][f"shipped-{d}"][k])
+                for k in ("caught", "held", "unmarked_refused")
+            ]
+            lines.append(f"| {label} | {m} | " + " | ".join(cells) + " |")
+    words = [
+        answers.reading(gap["caught"], gap["unmarked_refused"])
+        for gap in (bounds[m]["shipped-lookup"] for m in marks)
+    ]
+    lines += [
+        "",
+        f"Against the plain lookup, by the rule set beforehand: {words[0]} on the first marks, "
+        f"{words[1]} on the fuller ones.",
+    ]
+    out["differences"] = "\n".join(lines)
+    return out
 
 
 def ragtruth_blocks(rows: Sequence[Saved]) -> dict[str, str]:
-    """The passages that use RAGTruth's marks, before their limit is added."""
+    """The passages that use RAGTruth's own marks alone, before their limit is added."""
     out: dict[str, str] = {}
-    main = ("shipped", "lookup", "novelty")
-    bounds = intervals(rows, tuple(NAMES))
     got = {d: count(rows, d) for d in NAMES}
-    s = got["shipped"]
-    r = s.rates()
-    out["headline"] = (
-        f"On {s.marked + s.unmarked:,} sentences written by language models, in which people had "
-        f"marked invented parts, the check caught **{_pct(r['recall'])}** of the "
-        f"{s.marked:,} sentences with a marked invention, {_pct(r['located'])} by pointing at the "
-        f"invented words, and let {_pct(1 - r['recall'])} through. "
-        f"Of the {s.refused:,} sentences it refused, **{_pct(r['precision'])}** held a marked one."
-    )
-    table = [
-        "| | Marked inventions caught | Caught at the invented words | Refusals that held "
-        "a marked one | Unmarked sentences refused |",
-        "|---|---|---|---|---|",
-    ]
-    order = ("recall", "located", "precision", "false_refusals")
-    for d in main:
-        rates = got[d].rates()
-        table.append(
-            f"| {NAMES[d]} | " + " | ".join(_with(rates[k], bounds[d][k]) for k in order) + " |"
-        )
-    rate = s.refused / (s.marked + s.unmarked)
-    table.append(
-        f"| refusing at random, as often | {100 * rate:.1f}% | | {100 * r['prevalence']:.1f}% "
-        f"| {100 * rate:.1f}% |"
-    )
-    out["ragtruth"] = "\n".join(table)
-    out["pointing"] = "\n".join(
-        ["| | Refusals pointing at a marked invention |", "|---|---|"]
-        + [
-            f"| {NAMES[d]} | {_with(got[d].rates()['pointing'], bounds[d]['pointing'])} |"
-            for d in main
-        ]
-    )
     tasks = [
         "| Text | Sentences | With a marked invention | Caught | Refusals that held one "
         "| Unmarked refused |",
@@ -308,14 +486,6 @@ def ragtruth_blocks(rows: Sequence[Saved]) -> dict[str, str]:
             f"| {100 * t['false_refusals']:.1f}% |"
         )
     out["parts"] = "\n".join(parts)
-    gap = bounds["shipped-lookup"]
-    lk = got["lookup"].rates()
-    out["gap"] = (
-        f"Check minus lookup, in points: caught {100 * (r['recall'] - lk['recall']):+.1f} "
-        f"[{100 * gap['recall'][0]:+.1f}, {100 * gap['recall'][1]:+.1f}], unmarked sentences "
-        f"refused {100 * (r['false_refusals'] - lk['false_refusals']):+.1f} "
-        f"[{100 * gap['false_refusals'][0]:+.1f}, {100 * gap['false_refusals'][1]:+.1f}]."
-    )
     strict = [{**x, "marked": "0"} if x["implicit_only"] == "1" else x for x in rows]
     dropped = len([x for x in rows if x["implicit_only"] == "1"])
     i = count(strict, "shipped").rates()
@@ -346,12 +516,12 @@ def ragtruth_blocks(rows: Sequence[Saved]) -> dict[str, str]:
         f"{c.marked + c.unmarked:,} sentences from {len({x['source_id'] for x in both})} sources, "
         f"{c.marked} of them with a marked invention."
     )
-    answers = load(HERE / "entailment.csv")
-    meaning = [x for x in answers if x["kind"] in ("direction", "negation", "scope")]
+    asked = load(HERE / "entailment.csv")
+    meaning = [x for x in asked if x["kind"] in ("direction", "negation", "scope")]
     seen = sum(int(x["entailment"]) for x in meaning)
     m = c.rates()
-    owner = len([x for x in answers if x["kind"] == "ownership" and x["entailment"] == "0"])
-    percents = [x for x in answers if x["kind"] == "percent"]
+    owner = len([x for x in asked if x["kind"] == "ownership" and x["entailment"] == "0"])
+    percents = [x for x in asked if x["kind"] == "percent"]
     wrong = sum(int(x["entailment"]) for x in percents)
     out["model_line"] = (
         f"A small open entailment model, asked about the same bullets, refused {seen} of the "
@@ -407,11 +577,11 @@ def pair_blocks(pairs: Sequence[Saved]) -> dict[str, str]:
         f"{changed} changed and {true} true bullets got through. Over all pairs of one of each, "
         f"the changed bullet had more differing words in {_pct(ahead)} (ties count half)."
     )
-    answers = load(HERE / "entailment.csv")
+    asked = load(HERE / "entailment.csv")
     model = ["| Bullet | Small model refuses | callback refuses |", "|---|---|---|"]
     for supported, names in (("1", FORM_NAMES), ("0", CHANGE_NAMES)):
         for kind, label in names.items():
-            part = [x for x in answers if x["supported"] == supported and x["kind"] == kind]
+            part = [x for x in asked if x["supported"] == supported and x["kind"] == kind]
             said = f"{sum(int(x['entailment']) for x in part)} of {len(part)}"
             prefix = "true: " if supported == "1" else "changed: "
             model.append(f"| {prefix}{label} | {said} | {refused(supported, kind, 'shipped')} |")
@@ -530,12 +700,20 @@ def fill(readme: str, expected: dict[str, str]) -> str:
     )
 
 
+def saved_blocks() -> dict[str, str]:
+    """Every block, from the files in this folder."""
+    files = ("ragtruth-test.csv", "pairs.csv", "ragtruth-enhance.csv", "ragtruth-spans.csv")
+    return blocks(*(load(HERE / name) for name in files))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--write", action="store_true", help="update both READMEs")
-    parser.add_argument("--rows", type=Path, default=HERE / "ragtruth-test.csv")
+    parser.add_argument("--rows", type=Path, help="other saved sentences, on their own marks")
     args = parser.parse_args()
-    made = blocks(load(args.rows), load(HERE / "pairs.csv"))
+    if args.rows and args.write:
+        parser.error("the READMEs hold the test split only")
+    made = ragtruth_blocks(load(args.rows)) if args.rows else saved_blocks()
     for name, text in made.items():
         print(f"[{name}]\n{text}\n")
     if args.write:
