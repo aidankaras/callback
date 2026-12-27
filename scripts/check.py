@@ -12,15 +12,19 @@
 5. Every block that rests on RAGTruth's marks, the first or the fuller ones, says in the block
    what those marks miss.
 6. The front page's passage on the second reader, between its two markers, is word for word what
-   `second_reader_passage` makes of the saved answers (`evals/meaning/`,
-   `docs/example/read-again-tries.json`). To change it, change it there.
-7. The front page's section on how well the check works opens with its measured block, summary
+   `second_reader_passage` makes of the saved answers in `evals/meaning/`. To change it, change it
+   there.
+7. `docs/how-it-works.md` and `docs/limitations.md` give the same counts, and those of the earlier
+   tries in `docs/example/read-again-tries.json`.
+8. Outside of its measured block the front page says one thing of worked-out percentages, and
+   `more.csv` shows it.
+9. The front page's section on how well the check works opens with its measured block, summary
    included, and no text outside of that block has the words of `_COMPARES`. That is a short
    list: it stops the usual comparisons ("better than a lookup"), not every way to make one.
-8. Every other number in digits on the front page stands in a phrase of `PHRASES`, and the words
-   given there in the file they are from: the worked example's output, `docs/install.md` or
-   `docs/limitations.md`. Numbers in words are not read, nor those in the other pages' text.
-9. The worked example runs as documented (`scripts/demo.py`).
+10. Every other number in digits on the front page stands in a phrase of `PHRASES`, and the words
+    given there in the file they are from: the worked example's output, `docs/install.md` or
+    `docs/limitations.md`. Numbers in words are not read, nor those in the other pages' text.
+11. The worked example runs as documented (`scripts/demo.py`).
 
 Exits 1 and names the step when any of them fails. What it can't do offline:
 rebuild `ragtruth-test.csv`, `ragtruth-enhance.csv` and `ragtruth-spans.csv`, which needs the
@@ -217,6 +221,8 @@ def _second_reader_scores() -> ModuleType:
     spec = importlib.util.spec_from_file_location("meaning_score", folder / "score.py")
     if spec is None or spec.loader is None:
         raise ImportError(f"{folder / 'score.py'} can't be loaded")
+    for name in ("bullets", "run", "fragments"):  # those loaded from another folder
+        sys.modules.pop(name, None)
     module = importlib.util.module_from_spec(spec)
     sys.modules["meaning_score"] = module
     sys.path.insert(0, str(folder))
@@ -228,47 +234,86 @@ def _second_reader_scores() -> ModuleType:
 
 
 SECOND_READER = ("<!-- second-reader -->", "<!-- /second-reader -->")
-_FIRST_PERSON = re.compile(r"\b(?:I|my|me|myself)\b", re.IGNORECASE)
+
+
+def _times(share: Any) -> str:
+    return "every time" if share.part == share.whole else f"{share.part} times"
 
 
 def second_reader_passage() -> str:
-    """What the front page says of the second reader, from the answers saved in the repository."""
+    """What the front page says of the second reader, from the answers saved in the repository.
+    The words around the numbers are held to them too: it raises when they no longer fit."""
     meaning = _second_reader_scores()
-    scored = [r.rows for r in meaning.everything(2).values()]
-    # The passage says that these facts are full sentences ("I helped ..."). This holds them to a
-    # first-person word, not to the rest of a sentence.
-    if not all(_FIRST_PERSON.search(f) for x in scored[0] for f in x.bullet.facts):
-        raise ValueError("a fact of round 2 is not in the first person, as the front page says")
-    found, flagged = ([f(rows) for rows in scored] for f in (meaning.found, meaning.flagged))
-    earlier = [
-        meaning.flagged([x for x in r.rows if x.bullet.set == "pairs"])
-        for r in meaning.everything(meaning.bullets.EXTRA).values()
-    ]
-    worst = max(earlier, key=lambda share: share.part)
+    sets = meaning.bullets
+    sonnet, opus = meaning.MODELS
 
-    saved = json.loads((ROOT / "docs/example/read-again-tries.json").read_text(encoding="utf-8"))
-    tries: dict[str, list[bool]] = {name: [] for name in meaning.MODELS.values()}
-    for one in saved["tries"]:
-        first = one["answer"].splitlines()[0]
-        tries[meaning.MODELS[one["model"]]].append(first != f"1 | {meaning.NOTHING}")
-    sonnet, opus = tries.items()
-    least, whole = min(x.part for x in found), found[0].whole
-    most, true = max(x.part for x in flagged), flagged[0].whole
-    named = f"all {whole}" if least == whole else f"at least {least} of the {whole}"
-    wrong = f"up to {most}" if most else "none"
+    def found(round_: int, model: str, number: str, name: str) -> Any:
+        rows = meaning.scored(round_, model, number).rows
+        return meaning.found([x for x in rows if x.bullet.set == name])
+
+    grouped = {
+        m: [found(sets.FRAGMENTS, m, p, "partial") for p in meaning.PASSES] for m in meaning.MODELS
+    }
+    alone = {m: found(sets.FRAGMENTS_ALONE, m, "1", "partial") for m in meaning.MODELS}
+    example = {m: found(sets.REPEAT, m, "1", "example") for m in meaning.MODELS}
+    if any(x.part != x.whole for x in (*grouped[sonnet], *grouped[opus], alone[opus])):
+        raise ValueError("a line was missed where the front page says that all were named")
+
+    built = sets.groups(sets.build(sets.FRAGMENTS))
+    lines = [x for group in built.values() for x in group if x.set == "partial" and x.changed]
+    (size,) = {len(group) for group in built.values()}
+    left = alone[opus].whole
+    if len(lines) - left != 1:
+        raise ValueError("the program refuses another number of the lines than one")
     return (
         "For the first of these, a second Claude, on Opus if your plan has it, reads every line "
         "again beside its facts, and the report lists the lines to look at. That is a model's "
-        'advice, and it misses changes. Asked about the resume above, with "Migrated" where the '
-        f'fact says "Helped with", {opus[0]} named that line in {sum(opus[1])} of {len(opus[1])} '
-        f"tries and {sonnet[0]} in only {sum(sonnet[1])} of {len(sonnet[1])}; that is one "
-        "example, not a rate ([every try](docs/example/read-again-tries.json)). A larger test "
-        'used facts written as full sentences ("I helped ..."), unlike the ones callback keeps '
-        '("Helped with ..."), so it may not hold for yours. There, on made-up lines with clear '
-        f"changes, both models named {named} changes the program let through and flagged {wrong} "
-        f"of {true} true lines in each of {len(scored)} runs. In an earlier test one run flagged "
-        f"{worst.part} of {worst.whole} true lines ([evals/meaning](evals/meaning/README.md))."
+        "advice: it misses changes, and it can name a line that is fine. It was tried on "
+        f"{len(lines)} made-up facts, written as resume fragments like most that callback keeps, "
+        "each with a line that says more than the fact does. The program refused one of these "
+        f"lines. {meaning.MODELS[opus]} named all {left} others. {meaning.MODELS[sonnet]} did too "
+        f"in groups of {size} lines, but found {alone[sonnet].part} of {alone[sonnet].whole} when "
+        "each stood alone among faithful lines. These were clear cases; real ones can be harder to "
+        f'see. Asked {example[opus].whole} times about "Migrated 14 reporting jobs" above, Opus '
+        f"named it {_times(example[opus])} and Sonnet {_times(example[sonnet])} "
+        "([how it was measured](evals/meaning/README.md))."
     )
+
+
+def second_reader_docs() -> list[str]:
+    """The same counts where other pages give them, and those of the earlier tries."""
+    meaning = _second_reader_scores()
+    sets = meaning.bullets
+    alone, example = (
+        [meaning.found(meaning.scored(n, m, "1").rows) for m in meaning.MODELS]
+        for n in (sets.FRAGMENTS_ALONE, sets.REPEAT)
+    )
+    saved = json.loads((ROOT / "docs/example/read-again-tries.json").read_text(encoding="utf-8"))
+    tries: dict[str, list[bool]] = {model: [] for model in meaning.MODELS}
+    for one in saved["tries"]:
+        first = one["answer"].splitlines()[0]
+        tries[one["model"]].append(first != f"1 | {meaning.NOTHING}")
+    sonnet, opus = (f"{sum(x)} of {len(x)}" for x in tries.values())
+    often = [_times(x) for x in example]
+    wanted = {
+        "docs/how-it-works.md": (
+            f"Asked {example[0].whole} times about the six lines of this resume, Opus 5.6 named "
+            f"the bullet {often[1]} and Sonnet 5.6 {often[0]} (",
+            f"Opus named it in {opus} and Sonnet in {sonnet} (",
+        ),
+        "docs/limitations.md": (
+            f"Opus named all {alone[1].part} overstated lines that the program lets through; "
+            f"Sonnet did too in groups of 15, but found {alone[0].part} of {alone[0].whole} when",
+            f"was asked {example[0].whole} times: Opus named it {often[1]} and Sonnet {often[0]}.",
+            f"it was {opus} and {sonnet} (",
+        ),
+    }
+    return [
+        f"{name} should say: {words}"
+        for name, phrases in wanted.items()
+        for words in phrases
+        if words not in " ".join((ROOT / name).read_text(encoding="utf-8").split())
+    ]
 
 
 def second_reader() -> list[str]:
@@ -282,6 +327,28 @@ def second_reader() -> list[str]:
     except ValueError as error:
         return [str(error)]
     return [] if " ".join(said.split()) == wanted else [f"README.md should say: {wanted}"]
+
+
+def percentages() -> list[str]:
+    """The front page's one sentence by hand about worked-out percentages. A page that says more
+    of them outside of its measured block, or data that shows something else, fails."""
+    rows = [x for x in score.load(FOLDER / "more.csv") if x["kind"] == "percent_reused"]
+    let_in = sum(x["shipped"] == "0" for x in rows)
+    refused = sum(x["no_derived"] == "1" for x in rows)
+    if not rows or let_in != len(rows) or refused < 0.9 * len(rows):
+        return ["more.csv no longer shows when a percentage said of something else passes"]
+    said = (
+        "Where a fact allows a percentage to be worked out from its figures, that percentage "
+        "passes even in a line about something else."
+    )
+    page = (ROOT / "README.md").read_text(encoding="utf-8")
+    for _, block in score.found(page):
+        page = page.replace(block, "")
+    page = " ".join(page.split())
+    if page.count(said) != 1:
+        return [f"README.md should say once: {said}"]
+    more = re.search(r"percentage", page.replace(said, ""), re.IGNORECASE)
+    return ["README.md says more of percentages outside of the measured block"] if more else []
 
 
 MEASURED = "## How well the check works"
@@ -365,6 +432,8 @@ STEPS: dict[str, Callable[[], list[str]]] = {
     "measured numbers in both READMEs": readme_numbers,
     "the marks' limit beside every number that rests on them": marks_limit,
     "what the front page says of the second reader": second_reader,
+    "the second reader's numbers in docs/": second_reader_docs,
+    "what the front page says of worked-out percentages": percentages,
     "the front page's summary is the measured one": summary_is_measured,
     "every other number in digits on the front page": loose_numbers,
     "the worked example": worked_example,

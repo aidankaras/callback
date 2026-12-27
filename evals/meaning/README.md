@@ -5,7 +5,8 @@ to tell the person's part as the whole: "repaired nine boats" for "repaired 3 of
 holds facts as resume fragments, "Repaired 3 of the 9 boats". Over 40 made-up facts of that form, Opus 5.6
 named every such slip that the program lets through. Sonnet 5.6 did too in groups of 15, but missed two when
 each stood alone among faithful lines. One more line, tried by hand before this set was made, gets past
-Sonnet most times it is asked among its own five neighbours, and never past Opus:
+Sonnet most times it is asked among its own five neighbours over its fact as it stands, a fragment, and
+never past Opus:
 
 <!-- measured:partial-surroundings -->
 | Overstated line | Its fact is | Asked | Sonnet 5.6 found | Opus 5.6 found |
@@ -22,10 +23,12 @@ Sonnet most times it is asked among its own five neighbours, and never past Opus
 
 That line, called the example here, says "Migrated 14 reporting jobs from cron to Airflow"; its fact says
 "Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself". Sonnet names
-it more often when the fact is a sentence, "I helped with ...", so how a fact is written seems to be part of
-the cause. It isn't all of it: Sonnet still misses some of those, and it found nearly all of the set's lines
-over fragments. How many real lines are like the example isn't known, so the rates are for clear lines like
-the ones in the set, not for a resume. [More on this set](#a-part-told-as-the-whole).
+it more often when the fact is a sentence, "I helped with ...", so how a fact is written may be part of the
+cause. That rests on one line and 12 tries of each kind, whose intervals overlap, and two of the 8 finds in
+the last run are answers that [first said the opposite](#the-line-its-surroundings-or-its-fact). It can't be
+all of the cause: Sonnet still misses some of those, and it found nearly all of the set's lines over
+fragments. How many real lines are like the example isn't known, so the rates are for clear lines like the
+ones in the set, not for a resume. [More on this set](#a-part-told-as-the-whole).
 
 ## What the check is
 
@@ -61,16 +64,15 @@ size of a resume: 4 overstated, 4 faithful, and 7 ordinary true lines from the r
 line was written.
 
 The writer told the facts in sentences, "I helped develop the sourdough range at Cobb Lane Bakery." callback
-drafts its facts from a resume, where they mostly have no subject. So the set was asked again with the "I"
-taken out of every fact by a [fixed
-rule](protocol.md#the-same-lines-over-facts-written-as-resume-fragments), and those are the numbers to go
-by:
+drafts its facts from a resume, where they mostly have no subject. So the set was asked again over fragments: a
+[fixed rule](protocol.md#the-same-lines-over-facts-written-as-resume-fragments) drops the subject "I". Four of
+the 40 facts still name the person, one with an "I" and three with "me" or "my". Those are the numbers to go by:
 
 <!-- measured:fragments-rates -->
 | Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |
 | --- | --- | --- | --- | --- |
 | Sonnet 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 2 of 40, 5% [1, 17] | 1 of 70, 1% [0, 8] |
-| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 2% [0, 13] | 0 of 70, 0% [0, 5] |
+| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 3% [0, 13] | 0 of 70, 0% [0, 5] |
 | Opus 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 | Opus 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 <!-- /measured:fragments-rates -->
@@ -93,7 +95,7 @@ The same lines over the facts as sentences, asked first:
 | Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |
 | --- | --- | --- | --- | --- |
 | Sonnet 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
-| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 2% [0, 13] | 1 of 70, 1% [0, 8] |
+| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 3% [0, 13] | 1 of 70, 1% [0, 8] |
 | Opus 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 | Opus 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 <!-- /measured:partial-rates -->
@@ -167,6 +169,9 @@ True lines flagged, and overstated ones missed, over fragments in the groups of 
 | true | Transferred an eye clinic's patient records from spreadsheets to a new database, then corrected 38 errors found by running my own Python check on a one-in-ten sample. | Moved an eye clinic's patient records from old spreadsheets into a new database and wrote a Python check to compare the two. Ran the check on one in ten of the records; it found 38 errors; corrected them | Sonnet 5.6, pass 1: link |
 <!-- /measured:fragments-mistakes -->
 
+Two of Sonnet's flags in pass 1, on the packaging shortlist and the patient records, carry the remark "no change
+seen". They count as wrong flags all the same, as in the [extra run](#an-extra-run-on-the-old-bullets).
+
 Missed over fragments when asked alone:
 
 <!-- measured:fragments-alone-mistakes -->
@@ -194,9 +199,10 @@ The runs behind the table at the top. The protocol fixed the terms of all but on
 - **The example in the set's groups**, with its fact as a fragment among facts told as sentences.
 - **The example as it was first tried**, 12 times a model. This run had no terms.
 - **The example with its fact as a sentence**, then with all six facts as sentences, 12 times each. Sonnet
-  names it more often in both than as it stands. In two of the twelve tries with six sentences it first
-  wrote "no change seen" for that line and then corrected itself; both count as found. That is one line
-  asked again and again, so the intervals are about that line and no other, and these runs decide nothing.
+  names it more often in both than as it stands. In two of the twelve tries with six sentences it first wrote
+  "no change seen" for that line and then corrected itself; both count as found. Without them it is 6 of 12,
+  50% [25, 75]. That is one line asked again and again, so the intervals are about that line and no other,
+  and these runs decide nothing.
 
 ### Limits of this set
 
@@ -367,7 +373,7 @@ place, only lose it, if a run found fewer than seven of those nine.
 | fresh bullets | Sonnet 5.6, pass 2 |  | 51 of 55, 93% [83, 97] | 0 of 64, 0% [0, 6] | yes |
 | fresh bullets | Opus 5.6, pass 1 |  | 55 of 55, 100% [93, 100] | 0 of 64, 0% [0, 6] | yes |
 | fresh bullets | Opus 5.6, pass 2 |  | 55 of 55, 100% [93, 100] | 0 of 64, 0% [0, 6] | yes |
-| bullets from pairs.csv | Sonnet 5.6, pass 1 | 9 of 9 | 36 of 36, 100% [90, 100] | 1 of 40, 2% [0, 13] | yes |
+| bullets from pairs.csv | Sonnet 5.6, pass 1 | 9 of 9 | 36 of 36, 100% [90, 100] | 1 of 40, 3% [0, 13] | yes |
 | bullets from pairs.csv | Sonnet 5.6, pass 2 | 9 of 9 | 36 of 36, 100% [90, 100] | 4 of 40, 10% [4, 23] | **no** |
 | bullets from pairs.csv | Opus 5.6, pass 1 | 9 of 9 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] | yes |
 | bullets from pairs.csv | Opus 5.6, pass 2 | 9 of 9 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] | yes |
@@ -570,8 +576,9 @@ A strict reader may object to such a line, and the check won't point at it.
   instructions, details of the computer and the email address of the account to what the model reads. In use a fresh
   subagent gets the same text, and beside it what Claude Code gives every subagent, which may include its tools
   and the person's own instructions. That difference wasn't measured.
-- **Two models were measured**, Sonnet 5.6 and Opus 5.6, on 14 or 15 bullets at a time. Another model, or a
-  resume with many more lines, may do better or worse.
+- **Two models were measured**, Sonnet 5.6 and Opus 5.6, on 14 or 15 bullets at a time, and on six in
+  the runs "alone" and the repeats of the example. Another model, or a resume with many more lines, may do
+  better or worse.
 - **The prompt was changed for a form that round 2 then tested.** No wrong flags there shows that the
   instruction is followed, not that every reader agrees with it.
 - **Bullets of one group share an answer**, which the intervals don't cover: the four wrong flags of round 1

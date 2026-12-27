@@ -98,10 +98,9 @@ class Share:
 
     def __str__(self) -> str:
         low, high = wilson(self.part, self.whole)
-        return (
-            f"{self.part} of {self.whole}, {100 * self.value:.0f}% "
-            f"[{100 * low:.0f}, {100 * high:.0f}]"
-        )
+        # Halves go up, 2.5% to 3%; Python's own rounding takes them to the even number.
+        percent = f"{math.floor(100 * self.part / self.whole + 0.5)}" if self.whole else "nan"
+        return f"{self.part} of {self.whole}, {percent}% [{100 * low:.0f}, {100 * high:.0f}]"
 
 
 @dataclass(frozen=True)

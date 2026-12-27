@@ -41,9 +41,12 @@ been asked about since. The id shows which text Claude says it had answered; the
 really given. If the step didn't run, the report says that. The prompt comes with the plugin and the repository, not
 with the Python package alone, which has no `read-again` step.
 
-It was measured on made-up bullets about many kinds of work, nearly half of them changed on purpose, with Claude Sonnet 5.6
-and Opus 5.6. They named nearly all the changes and flagged few faithful lines. The changes were clear ones; real ones
-are often subtler. The numbers, a failed first round included, are in [`evals/meaning/`](../evals/meaning/README.md).
+It was measured on made-up bullets about many kinds of work, nearly half of them changed on purpose, with Claude Sonnet
+5.6 and Opus 5.6. The first sets had mostly facts written as full sentences. The last one, 40 lines that tell the
+person's part as the whole, was also asked over facts written as resume fragments, as callback mostly keeps them. In
+every set both models named nearly all the changes and flagged few faithful lines. The changes were clear ones; real
+ones are often subtler. The numbers, a failed first round included, are in
+[`evals/meaning/`](../evals/meaning/README.md).
 
 | File | What it holds |
 |---|---|
@@ -133,9 +136,10 @@ miss changes:
   - Northwind Analytics, line 1: who did the work, or how large your part was
 ```
 
-Not every model sees this. Asked again and again about the same lines, Opus 5.6 named the bullet in 10 of 10 tries and
-Sonnet 5.6 in 2 of 11; [every answer](example/read-again-tries.json) is saved. So the skill asks for Opus, and the
-report names the model.
+Not every model sees this. Asked 12 times about the six lines of this resume, Opus 5.6 named the bullet every time and
+Sonnet 5.6 3 times ([the answers](../evals/meaning/partial/repeat/)). In an earlier set of tries on the same lines, Opus
+named it in 10 of 10 and Sonnet in 2 of 11 ([those answers](example/read-again-tries.json)). So the skill asks for Opus,
+and the report names the model.
 
 With the bullet put back to what the fact says, the facts build to this page:
 

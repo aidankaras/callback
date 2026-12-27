@@ -13,7 +13,7 @@ A made-up person, Dana Vex, goes through callback in a temporary data home:
    though its first bullet says more than its fact: "Migrated" for "Helped with".
 4. The second reader, a Claude session, names that bullet. Its answer is a real one, saved in
    `docs/example/read-again.json`; the program takes it only for exactly these lines and facts.
-   It doesn't always see this change: `docs/example/read-again-tries.json` has every try.
+   It doesn't always see this change: `docs/example/read-again-tries.json` has more tries.
 5. The bullet goes back to what the fact says, the resume is built and read again, and the
    finished PDF and its report are copied out.
 

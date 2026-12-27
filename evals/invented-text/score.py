@@ -473,9 +473,9 @@ def _headline(rates: dict[str, dict[str, float]], sentences: int, lookup: str) -
             + _fits(
                 refused(ORDINARY, near) == 0 and refused("lookup", near) == 1,
                 "In return it misses a number that is slightly off.",
-            )
-            + " "
-            + _fits(
+            ),
+            "",
+            _fits(
                 refused(ORDINARY, percent) > 0.9 and refused("shipped", percent) == 0,
                 f'Say your fact has "from {one.a} to {one.b}" and Claude writes "by '
                 f'{round(100 * abs(one.b - one.a) / one.a)}%". callback refuses that, though it is '

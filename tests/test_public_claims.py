@@ -171,7 +171,8 @@ def check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """`scripts/check.py`, reading a copy of the front page and of the files behind it."""
     monkeypatch.setattr(sys, "path", [str(ROOT / "scripts"), *sys.path])
     module: Any = importlib.import_module("check")
-    for name in ("README.md", *{name for name, _ in module.PHRASES.values()}):
+    pages = ("README.md", "docs/how-it-works.md")
+    for name in (*pages, *{name for name, _ in module.PHRASES.values()}):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, tmp_path / name)
     shutil.copytree(ROOT / "docs/example", tmp_path / "docs/example")
@@ -179,7 +180,8 @@ def check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     shutil.copytree(ROOT / "evals/invented-text", tmp_path / "evals/invented-text")
     monkeypatch.setattr(module, "ROOT", tmp_path)
     assert module.second_reader() == [] and module.loose_numbers() == []
-    assert module.summary_is_measured() == []
+    assert module.summary_is_measured() == [] and module.second_reader_docs() == []
+    assert module.percentages() == []
     return module
 
 
@@ -193,11 +195,11 @@ def test_the_front_page_cannot_say_more_of_the_second_reader_than_was_saved(chec
     """A better count on the page fails, and so does a saved answer that changes under it."""
     page = check.ROOT / "README.md"
     good = page.read_text(encoding="utf-8")
-    _edit(page, "only 2 of", "only 9 of")
+    _edit(page, "found 37 of", "found 39 of")
     assert len(check.second_reader()) == 1
     for old, new in (
-        ("example, not a rate", "example"),
-        ("unlike the ones callback keeps", "like the ones callback keeps"),
+        ("Sonnet 3 times", "Sonnet 9 times"),
+        ("These were clear cases", "These were hard cases"),
         (check.SECOND_READER[1], f"It misses little.\n{check.SECOND_READER[1]}"),
         (check.SECOND_READER[0], ""),
     ):
@@ -205,8 +207,50 @@ def test_the_front_page_cannot_say_more_of_the_second_reader_than_was_saved(chec
         page.write_text(good.replace(old, new), encoding="utf-8")
         assert len(check.second_reader()) == 1, old
     page.write_text(good, encoding="utf-8")
-    _edit(check.ROOT / "docs/example/read-again-tries.json", '"1 | who |', '"1 | no change seen\\n')
-    assert len(check.second_reader()) == 1
+    saved = check.ROOT / "evals/meaning/partial"
+    _edit(saved / "repeat/claude-sonnet-5-6-1.jsonl", '"1 | who |', '"1 | no change seen\\n')
+    assert "Opus named it every time and Sonnet 2 times" in check.second_reader()[0]
+
+
+def test_a_missed_line_ends_the_front_pages_all(check: Any) -> None:
+    """The passage says that every line was named in groups; one that wasn't refuses the words."""
+    saved = check.ROOT / "evals/meaning/partial/fragments/answers/claude-opus-5-6-1.jsonl"
+    rows = [json.loads(x) for x in saved.read_text(encoding="utf-8").splitlines()]
+    rows[0]["answer"] = "\n".join(f"{n} | no change seen" for n in range(1, 16))
+    saved.write_text("\n".join(json.dumps(x) for x in rows) + "\n", encoding="utf-8")
+    assert check.second_reader() == [
+        "a line was missed where the front page says that all were named"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("page", "said", "instead"),
+    [
+        ("docs/how-it-works.md", "Sonnet 5.6 3 times", "Sonnet 5.6 9 times"),
+        ("docs/how-it-works.md", "Sonnet in 2 of 11", "Sonnet in 9 of 11"),
+        ("docs/limitations.md", "found 37 of 39", "found 39 of 39"),
+        ("docs/limitations.md", "10 of 10 and 2 of 11", "10 of 10 and 9 of 11"),
+    ],
+)
+def test_the_docs_give_the_second_readers_saved_counts(
+    check: Any, page: str, said: str, instead: str
+) -> None:
+    _edit(check.ROOT / page, said, instead)
+    (wrong,) = check.second_reader_docs()
+    assert wrong.startswith(f"{page} should say: ")
+
+
+def test_the_front_page_says_no_more_of_percentages_than_the_data(check: Any) -> None:
+    """The first replacement is the sentence that stood there once, and was false."""
+    page = check.ROOT / "README.md"
+    good = page.read_text(encoding="utf-8")
+    start = good.index("Where a fact allows a percentage")
+    end = good.index("something else.", start)
+    false = "A percentage worked out from your figures passes even in a line about "
+    page.write_text(good[:start] + false + good[end:], encoding="utf-8")
+    assert "should say once" in check.percentages()[0]
+    page.write_text(good.replace("## Privacy", f"{false}it.\n\n## Privacy"), encoding="utf-8")
+    assert "says more of percentages" in check.percentages()[0]
 
 
 def test_a_number_on_the_front_page_needs_a_file_behind_it(check: Any) -> None:

@@ -52,6 +52,7 @@ PDF's text to the session. A few ways of hiding text get past it: see [limitatio
 ## What uses the network
 
 Importing a resume, confirming facts, checking, making the PDF and copying it use no network.
+The receipts page is a page on this computer only, opened in your browser, and it sends nothing.
 These do:
 
 - **Installing and updating.** Claude Code fetches the plugin from GitHub. uv downloads Python and

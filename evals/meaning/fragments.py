@@ -1,9 +1,9 @@
 """Rewrite a fact told in sentences the way callback stores one: a resume fragment.
 
 The rule drops the subject "I" and changes nothing else. "I was" goes whole before a role. Where
-someone or something else is the subject up to there, a semicolon takes the place of ", and I", so
-that the person's part isn't told of them. The closing full stop goes too. An "I" that shares its
-verb with another person, or that a clause can't lose, stays.
+someone or something else is the subject up to there, a semicolon takes the place of ", and I" or
+", where I", so that the person's part isn't told of them. The closing full stop goes too. An "I"
+that shares its verb with another person, or that a clause can't lose, stays.
 """
 
 from __future__ import annotations

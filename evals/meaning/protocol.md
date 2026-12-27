@@ -254,3 +254,9 @@ it stands either way. The numbers on sentences stay on the page beside these.
 overstated line's fact as a sentence ("I helped with the migration of 14 ..., moving 5 of them myself."), once
 with all six facts as sentences. With the 12 tries as it stands, they show whether the style of the facts goes with
 the miss. It is one line, and they decide nothing.
+
+### Correction, 2026-12-27
+
+Added after the runs; the terms above stay as they were committed. "Nothing else changes" isn't exact: the rule in
+`fragments.py` also puts a semicolon for ", where I", which changed one of the 40 facts. Its meaning is the same,
+and the models were asked with the semicolon.

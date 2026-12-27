@@ -31,12 +31,15 @@ by design rather than merely unimplemented.
   facts' entities; it does not judge whether a sentence is good.
 - **What "Lines to read again" misses.** Before the copy, Claude reads each line beside its facts and names the ones
   whose meaning may have changed. It is a second reader, not a check: it can miss a change, name a line that is fine, and
-  answer differently the next time. It was measured only on made-up bullets with clear changes, most of them on facts written as full
-  sentences ("I helped ...") and not as the short ones callback keeps, 14 or 15 at a time, read by
-  Claude Sonnet 5.6 and Opus 5.6 in sessions without tools (`evals/meaning/README.md`). On one subtler line, "Migrated 14
-  jobs" for "Helped with the migration of 14, moving 5", Opus 5.6 named the change in 10 of 10 tries and Sonnet 5.6
-  in 2 of 11 ([every try](example/read-again-tries.json)). So the skill asks for Opus and the report names the model that
-  read, as the session gave it; the program can't check that. Other subtle changes, other
+  answer differently the next time. It was measured only on made-up bullets with clear changes, read by Claude Sonnet 5.6
+  and Opus 5.6 in sessions without tools ([every number](../evals/meaning/README.md)). Over 40 facts written as resume
+  fragments, as callback mostly keeps them, Opus named all 39 overstated lines that the program lets through; Sonnet did
+  too in groups of 15, but found 37 of 39 when each stood alone among five faithful lines. The other sets had mostly
+  facts written as full sentences. One more line, "Migrated 14 reporting jobs" for "Helped with the migration of 14
+  reporting jobs ..., moving 5 of them myself", was asked 12 times: Opus named it every time and Sonnet 3 times. In an
+  earlier set of tries on that line it was 10 of 10 and 2 of 11 ([those answers](example/read-again-tries.json)). So the
+  skill asks for Opus and the report names the model that read, as the session gave it; the program can't check that.
+  How often other lines are missed in the same way isn't known. Changes that careful readers could argue about, other
   models, much longer resumes and the subagent the skill uses weren't measured. Expect it to name some true lines too,
   above all where a fact leaves out something the line says. The program takes only entries that quote the line and
   its fact, so text in a fact can't add an entry of its own; text written to the model there could still
@@ -91,9 +94,9 @@ by design rather than merely unimplemented.
   doesn't know that is given a word such as `cp` or `move` and then such a directory
   (`aws s3 cp ~ ...`, PowerShell's `try { Copy-Item a ~ } catch { }`), an option it doesn't know on
   `sudo` and the like, a copy or move into such a directory with a redirect after it, whose file it takes
-  for the target (`mv a ~ > log`, `xargs -n1 cp -t ~ < list`), and what a remote shell other than `ssh` runs (`vagrant ssh -c "rm -rf ~"`). In PowerShell,
-  where `*` also matches names that start with a dot, `Remove-Item *` from the home folder is refused
-  because it would take the data home with it.
+  for the target (`mv a ~ > log`, `xargs -n1 cp -t ~ < list`), and what a remote shell other than `ssh`
+  runs (`vagrant ssh -c "rm -rf ~"`). In PowerShell, where `*` also matches names that start with a dot,
+  `Remove-Item *` from the home folder is refused because it would take the data home with it.
   It guards against accidental writes, not a determined process.
   A command that finds its files while it runs is not caught either: `find ~ -name facts.yaml |
   xargs sed -i s/a/b/` names no path the guard can resolve, and neither does a loop over a listing.

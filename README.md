@@ -26,6 +26,10 @@ The resume that comes out:
 ![The finished one-page resume of the made-up Dana Vex: experience, projects, education and
 skills.](docs/images/example-resume.png)
 
+Claude then offers you the receipts page: your resume in the browser, each line marked with what the check made of
+it, and beside a line you choose, the fact it rests on. You can type another wording there and see whether the check
+accepts it ([more on the page](docs/receipts.md)).
+
 ## Install
 
 callback is free. You need Claude Code, which takes a paid Claude plan or a Console account,
@@ -97,14 +101,13 @@ It misses:
 - **A tool it doesn't know,** written in small letters.
 
 <!-- second-reader -->
-For the first of these, a second Claude, on Opus if your plan has it, reads every line again beside its facts, and the
-report lists the lines to look at. That is a model's advice, and it misses changes. Asked about the resume above, with
-"Migrated" where the fact says "Helped with", Opus 5.6 named that line in 10 of 10 tries and Sonnet 5.6 in only 2 of
-11; that is one example, not a rate ([every try](docs/example/read-again-tries.json)). A larger test used facts
-written as full sentences ("I helped ..."), unlike the ones callback keeps ("Helped with ..."), so it may not hold for
-yours. There, on made-up lines with clear changes, both models named all 38 changes the program let through and
-flagged none of 50 true lines in each of 4 runs. In an earlier test one run flagged 4 of 40 true lines
-([evals/meaning](evals/meaning/README.md)).
+For the first of these, a second Claude, on Opus if your plan has it, reads every line again beside its facts, and
+the report lists the lines to look at. That is a model's advice: it misses changes, and it can name a line that is
+fine. It was tried on 40 made-up facts, written as resume fragments like most that callback keeps, each with a line
+that says more than the fact does. The program refused one of these lines. Opus 5.6 named all 39 others. Sonnet 5.6
+did too in groups of 15 lines, but found 37 of 39 when each stood alone among faithful lines. These were clear cases;
+real ones can be harder to see. Asked 12 times about "Migrated 14 reporting jobs" above, Opus named it every time and
+Sonnet 3 times ([how it was measured](evals/meaning/README.md)).
 <!-- /second-reader -->
 
 So read the lines yourself. The report puts each one beside its fact for that.
@@ -126,7 +129,9 @@ The check is good at clearly wrong numbers and swapped tools, and a plain word l
 | **True:** a rounded number, or a tool's short name | 2 of 24 | 22 of 24 |
 | **True:** a percentage worked out from the fact's two numbers | 39 of 40 | 39 of 40 |
 
-callback adds two things to the lookup: it refuses the claim phrases on its list, and it lets through most true lines with a rounded number or a tool's short name. In return it misses a number that is slightly off. Say your fact has "from 640 to 480" and Claude writes "by 25%". callback refuses that, though it is right, unless the fact itself allows the percentage to be worked out, and Claude is told to write that rarely. Where every fact allowed it, callback refused 0 of 40 such true lines, but let through 80 of 80 false ones, which gave the right percentage for something else or swapped rise and fall.
+callback adds two things to the lookup: it refuses the claim phrases on its list, and it lets through most true lines with a rounded number or a tool's short name. In return it misses a number that is slightly off.
+
+Say your fact has "from 640 to 480" and Claude writes "by 25%". callback refuses that, though it is right, unless the fact itself allows the percentage to be worked out, and Claude is told to write that rarely. Where every fact allowed it, callback refused 0 of 40 such true lines, but let through 80 of 80 false ones, which gave the right percentage for something else or swapped rise and fall.
 
 For comparison, a small open language model, no part of callback, refused 114 of 120 lines with a changed direction, "not" or scope, 0 of 40 where only who did it changed, and 21 of 40 true percentages.
 

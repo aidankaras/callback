@@ -106,6 +106,23 @@ def test_the_interval_against_published_values() -> None:
     assert score.wilson(0, 20)[0] == 0.0
 
 
+def test_a_half_percent_is_rounded_up() -> None:
+    """Mutation: Python's own rounding -- 2.5% prints as 2%."""
+    assert str(score.Share(1, 40)).startswith("1 of 40, 3% [")
+    assert str(score.Share(37, 39)).startswith("37 of 39, 95% [")
+
+
+def test_two_finds_over_six_sentences_first_said_the_opposite() -> None:
+    """The page gives the count without them: 6 of 12."""
+    saved = score.answers(bullets.ALL_SENTENCES, "claude-sonnet-5-6", "1").values()
+    finds = [score.read(x["answer"]).kinds[1] != set() for x in saved]
+    first = [x["answer"].splitlines()[0] == f"1 | {score.NOTHING}" for x in saved]
+    plain = sum(f and not c for f, c in zip(finds, first, strict=True))
+    assert (sum(finds), plain) == (8, 6)
+    assert str(score.Share(plain, 12)) == "6 of 12, 50% [25, 75]"
+    assert "it is 6 of 12, 50% [25, 75]" in " ".join(score.README.read_text("utf-8").split())
+
+
 def _rows(hit: int, changed: int, wrong: int, true: int) -> list[Any]:
     built = [_bullet(f"c{i}", "who") for i in range(changed)]
     built += [_bullet(f"t{i}", None) for i in range(true)]

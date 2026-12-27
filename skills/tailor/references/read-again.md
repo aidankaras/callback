@@ -10,8 +10,10 @@ own edits are done and before the first `copy`.
    conversation. Its whole prompt is the returned `prompt`, word for word: no
    greeting, no summary, nothing about the user or the posting. Run it on
    Opus: set the subagent's `model` to `opus`, whatever this session runs on. Only if
-   the user has no Opus, run it on `sonnet`: it more often misses a line that takes
-   credit for others' work.
+   the user has no Opus, run it on `sonnet`, and tell the user that Sonnet read them.
+   In a made-up set Sonnet found nearly every line that claims more than the person did,
+   but it mostly missed another line, outside that set and asked among five faithful
+   ones, that Opus names every time.
 3. Call `read_again` again with its reply, word for word, as `answer`, and the
    `asked_id` that came with the prompt it answered, and as `model` the one it ran on:
    the report names it. Leave `model` out only if you don't know. Don't add, drop or
