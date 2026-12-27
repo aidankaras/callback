@@ -47,7 +47,12 @@ How a Bash command is judged:
   and `callback delete-all` are the candidate's to run. They are refused anywhere
   in a command, except as text given to a search or `git`.
 - A command that removes, moves or copies over a directory above the data home
-  (`rm -rf ~`) is refused, since it reaches every protected file at once.
+  (`rm -rf ~`) is refused, since it reaches every protected file at once. What
+  stands before it doesn't hide it: `nice -n 5`, `sudo -u x`, `env A=1` and the
+  like are read by their options (`_started`). An option this guard doesn't know,
+  or a program it doesn't know that is given such a command, is refused where a
+  directory above the data home is named. The text after a shell's `-c`, and what
+  `eval` is given, are judged as commands of their own.
 
 A PowerShell command is rewritten into the form the Bash rules read
 (`check_powershell`), and is also refused if it names a protected file anywhere.
@@ -70,11 +75,14 @@ depend on the package being installed.
 from __future__ import annotations
 
 import fnmatch
+import functools
+import getopt
 import json
 import os
 import re
 import shlex
 import sys
+from collections.abc import Iterator
 from itertools import pairwise
 from pathlib import Path
 
@@ -115,12 +123,13 @@ def deny(reason: str) -> None:
 
 def data_home() -> Path:
     raw = os.environ.get("CALLBACK_HOME")
-    return (Path(raw) if raw else Path.home() / ".callback").expanduser().resolve()
+    return _resolved((Path(raw) if raw else Path.home() / ".callback").expanduser())
 
 
 # `${NAME:-default}` and its kin: the variable's value if it is set (and, with
 # the colon, not empty), the default otherwise. The docs' "default
 # `~/.callback`" is written `${CALLBACK_HOME:-$HOME/.callback}` in a shell.
+_CHECKED_HOME = re.compile(r"\$\{(HOME|CALLBACK_HOME)(?::?\?[^{}]*|%%?/)\}")
 _DEFAULTED = re.compile(r"\$\{(\w+)(:?)[-=]([^{}]*)\}")
 
 
@@ -134,23 +143,30 @@ def _expand(raw: str) -> str:
         unset = value is None or (m[2] == ":" and value == "")
         return m[3] if unset else f"${{{m[1]}}}"
 
+    # `${HOME:?}` and `${HOME%/}` are `$HOME` with a check or without a last slash.
+    raw = _CHECKED_HOME.sub(r"${\1}", raw)
+    variables = [
+        ("${CALLBACK_HOME}", home),
+        ("$CALLBACK_HOME", home),
+        ("${HOME}", user_home),
+        ("$HOME", user_home),
+    ]
+    if os.name == "nt":
+        variables += [("${USERPROFILE}", user_home), ("$USERPROFILE", user_home)]
     # Innermost first, until nothing changes: a default may itself hold a
     # braced variable, `${CALLBACK_HOME:-${HOME}/.callback}`. Bounded, since a
     # value could spell a variable again.
     for _ in range(8):
         before = raw
-        for var, value in (
-            ("${CALLBACK_HOME}", home),
-            ("$CALLBACK_HOME", home),
-            ("${HOME}", user_home),
-            ("$HOME", user_home),
-        ):
+        for var, value in variables:
             raw = raw.replace(var, value)
         raw = _DEFAULTED.sub(defaulted, raw)
         if raw == before:
             break
-    if raw == "~" or raw.startswith("~/"):
-        raw = user_home + raw[1:]
+    # `~` and, for the person's own account, `~name`.
+    tilde, slash, below = raw.partition("/")
+    if tilde == "~" or tilde.casefold() == f"~{Path.home().name}".casefold():
+        raw = user_home + slash + below
     if os.name == "nt":
         # Claude Code runs Bash commands in Git Bash, which spells `C:/x` as
         # `/c/x`. Read literally on Windows that is `C:/c/x`, a different file.
@@ -190,6 +206,18 @@ def _canonical(raw: str) -> str:
     return _LOCAL_SHARE.sub(lambda m: f"{m[1].upper()}:", raw)
 
 
+@functools.cache
+def _resolved(path: Path) -> Path:
+    """`path` without `..` and symlinks. A path the system can't look up, such as a
+    quoted text longer than a path may be, is only tidied: a crash here would exit 1,
+    which older versions of Claude Code take as an allowed call. Remembered, since a long
+    command names the same few paths many times and the hook has 10 seconds."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError, ValueError):
+        return Path(os.path.abspath(path))  # noqa: PTH100
+
+
 def _folded(path: Path) -> tuple[str, ...]:
     return tuple(part.casefold() for part in path.parts)
 
@@ -206,7 +234,7 @@ def _inside_home(target: Path, home: Path) -> tuple[str, ...] | None:
 def _holds_home(target: Path) -> bool:
     """Whether `target` is a directory above the data home: removing, moving or
     copying over it reaches every protected file inside."""
-    t, h = _folded(target.resolve()), _folded(data_home())
+    t, h = _folded(_resolved(target)), _folded(data_home())
     return len(t) < len(h) and h[: len(t)] == t
 
 
@@ -222,10 +250,10 @@ def protected(path: Path) -> str | None:
         # A wildcard names no single file, and expanding it would only see the
         # files that exist now. Inside the data home it may name a protected
         # one, as `rm ~/.callback/facts.*` does.
-        if _inside_home(path.parent.resolve(), home) is not None:
+        if _inside_home(_resolved(path.parent), home) is not None:
             return "a wildcard inside the data home may name a protected file"
         return None
-    target = path.resolve()
+    target = _resolved(path)
     if target in GUARD_FILES or _folded(target) in {_folded(g) for g in GUARD_FILES}:
         return "the write guard is not writable by a tool"
     inside = _inside_home(target, home)
@@ -242,7 +270,8 @@ def protected(path: Path) -> str | None:
         return f"{target.name} is written only by callback itself"
     if SEALED_DIRS & set(inside):
         return "a finalised document is never rewritten"
-    if target.is_dir() and any(
+    # `os.path.isdir` says no where `Path.is_dir` raises: on a name too long to exist.
+    if os.path.isdir(target) and any(  # noqa: PTH112
         p.name.casefold() in PROTECTED_NAMES or p.name.casefold() in SEALED_DIRS
         for p in target.rglob("*")
     ):
@@ -342,16 +371,123 @@ _CANDIDATE_CODE = re.compile(
 
 
 _DELETE_ALL = re.compile(r"\bdelete-all\b", re.IGNORECASE)
-# Words that run the command after them, skipped to find what actually runs.
-_WRAPPERS = frozenset({"sudo", "doas", "xargs", "env", "command", "exec", "nohup", "time", "nice"})
+# Programs that run the command after their own options, each with those options as
+# `getopt` spells them (":" and "=" mark the ones that take a value) and the number of
+# words between the options and the command (`timeout 5 mv ...` has one).
+_PREFIXES: dict[str, tuple[str, str, int]] = {
+    "builtin": ("", "", 0),
+    "command": ("pvV", "", 0),
+    "doas": ("Lnsa:C:u:", "", 0),
+    "env": (
+        "i0vu:C:S:P:a:",
+        "ignore-environment null debug unset= chdir= split-string= argv0=",
+        0,
+    ),
+    "exec": ("cla:", "", 0),
+    "nice": ("n:", "adjustment=", 0),
+    "nohup": ("", "", 0),
+    "sudo": (
+        "ABbEHiKklNnPSsVva:C:c:D:g:p:R:r:T:t:U:u:",
+        "askpass bell background close-from= chdir= preserve-env group= set-home host= login "
+        "remove-timestamp reset-timestamp list no-update non-interactive preserve-groups prompt= "
+        "chroot= role= stdin shell command-timeout= type= other-user= user= validate",
+        0,
+    ),
+    "time": ("pavqf:o:", "portability append verbose quiet format= output=", 0),
+    "timeout": ("fpvk:s:", "foreground preserve-status verbose kill-after= signal=", 1),
+    # As `uv run`.
+    "uv": (
+        "mqvsnp:w:f:i:C:P:",
+        "module script gui-script quiet verbose locked frozen isolated active offline no-sync "
+        "no-project no-dev only-dev dev all-extras all-groups all-packages exact no-editable "
+        "no-env-file no-config no-cache no-index no-progress no-build no-binary refresh reinstall "
+        "upgrade managed-python no-managed-python no-python-downloads with= with-editable= "
+        "with-requirements= extra= no-extra= group= no-group= only-group= env-file= python= "
+        "package= project= directory= index= default-index= index-url= extra-index-url= "
+        "find-links= cache-dir= config-file= color= resolution= prerelease= link-mode=",
+        0,
+    ),
+    "xargs": (
+        "0rtpxoa:d:E:I:J:L:n:P:R:S:s:",
+        "null no-run-if-empty verbose interactive exit open-tty show-limits arg-file= delimiter= "
+        "max-args= max-procs= max-chars= process-slot-var=",
+        0,
+    ),
+}
+# Their options that name the directory the command runs in.
+_FOLDER_OPTIONS = {
+    ("env", "-C"), ("env", "--chdir"), ("sudo", "-D"), ("sudo", "--chdir"), ("uv", "--directory"),
+}  # fmt: skip
+_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*\+?=.*", re.DOTALL)
+# Programs whose arguments are text, files or a script's own words, never a command
+# to run. For any other program the guard doesn't know, `x mv ~ y` may run `mv`.
+_NOT_PREFIXES = (
+    _MENTION_ONLY
+    | _LOOK_ONLY
+    | {"echo", "printf", "man", "which", "type", "for", "case", "gh"}
+    | {"python", "python3", "py", "node"}
+    # What these run, they run in a container or on another machine.
+    | {"docker", "docker-compose", "podman", "kubectl", "ssh"}
+    # Its `-c` names a file.
+    | {"curl"}
+)
 
 
-def _command_name(words: list[str]) -> str:
-    """The case-folded basename of the command `words` run, past any wrapper."""
-    rest = list(words)
-    while rest and Path(rest[0]).name.casefold() in _WRAPPERS:
-        rest = rest[1:]
-    return Path(rest[0]).name.casefold() if rest else ""
+def _program(word: str) -> str:
+    """The case-folded name of the program `word` starts, without its folder or `.exe`."""
+    return Path(word).name.casefold().removesuffix(".exe")
+
+
+def _moved(bases: list[Path], folder: str) -> list[Path]:
+    """`bases`, and each of them after a change into `folder`."""
+    moved = bases + [base / _expand(folder) for base in bases]
+    if len(moved) > _MAX_BASES:
+        deny("too many directory changes in one command to check; run them separately")
+    return moved
+
+
+def _started(segment: list[str], bases: list[Path]) -> tuple[list[str], list[Path], str | None]:
+    """The command that `segment` starts, past every prefix; where it may run; and the
+    prefix that can't be read, if there is one.
+
+    A prefix is a shell keyword, an assignment, or a program in `_PREFIXES` with its
+    options. At an option not listed there the guard can't tell where the command
+    begins, so the words from that program on are returned with its name.
+    """
+    rest = list(segment)
+    while rest:
+        name = _program(rest[0])
+        if name not in _PREFIXES or (name == "uv" and rest[1:2] != ["run"]):
+            if rest[0] in _KEYWORDS or rest[0] == "coproc" or _ASSIGNMENT.fullmatch(rest[0]):
+                rest = rest[1:]
+                continue
+            break
+        short, long, operands = _PREFIXES[name]
+        given = rest[2:] if name == "uv" else rest[1:]
+        # `nice -5` and `nice --5`, the old spellings, and `env -`, which is `env -i`.
+        while given and (
+            (name == "nice" and re.fullmatch(r"-[-+]?\d+", given[0]))
+            or (name == "env" and given[0] == "-")
+        ):
+            given = given[1:]
+        try:
+            options, after = getopt.getopt(given, short, long.split())
+        except getopt.GetoptError as exc:
+            option = f"{'-' if len(exc.opt) == 1 else '--'}{exc.opt}"
+            return rest, bases, f"{name} {option}"
+        if name == "command" and {"-v", "-V"} & {option for option, _ in options}:
+            return [], bases, None  # It only says what the name stands for.
+        for option, value in options:
+            if (name, option) in _FOLDER_OPTIONS:
+                bases = _moved(bases, value)
+            elif name == "env" and option in {"-S", "--split-string"}:
+                # `env -S "A=1 mv x y"`: the string is split into further arguments of env.
+                try:
+                    after = ["env", *shlex.split(value), *after]
+                except ValueError:
+                    after = ["env", *value.split(), *after]
+        rest = after[operands:]
+    return rest, bases, None
 
 
 def _named(text: str) -> str:
@@ -413,20 +549,21 @@ _COPIES = frozenset(
 _RECURSIVE = re.compile(r"-[A-Za-z]*[rRa][A-Za-z]*|--recursive|--archive|-recurse", re.IGNORECASE)
 
 
-def _reaches_home(named: Path, *, into: bool) -> str | None:
+def _reaches_home(named: Path, *, into: bool, dots: bool) -> str | None:
     """Why a destructive command given `named` reaches the data home, if it does.
 
     A directory above the data home reaches all of it, unless `into` says the
     command only puts things inside that directory. A wildcard there reaches
     it only if the pattern can match the data home's own directory name under
-    it (a shell's `*` skips a leading dot), so `rm ~/*.tmp` is not refused.
+    it, so `rm ~/*.tmp` is not refused. A shell's `*` skips a leading dot;
+    PowerShell's doesn't, which `dots` says.
     """
     home = _folded(data_home())
     if _GLOB.search(named.name):
-        here = _folded(named.parent.resolve())
+        here = _folded(_resolved(named.parent))
         if len(here) < len(home) and home[: len(here)] == here:
             below, pattern = home[len(here)], named.name.casefold()
-            dotted = pattern.startswith(".") or not below.startswith(".")
+            dotted = dots or pattern.startswith(".") or not below.startswith(".")
             if "{" in pattern or (fnmatch.fnmatchcase(below, pattern) and dotted):
                 return "the wildcard can name the directory that holds the data home"
         return None
@@ -437,37 +574,44 @@ def _reaches_home(named: Path, *, into: bool) -> str | None:
     )
 
 
-def _check_paths(words: list[str], bases: list[Path], *, command: str = "") -> None:
-    local = list(bases)
-    checked: list[str] = []
+def _without_messages(words: list[str]) -> list[str]:
+    """`words` without the text of a `-m` message, unless the shell runs part of it first."""
+    kept: list[str] = []
     skip_next = False
     for n, word in enumerate(words):
         if skip_next:
             skip_next = False
-            continue
-        # A message is text, unless the shell runs part of it first.
-        if word in _MESSAGE_FLAGS and not (
+        elif word in _MESSAGE_FLAGS and not (
             n + 1 < len(words) and _SUBSTITUTION.search(words[n + 1])
         ):
             skip_next = True
-            continue
+        else:
+            kept.append(word)
+    return kept
+
+
+def _with_named_folders(words: list[str], bases: list[Path]) -> list[Path]:
+    """`bases`, and the directories that a `-C` or `--directory` in `words` names."""
+    local = list(bases)
+    for n, word in enumerate(words):
         if word in {"-C", "--directory"} and n + 1 < len(words):
             local += [base / _expand(words[n + 1]) for base in bases]
         elif word.startswith("--directory="):
             local += [base / _expand(word.split("=", 1)[1]) for base in bases]
-        checked.append(word)
-    destructive = command in _DESTRUCTIVE and (
-        command != "find" or any(w in _FIND_ACTIONS for w in words)
-    )
-    positional = [w for w in checked[1:] if not w.startswith("-")]
-    recursive = any(_RECURSIVE.fullmatch(w) for w in words)
-    destination = (
-        positional[-1] if command in _COPIES and len(positional) >= 2 and not recursive else None
-    )
-    for word in checked:
-        # A word may carry a path inside quotes or code, e.g. open('<path>','w').
-        candidates = {word, *_PATH_IN_WORD.findall(word)}
-        for candidate in candidates:
+    return local
+
+
+def _candidates(word: str) -> set[str]:
+    """The paths `word` may name. It may carry one inside quotes or code, e.g.
+    `open('<path>','w')`."""
+    return {word, *_PATH_IN_WORD.findall(word)}
+
+
+def _check_paths(words: list[str], bases: list[Path]) -> None:
+    """Refuse `words` if one of them names a protected path."""
+    local = _with_named_folders(words, bases)
+    for word in _without_messages(words):
+        for candidate in _candidates(word):
             expanded = _expand(candidate)
             # A variable left unexpanded names a directory this guard cannot
             # know; before a protected file name, refuse rather than guess.
@@ -478,9 +622,6 @@ def _check_paths(words: list[str], bases: list[Path], *, command: str = "") -> N
                 )
             for base in local:
                 reason = protected(base / expanded)
-                if destructive and not reason:
-                    named = Path(_canonical(str(base / expanded)))
-                    reason = _reaches_home(named, into=word == destination)
                 if reason:
                     deny(
                         f"command names a protected path ({candidate}): {reason}; "
@@ -488,21 +629,158 @@ def _check_paths(words: list[str], bases: list[Path], *, command: str = "") -> N
                     )
 
 
-def check_bash(command: str, cwd: Path) -> None:
+def _above_home(
+    words: list[str], bases: list[Path], *, dots: bool, destination: str | None = None
+) -> Iterator[tuple[str, str]]:
+    """Each path in `words` by which a destructive command reaches the data home, and why."""
+    for word in _without_messages(words):
+        for candidate in _candidates(word):
+            for base in bases:
+                named = Path(_canonical(str(base / _expand(candidate))))
+                if reason := _reaches_home(named, into=word == destination, dots=dots):
+                    yield candidate, reason
+
+
+def _is_destructive(words: list[str]) -> bool:
+    """Whether the command `words` removes, moves or copies over what it is given."""
+    name = _program(words[0])
+    return name in _DESTRUCTIVE and (name != "find" or any(w in _FIND_ACTIONS for w in words))
+
+
+# `mv -t DIR x`, and `Move-Item -Destination DIR x`: the target is named by an option,
+# whose name may be shortened, so the last word can be something that moves.
+# `mv -T` is another option, so case counts.
+_TARGET_OPTION = re.compile(r"-[A-Za-z]*t|--t[a-z-]*|-(?i:des[a-z]*)")
+_TARGET_ATTACHED = re.compile(r"-t.+|--t[a-z-]*=.*", re.DOTALL)
+
+
+def _destination(words: list[str]) -> str | None:
+    """Where a command that copies or moves puts things, if it only adds them there."""
+    if _program(words[0]) not in _COPIES or any(_RECURSIVE.fullmatch(w) for w in words):
+        return None
+    words = _without_messages(words)
+    positional = [n for n, w in enumerate(words) if n and not w.startswith("-")]
+    if not positional:
+        return None
+    last = positional[-1]
+    if _program(words[0]) != "rsync":  # Its `-t` keeps the files' times.
+        if any(_TARGET_ATTACHED.fullmatch(w) for w in words):
+            return None
+        named = [n + 1 for n, w in enumerate(words) if _TARGET_OPTION.fullmatch(w)]
+        if named:
+            return words[last] if last in named else None
+    return words[last] if len(positional) >= 2 else None
+
+
+def _check_reach(
+    started: list[str], bases: list[Path], *, unread: str | None, is_text: bool, dots: bool
+) -> None:
+    """Refuse a command that removes, moves or copies over a directory above the data home.
+
+    `started` and `unread` come from `_started`. `is_text` says that the words stand in a
+    here-document, which may be prose: "we copy / move files" starts no program `we`.
+    `dots` is `_reaches_home`'s.
+    """
+    while started and started[-1] == "}":
+        started = started[:-1]
+    if not started:
+        return
+    if unread is None and _is_destructive(started):
+        for candidate, reason in _above_home(
+            started, bases, dots=dots, destination=_destination(started)
+        ):
+            deny(
+                f"command names a protected path ({candidate}): {reason}; "
+                "read facts with `callback facts list`"
+            )
+        return
+    if unread is None:
+        if is_text or _program(started[0]) in _NOT_PREFIXES:
+            return
+        comment = next((n for n, w in enumerate(started) if w.startswith("#")), len(started))
+        started = started[:comment]
+        acts = max((n for n, w in enumerate(started) if w in _FIND_ACTIONS), default=0)
+        at = next(
+            (
+                n
+                for n, w in enumerate(started)
+                if n and _program(w) in _DESTRUCTIVE and (_program(w) != "find" or n < acts)
+            ),
+            None,
+        )
+        if at is None:
+            return
+        unread, started = _program(started[0]), started[at:]
+        found = _above_home(started, bases, dots=dots, destination=_destination(started))
+    else:
+        found = _above_home(started, bases, dots=dots)
+    for candidate, _ in found:
+        deny(
+            f"the guard can't read `{unread}`, which stands before a command that names "
+            f"{candidate}, a directory above the data home. Write the command without "
+            f"`{unread}`, or name the exact files or folders it is for"
+        )
+
+
+# An option after which a shell, `su`, `script` or `cmd` takes a command as text.
+# A shell takes it anywhere in a cluster: `sh -ce '...'`.
+_COMMAND_OPTION = re.compile(r"-[a-z]{0,6}c[a-z]{0,6}|--command|//?c", re.IGNORECASE)
+_MAX_NESTED = 8
+
+
+def _command_texts(started: list[str]) -> list[str]:
+    """The texts that the command `started` runs as commands: what `eval` is given, and
+    what follows `-c`. Options may stand between `-c` and its text (`bash -c -e '...'`),
+    so every later word with a space in it counts."""
+    if not started or _program(started[0]) in _NOT_PREFIXES:
+        return []
+    if started[0] == "eval":
+        return [" ".join(started[1:])]
+    if _program(started[0]) in {"powershell", "pwsh"}:  # These need no option.
+        return [w for w in started[1:] if re.search(r"\s", w)]
+    texts = [w.split("=", 1)[1] for w in started if w.startswith("--command=")]
+    at = next((n for n, w in enumerate(started) if _COMMAND_OPTION.fullmatch(w)), len(started))
+    return texts + [w for w in started[at + 1 :] if re.search(r"\s", w)]
+
+
+# A here-document: the line that opens it, kept, and its text up to the closing word.
+_HERE_DOCUMENT = re.compile(
+    r"((?<!<)<<-?[ \t]*(['\"]?)([\w-]+)\2[^\n]*)\n.*?^[ \t]*\3$", re.DOTALL | re.MULTILINE
+)
+
+
+_CONTINUED = re.compile(r"\\\r?\n")
+
+
+def check_bash(
+    command: str, bases: list[Path], *, nested: int = 0, powershell: bool = False
+) -> None:
+    """Refuse `command`, run in one of `bases`, if it breaks a rule of the module docstring.
+    `powershell` says that it was rewritten from PowerShell or cmd (`_as_bash`)."""
+    if nested > _MAX_NESTED:
+        deny("commands nested too deeply to check; run the inner one by itself")
     # Every directory any part of the command may run in, gathered before any
     # path is checked: `echo facts.yaml | (cd ~/.callback && xargs rm)` names
     # the file before the `cd` that it is relative to. Each `cd` may or may not
     # have run, so it doubles the candidates. They are capped because checking
     # too many outlasts the hook's timeout, and a hook that times out does not
     # block.
+    if _CONTINUED.search(command):
+        # A backslash at the end of a line joins it to the next one. Judged that way
+        # first, then line by line too, since in quoted text it may join nothing.
+        joined_lines = _CONTINUED.sub("", command)
+        check_bash(joined_lines, bases, nested=nested + 1, powershell=powershell)
     segments = _segments(command)
-    bases = [cwd]
     for segment in segments:
         target = _cd_target(_command_words(segment))
+        if target is None:
+            # `command cd x`
+            target = _cd_target(_started(segment, bases)[0])
         if target is not None:
-            bases += [base / _expand(target) for base in bases]
-            if len(bases) > _MAX_BASES:
-                deny("too many directory changes in one command to check; run them separately")
+            bases = _moved(bases, target)
+    # Bounded, since the pattern reads to the end for every `<<` that nothing closes.
+    outside = _HERE_DOCUMENT.sub(r"\1", command) if command.count("<<") <= 20 else command
+    commands = {tuple(s) for s in _segments(outside)} if outside != command else None
     for segment in segments:
         words = _command_words(segment)
         # Assignments count too: `C='callback facts confirm'; script -qc "$C"`
@@ -563,11 +841,53 @@ def check_bash(command: str, cwd: Path) -> None:
             continue
         if words[0] in _LOOK_ONLY and not redirects and not substitutes:
             continue
-        _check_paths(words, bases, command=_command_name(words))
+        started, inside, unread = _started(segment, bases)
+        _check_paths(words, inside)
+        if any(_program(w) == "xargs" for w in segment) and any(
+            w.startswith(("-I", "-i", "--replace")) for w in segment
+        ):
+            # `xargs -I{} mv {} logs/`: there `{}` stands for a name xargs reads, and is
+            # not a brace that may expand to the data home's.
+            started = [w.replace("{}", "xargs-item") for w in started]
+        if segment[0] in _KEYWORDS - {"time"}:
+            # `do mv "$f" "${f%.txt}.md"`: nor is what is left of a `${...}` such a brace.
+            # Not after `time`, a program like `nice`: `time rm -rf ~/${D}` stays refused.
+            started = [re.sub(r"\$\{[^{}]*\}", "value", _expand(w)) for w in started]
+        _check_reach(
+            started,
+            _with_named_folders(words, inside),
+            unread=unread,
+            is_text=commands is not None and tuple(segment) not in commands,
+            dots=powershell,
+        )
+        for text in _command_texts(started):
+            if started and _program(started[0]) in {"powershell", "pwsh", "cmd"}:
+                check_bash(_as_bash(text), inside, nested=nested + 1, powershell=True)
+            else:
+                check_bash(text, inside, nested=nested + 1, powershell=powershell)
 
 
-_PS_VARIABLE = re.compile(r"\$env:(CALLBACK_HOME|USERPROFILE|HOME)\b", re.IGNORECASE)
+# `$env:HOME`, `${env:HOME}`, `$home` in any case, and cmd's `%USERPROFILE%`.
+_PS_VARIABLE = re.compile(r"\$\{env:(\w+)\}|\$env:(\w+)|%(\w+)%|\$(home)\b", re.IGNORECASE)
 _PS_LOCATION = re.compile(r"(?i)(?<![\w-])(?:set-location|push-location|sl)(?![\w-])")
+
+
+def _as_bash(command: str) -> str:
+    """A PowerShell or cmd `command` in the form `check_bash` reads."""
+
+    # To the variables, which `_expand` spells out after the command is split
+    # into words, and not to the path: a home with a space in it
+    # (`C:/Users/A B`) would be split in two.
+    def renamed(m: re.Match[str]) -> str:
+        name = next(filter(None, m.groups())).upper()
+        if name in {"HOME", "USERPROFILE"}:
+            return "$HOME"
+        return "$CALLBACK_HOME" if name == "CALLBACK_HOME" else m[0]
+
+    return _PS_LOCATION.sub("cd", _PS_VARIABLE.sub(renamed, command).replace("\\", "/")).replace(
+        "`\n",
+        "\\\n",  # PowerShell continues a line after a backtick.
+    )
 
 
 def check_powershell(command: str, cwd: Path) -> None:
@@ -582,26 +902,19 @@ def check_powershell(command: str, cwd: Path) -> None:
     command therefore can't mention `facts.yaml` at all; the Grep and Read
     tools can.
     """
-
-    # To the variables, which `_expand` spells out after the command is split
-    # into words, and not to the path: a home with a space in it
-    # (`C:/Users/A B`) would be split in two.
-    def renamed(m: re.Match[str]) -> str:
-        return "$CALLBACK_HOME" if m[1].upper() == "CALLBACK_HOME" else "$HOME"
-
-    text = _PS_LOCATION.sub("cd", _PS_VARIABLE.sub(renamed, command).replace("\\", "/"))
+    text = _as_bash(command)
     folded = text.casefold()
     for name in sorted(PROTECTED_NAMES):
         if re.search(rf"(?:^|[/\s'\"`(,=:]){re.escape(name)}(?![\w.-])", folded):
             deny(f"a PowerShell command names {name}; read facts with `callback facts list`")
-    check_bash(text, cwd)
+    check_bash(text, [cwd], powershell=True)
 
 
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
         tool = str(payload["tool_name"])
-        tool_input = payload.get("tool_input") or {}
+        tool_input = dict(payload.get("tool_input") or {})
         cwd = Path(str(payload.get("cwd") or Path.cwd()))
     except Exception as exc:
         deny(f"unreadable hook payload ({type(exc).__name__})")
@@ -614,7 +927,7 @@ def main() -> int:
         if reason:
             deny(reason)
     elif tool == "Bash":
-        check_bash(str(tool_input.get("command", "")), cwd)
+        check_bash(str(tool_input.get("command", "")), [cwd])
     elif tool == "PowerShell":
         check_powershell(str(tool_input.get("command", "")), cwd)
     return 0

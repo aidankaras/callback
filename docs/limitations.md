@@ -74,12 +74,26 @@ by design rather than merely unimplemented.
   rewritten, and is refused outright if it names a protected file anywhere; PowerShell has more
   ways to reach a path than those rules model, so it is the weaker of the two. Still not caught:
   a symlink made earlier in the same command and written through, a `cd` that `CDPATH`
-  redirects, anything run from a script file, and, by the rule about directories above the data
-  home, a command behind a wrapper with options or variables (`nice -n 5 mv ~ ...`, `sudo -n`,
-  `env A=1`). The rule about directories above the data home
+  redirects, and anything run from a script file.
+  The rule about directories above the data home sees through what stands before a command
+  (`nice -n 5`, `sudo -u x`, `env A=1`, `timeout 5`, stacks of them) and reads the text after
+  `bash -c` and `eval`. It does not catch a command inside a quoted substitution or in backticks
+  (`echo "$(mv ~ x)"`), one handed as a single quoted word to anything else (`watch 'mv ~ x'`, `trap`,
+  an alias) or quoted as `$'...'`, one that `git` runs (`git submodule foreach ...`), one that gets the
+  directory from another command (`echo ~ | xargs rm -rf`, `Get-ChildItem ~ | Remove-Item`), one a shell
+  reads as input (`bash <<< 'rm -rf ~'`), or a move or delete by a program whose words it doesn't know
+  (`perl`, `python3 -c`, `rclone purge ~`, `npx rimraf ~`, `git -C ~ clean`). What `docker` and `ssh`
+  run is not judged. A command of many hundreds of lines after several `cd`s can take longer than the
+  hook's 10 seconds, and older versions of Claude Code then let it run. That rule
   also refuses some harmless commands, accepted as the price of closing `rm -rf ~`:
   `tar czf backup.tgz ~`, `chmod -R u+w ~`, and `find ~ ... -exec ...` even when the command it
-  runs only reads (`-exec` can run anything, and the guard does not judge what).
+  runs only reads (`-exec` can run anything, and the guard does not judge what). So is a program it
+  doesn't know that is given a word such as `cp` or `move` and then such a directory
+  (`aws s3 cp ~ ...`, PowerShell's `try { Copy-Item a ~ } catch { }`), an option it doesn't know on
+  `sudo` and the like, a copy or move into such a directory with a redirect after it, whose file it takes
+  for the target (`mv a ~ > log`, `xargs -n1 cp -t ~ < list`), and what a remote shell other than `ssh` runs (`vagrant ssh -c "rm -rf ~"`). In PowerShell,
+  where `*` also matches names that start with a dot, `Remove-Item *` from the home folder is refused
+  because it would take the data home with it.
   It guards against accidental writes, not a determined process.
   A command that finds its files while it runs is not caught either: `find ~ -name facts.yaml |
   xargs sed -i s/a/b/` names no path the guard can resolve, and neither does a loop over a listing.
@@ -179,16 +193,14 @@ by design rather than merely unimplemented.
   spells them. A listed name with an ampersand and a digit (`R&D 100`) counts only where the fact's text holds it too. A
   listed word that joins a number to a common noun (`500-Bed`, `6-Figure`, `100Clients`) looks like `7-Eleven` and
   passes, so don't list one.
-- **The first-person note goes by a few forms.** The report points out I, me, my and myself. After a capitalised word an
-  I may be a numeral ("Calculus I"), so there it counts only where a line opens as in "In Python I wrote" or "At Google I
-  built". Missed: "a tool in Python I wrote", "I Dockerized", "I, with 2 others", "My Python tool", "My" after a full stop,
-  and we, our and mine. After a course that comes in numbered parts ("In
-  Calculus I graded ...") nothing is said, though the line may mean the person. Pointed out for nothing: such a course
-  or another numbered name the program doesn't know ("In Data Structures I held ...", "In EPA Region I ..."), some numerals after a small letter ("collagen I in", "chapter I
-  essays") and a few names ("my.cnf"). It is a warning and refuses nothing.
-- **A skill that breaks at its own hyphen counts as unreadable.** If "scikit-learn" falls at the end of a printed line
-  and splits after "scikit-", the program can't find it in the PDF and warns. A very short resume, of a few hundred
-  letters, is refused. Move the skill to another place in the list.
+- **The first-person note goes by a few forms.** The report points out I, me, my and myself. After a capitalised word
+  an I may be a numeral ("Calculus I"), so there it counts only where a line opens as in "In Python I wrote" or "At
+  Google I built". Missed: "a tool in Python I wrote", "I Dockerized", "I, with 2 others", "My Python tool", "My"
+  after a full stop, and we, our and mine. After a course that comes in numbered parts ("In Calculus I graded ...") or
+  another word ending like one ("In Logistics I ran ...") nothing is said, though the line may mean the person.
+  Pointed out for nothing: such a course or another numbered name the program doesn't know ("In Data Structures I held
+  ...", "In EPA Region I ..."), some numerals after a small letter ("collagen I in", "chapter I essays") and a few
+  names ("my.cnf"). It is a warning and refuses nothing.
 - **Only the skill's instructions keep Claude from raising your page limit.** A resume document can't change it, but the
   `page_limit` tool can, and no program asks you first. `callback profile` shows the limit.
 - **A resume's summary may join facts from different jobs.** A bullet may cite only its own entry's

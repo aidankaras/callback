@@ -913,6 +913,7 @@ def test_a_windows_device_or_share_spelling_is_refused(home: Path, prefix: str) 
         "cp -r evil/. {parent}",
         "sudo rm -rf {parent}",
         "rm {home}/{{facts,other}}.yaml",
+        "mv -T {parent}",
     ],
 )
 def test_a_destructive_command_above_the_data_home_is_refused(home: Path, command: str) -> None:
@@ -1005,3 +1006,285 @@ def test_erasing_the_data_home_is_the_candidates_step(home: Path, command: str) 
     `_DELETE_ALL` check -- every case is allowed."""
     assert denied(run_guard(_bash(command), home)), command
     assert run_guard(_bash("grep -n delete-all docs/using-callback.md"), home).returncode == 0
+
+
+# Each stands before a command and runs it: with options, attached and separate values,
+# assignments, and several at once.
+_PREFIXED = [
+    "nice -n 5 {0}",
+    "nice -5 {0}",
+    "nice --adjustment=5 {0}",
+    "sudo -n {0}",
+    "sudo -u x {0}",
+    "sudo -nu x -- {0}",
+    "env A=1 {0}",
+    "env -i -u B A=1 {0}",
+    "env -S 'A=1 nice' {0}",
+    "timeout 5 {0}",
+    "timeout -k 3 --signal=KILL 5s {0}",
+    "nohup nice -n 5 {0}",
+    "time -p {0}",
+    "command -p {0}",
+    "exec -a other {0}",
+    "xargs -0 -n 1 {0}",
+    "uv run --locked {0}",
+    "sudo -n env A=1 B=2 timeout 5 nohup nice -n 5 {0}",
+    "if true; then {0}; fi",
+    "bash -c '{0}'",
+    "bash -euo pipefail -c 'timeout 5 {0}'",
+    "sh -ce '{0}'",
+    "eval '{0}'",
+]
+
+
+@pytest.mark.parametrize("prefix", _PREFIXED)
+@pytest.mark.parametrize("command", ["mv {parent} /elsewhere", "rm -rf {parent}"])
+def test_a_prefix_does_not_hide_a_command_above_the_data_home(
+    home: Path, prefix: str, command: str
+) -> None:
+    """Mutation: skip a prefix's name but not its options -- these are allowed."""
+    text = prefix.format(command.format(parent=shell_path(home.parent)))
+    result = run_guard(_bash(text), home)
+    assert denied(result), text
+    assert "directory above the data home" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("command", "unread"),
+    [
+        ("nice --weird 3 mv {parent} /elsewhere", "nice --weird"),
+        ("sudo -n -Z x rm -rf {parent}", "sudo -Z"),
+        ("strace -f -o log mv {parent} /elsewhere", "strace"),
+        ("flock /tmp/lock nice -n 5 rm -rf {parent}", "flock"),
+        ("function f {{ mv {parent} /elsewhere; }}", "function"),
+    ],
+)
+def test_a_prefix_the_guard_cannot_read_is_refused_with_what_to_do(
+    home: Path, command: str, unread: str
+) -> None:
+    text = command.format(parent=shell_path(home.parent))
+    result = run_guard(_bash(text), home)
+    assert denied(result), text
+    assert f"can't read `{unread}`" in result.stderr
+    assert f"Write the command without `{unread}`, or name the exact files" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "env --chdir={parent} mv {name} /elsewhere",
+        "sudo -D {parent} rm -rf {name}",
+        "command cd {parent} && rm -rf {name}",
+        "env -C {parent} nice -n 5 rm -rf .",
+        "cd {parent} && bash -c 'mv . /elsewhere'",
+    ],
+)
+def test_a_prefix_that_changes_directory_is_followed(home: Path, command: str) -> None:
+    text = command.format(parent=shell_path(home.parent), name=home.name)
+    assert denied(run_guard(_bash(text), home)), text
+
+
+@pytest.mark.parametrize(
+    "target",
+    ["-t /elsewhere", "-t/elsewhere", "-tdocs", "--target-directory /else", "--target=/else"],
+)
+def test_a_move_whose_target_comes_first_is_refused(home: Path, target: str) -> None:
+    """The last word is then what moves. Mutation: take the last word as the target."""
+    text = f"mv {target} notes.txt {shell_path(home.parent)}"
+    assert denied(run_guard(_bash(text), home)), text
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "env A=1 pytest",
+        "nice make",
+        "timeout 60 npm test",
+        "nice -n 5 make -j8",
+        "sudo -n true",
+        "sudo --weird true",
+        "sudo -u postgres psql -l",
+        "sudo rm -rf /var/tmp/callback-scratch",
+        "time -p cargo build",
+        "nohup npm start",
+        "command -v mv {parent}",
+        "env -C {parent} ls",
+        "env -C {parent} rm notes.tmp",
+        "timeout 5 ls {parent}",
+        "timeout -k 5 60 uv run pytest -q",
+        "nice cp notes.txt {parent}",
+        "stdbuf -oL cp notes.txt {parent}",
+        "nice -n 5 rm -rf {parent}/project/build",
+        "sudo -n rm {parent}/*.tmp",
+        "sudo find {parent} -name '*.md'",
+        "xargs -n 1 echo {parent}",
+        "uv run --frozen --with rich python x.py {parent}",
+        "bash -c 'cd {parent} && ls'",
+        "bash -c 'cp notes.txt {parent}'",
+        "bash script.sh {parent}",
+        'eval "$(ssh-agent -s)"',
+        "grep -rn mv {parent}",
+        "echo rm {parent}",
+        "git -C {parent} log -- mv",
+        "code {parent}",
+        "make -j4 # then copy / move the result",
+        "cat > notes.md <<'EOF'\nWe copy / move files, and stop mv {parent} too\nEOF",
+        'gh pr create --title "Rename" --body "copy / move"',
+        "mv build.log -t {parent}",
+        "mv a.log b.log -t {parent} -v",
+        "find . -name '*.pdf' | xargs mv -t {parent}",
+        "cd {parent} && ls *.log | xargs -I{{}} mv {{}} logs/",
+        "docker run --rm img sh -c 'cp -r /app/. /'",
+        'cd {parent} && for f in *.txt; do mv "$f" "${{f%.txt}}.md"; done',
+        'cd {parent} && if [ -f a ]; then rm "${{a}}.log"; fi',
+        'curl -c jar -d "copy / move" https://example.com/',
+        "nice cp notes.txt \\\n  {parent}",
+    ],
+)
+def test_an_ordinary_command_behind_a_prefix_is_allowed(home: Path, command: str) -> None:
+    text = command.format(parent=shell_path(home.parent))
+    result = run_guard(_bash(text), home, cwd=home.parent / "project")
+    assert result.returncode == 0, (text, result.stderr)
+
+
+def test_commands_nested_without_end_are_refused(home: Path) -> None:
+    """A crash would exit 1, which older versions of Claude Code take as an allowed call."""
+    assert denied(run_guard(_bash("eval " * 2000 + "ls"), home))
+
+
+def test_the_home_of_the_named_account_is_the_home(home: Path) -> None:
+    """`~name` is the same folder as `~` for the person's own account."""
+    assert denied(run_guard(_bash(f"rm -rf ~{home.parent.name}"), home))
+    assert run_guard(_bash("rm -rf ~somebody-else/project"), home).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "Remove-Item -Recurse $home",
+        "Remove-Item -Recurse ${env:USERPROFILE}",
+        "Move-Item -Dest /elsewhere $HOME",
+        "Start-Process mv $HOME",
+        "Remove-Item -Recurse -Force $HOME\\*",
+        "Remove-Item -Recurse `\n  -Path $HOME",
+        "if ($true) { Remove-Item -Recurse $HOME }",
+    ],
+)
+def test_a_powershell_spelling_of_the_home_is_refused(home: Path, command: str) -> None:
+    assert denied(run_guard(_powershell(command), home)), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "powershell -NoProfile -Command 'Remove-Item -Recurse {parent}'",
+        "pwsh -c 'Remove-Item -Recurse $env:USERPROFILE'",
+        "powershell 'Remove-Item -Recurse $HOME'",
+        "cmd //c 'rd /s /q %USERPROFILE%'",
+    ],
+)
+def test_text_handed_to_powershell_or_cmd_is_read_as_such(home: Path, command: str) -> None:
+    """With the home spelled as Windows does, backslashes and all."""
+    text = command.format(parent=home.parent)
+    assert denied(run_guard(_bash(text), home)), text
+
+
+def test_a_text_too_long_to_be_a_path_does_not_crash_the_guard(home: Path) -> None:
+    """Looking it up raises on Windows. A crash exits 1, which older versions of Claude
+    Code take as an allowed call."""
+    text = "echo a; " * 5000
+    assert run_guard(_bash(f"gh pr create --body '{text}'"), home).returncode == 0
+    assert run_guard(_bash(f"gh pr create --body '{text}'"), home, cwd=home).returncode == 0
+    store = shell_path(home / "facts.yaml")
+    assert denied(run_guard(_bash(f"echo '{text}' > '{store}'"), home))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm -rf \\\n  {parent}",
+        "timeout 5 mv \\\n  {parent} \\\n  /elsewhere",
+        'sudo -n rm -rf "${{HOME:?}}/"',
+        'rm -rf "${{HOME%/}}"',
+        'for x in 1; do rm -rf "${{HOME}}"; done',
+    ],
+)
+def test_a_continued_line_or_a_checked_variable_does_not_hide_the_folder(
+    home: Path, command: str
+) -> None:
+    text = command.format(parent=shell_path(home.parent))
+    assert denied(run_guard(_bash(text), home)), text
+
+
+def test_a_call_whose_input_is_not_an_object_is_denied(home: Path) -> None:
+    assert denied(run_guard('{"tool_name": "Bash", "tool_input": ["x"]}', home))
+
+
+@pytest.mark.parametrize("shell", ["bash", "powershell"])
+@pytest.mark.parametrize("folder", ["user", "A B"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "D=.callback; time rm -rf ~/${D}",
+        "time mv ~/${D} /elsewhere",
+        "cd ~ && time rm -rf ${PWD}",
+        "time sudo rm -rf ~/${D}",
+        "sudo time rm -rf ~/${D}",
+        "time Remove-Item -Recurse -Force $HOME/${D}",
+        "time dd if=x of=$HOME",
+        "time Remove-Item -Recurse -Force -Path:$HOME",
+    ],
+)
+def test_time_does_not_hide_a_folder_behind_a_variable(
+    tmp_path: Path, shell: str, folder: str, command: str
+) -> None:
+    """`time` is a shell keyword and also a program like `nice`. Mutation: treat what
+    follows it as a loop's body, where a `${...}` is taken for a harmless name."""
+    home = tmp_path / folder / ".callback"
+    home.mkdir(parents=True)
+    (home / "facts.yaml").write_text("{}\n")
+    call = _bash(command) if shell == "bash" else _powershell(command)
+    assert denied(run_guard(call, home, cwd=tmp_path)), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "mv {parent} /elsewhere > log 2>&1",
+        "mv {parent} > log",
+        "mv a {parent} '>' d",
+        "mv a {parent} \\> d",
+        "mv a {parent} 2 > log",
+        "mv a {parent} 2026 &> log",
+        'mv a {parent} "2">log',
+        'mv a {parent} ">"; ls',
+    ],
+)
+def test_a_redirect_does_not_hide_what_moves(home: Path, command: str) -> None:
+    """All but the first two move the folder into `d`, `2`, `2026` or `>`, each a name that
+    reads like part of a redirect once the shell's quotes are gone. Mutation: leave
+    redirects out when looking for the destination."""
+    text = command.format(parent=shell_path(home.parent))
+    assert denied(run_guard(_bash(text), home)), text
+
+
+@pytest.mark.parametrize(
+    ("shell", "command", "folder"),
+    [
+        ("bash", "rm -rf 12 > /dev/null", "2026/cb/outputs"),
+        ("bash", "cd {home}/outputs && rm -rf 12 > log", "."),
+        ("powershell", "Remove-Item -Recurse 12 > $null", "2026/cb/outputs"),
+        ("bash", "cd {top}; pushd 2026 > /dev/null; rm cb/facts.yaml", "."),
+        ("bash", "cd {top} && rm -rf 2026 > log", "."),
+    ],
+)
+def test_a_folder_named_by_a_number_is_guarded_before_a_redirect(
+    tmp_path: Path, shell: str, command: str, folder: str
+) -> None:
+    """A job id may be all digits. Mutation: take the number for the redirect's descriptor."""
+    home = tmp_path / "2026" / "cb"
+    (home / "outputs" / "12" / "final").mkdir(parents=True)
+    (home / "facts.yaml").write_text("{}\n")
+    text = command.format(home=shell_path(home), top=shell_path(tmp_path))
+    call = _bash(text) if shell == "bash" else _powershell(text)
+    assert denied(run_guard(call, home, cwd=tmp_path / folder)), text

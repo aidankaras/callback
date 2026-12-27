@@ -337,12 +337,12 @@ def _find_skill(
     its items (`_row_items`), or `None`.
 
     A long skills run wraps, and an item may be split between two rows ("Google
-    Cloud" / "Platform"). So the last item of a row joined to the first item of the
-    next, with a space, is tried too. Only one pair is ever joined: joining the
-    whole region could add text that follows the skills to the last one.
+    Cloud" / "Platform", or "scikit-" / "learn"). So the last item of a row is also
+    tried together with the first item of the next, read as `_joined` reads a break.
+    Only one pair is ever joined, and only inside the region: joining more could add
+    text that follows the skills to the last one.
 
-    Not recovered: a skill over three rows, and a skill broken at its own hyphen
-    ("scikit-" / "learn"), because of the added space.
+    Not recovered: a skill over three rows.
     """
     target = normalize(value).casefold()
     if not target:
@@ -354,25 +354,30 @@ def _find_skill(
             return i
         if (
             items
-            and i + 1 < len(flat)
+            and i + 1 < limit
             and (following := _row_items(flat[i + 1]))
-            and f"{items[-1]} {following[0]}" == target
+            and target in _joined([items[-1], following[0]])
         ):
             return i
     return None
 
 
+# Typst may break a line after these without a space: "month-" / "end", "CI/" / "CD",
+# "C+" / "+". Not after a letter: "Post" / "gres" is a changed word, not "Postgres".
+_BREAKS_AFTER = ("-", "/", "+", "|")
+
+
 def _joined(rows: Sequence[str]) -> list[str]:
     """Every reading of `rows` as one run of text.
 
-    Rows are joined with a space. After a row that ends in a hyphen there are two
-    readings, with and without the space: a line may break inside a compound
+    Rows are joined with a space. After a row that ends in one of `_BREAKS_AFTER` there
+    are two readings, with and without the space: a line may break inside a compound
     ("month-" / "end") or after a dash between two words.
     """
     readings = [rows[0]]
     for row in rows[1:]:
         spaced = [f"{r} {row}" for r in readings]
-        glued = [f"{r}{row}" for r in readings if r.endswith("-")]
+        glued = [f"{r}{row}" for r in readings if r.endswith(_BREAKS_AFTER)]
         readings = spaced + glued
     return readings
 
@@ -405,12 +410,12 @@ def _find_bullet(
             return i
         rows = [flat[i].casefold()]
         # The length of the shortest reading `_joined` offers, so no space is
-        # counted after a hyphen. Rows are added until this reaches the value's.
+        # counted at such a break. Rows are added until this reaches the value's.
         shortest = len(rows[0])
         for j in range(i + 1, limit):
             if shortest >= len(target):
                 break
-            shortest += (0 if rows[-1].endswith("-") else 1) + len(flat[j])
+            shortest += (0 if rows[-1].endswith(_BREAKS_AFTER) else 1) + len(flat[j])
             rows.append(flat[j].casefold())
             if target in _joined(rows):
                 return i

@@ -38,54 +38,6 @@ With the same profile, "Fall 2027 internship." is a season stretch;
 "Graduates: Fall 2027 internship." produces no season finding at all. Admit
 direction again.
 
-### A skill that wraps at its own hyphen fails the round trip
-
-`_find_skill` rejoins a skill split between words, not one split after a hyphen it
-contains. When "scikit-learn" breaks across two lines a true resume gets a warning, and a
-very short one, like this, is refused because too large a share of its letters is missing.
-
-```python
-import tempfile
-from pathlib import Path
-
-from core.checks.roundtrip import check_roundtrip
-from core.render.typst import render
-from core.resume.models import ResumeDoc
-
-skills = ["Python", "PostgreSQL", "Airflow", "Tableau", "Kubernetes", "TypeScript"]
-skills += ["JavaScript", "Snowflake", "Go", "SQL", "R", "Docker", "Linux", "scikit-learn", "Redis"]
-doc = ResumeDoc.model_validate(
-    {
-        "identity": {"name": "Dana Vex", "email": "d@example.com"},
-        "sections": [{"title": "Skills", "skills": skills}],
-    }
-)
-out = Path(tempfile.mkdtemp()) / "resume.pdf"
-render(doc, out)
-print(check_roundtrip(doc, out).verdict)
-# fail
-```
-
-### An option on a wrapper hides a command from the write guard's rule on parent folders
-
-`_command_name` skips a wrapper's name but not its options, so it takes `-n` for the
-command, and a move of the folder above the data home is let through.
-
-```python
-import json
-import subprocess
-import sys
-
-for command in ["nice mv ~ /tmp/x", "nice -n 5 mv ~ /tmp/x"]:
-    call = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": "/"}
-    ran = subprocess.run(
-        [sys.executable, "hooks/write_guard.py"], input=json.dumps(call), text=True
-    )
-    print(ran.returncode)
-# 2 (refused)
-# 0 (let through)
-```
-
 ## Watch — the round-trip gate's regional matching is the recurring defect class
 
 Most defects found in `core/checks/roundtrip.py` have one shape:

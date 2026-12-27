@@ -1181,3 +1181,66 @@ def test_a_bullet_broken_at_two_hyphens_is_recovered() -> None:
     assert _find_bullet(value, rows, [value], start=1, end=3) is None, (
         "the last row is past the end"
     )
+
+
+def _short_resume(*skills: str) -> ResumeDoc:
+    listed = ["Python", "PostgreSQL", "Airflow", "Tableau", "Kubernetes", "TypeScript"]
+    listed += ["JavaScript", "Snowflake", "Go", "SQL", "R", "Docker", "Linux", *skills, "Redis"]
+    return ResumeDoc(
+        identity=Identity(name="Dana Vex", email="d@example.com"),
+        sections=[Section(title="Skills", skills=listed)],
+    )
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("skills", "row_end", "row_start"),
+    [
+        (["scikit-learn"], "scikit-", "learn, Redis"),
+        (["xxx", "CI/CD pipelines"], "CI/", "CD pipelines, Redis"),
+        (["xxxx", "C++/C# interop"], "C+", "+/C# interop, Redis"),
+    ],
+)
+def test_a_skill_broken_inside_a_compound_is_recovered(
+    tmp_path: Path, skills: list[str], row_end: str, row_start: str
+) -> None:
+    """The line breaks after the skill's own hyphen, slash or plus, with no space there. The
+    resume is so short that one lost skill would fail it. Mutation: join rows with a space only."""
+    doc = _short_resume(*skills)
+    out = tmp_path / "compound.pdf"
+    render(doc, out)
+    rows = [segment for row in naive_segments(out) for segment in row]
+    assert rows[-2].endswith(row_end) and rows[-1] == row_start, rows
+
+    result = check_roundtrip(doc, out)
+
+    assert result.verdict == "pass", result.findings
+    assert result.findings == []
+    assert result.char_ratio == 1.0
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("declared", ["scikit-image", "scikitlearn", "scikit"])
+def test_a_changed_skill_at_a_broken_hyphen_is_still_missed(tmp_path: Path, declared: str) -> None:
+    """The page prints "scikit-" / "learn". Mutation: drop the hyphen when joining, or take
+    the start of the next row for the skill -- one of these is recovered."""
+    out = tmp_path / "compound.pdf"
+    render(_short_resume("scikit-learn"), out)
+    rows = [segment for row in naive_segments(out) for segment in row]
+    assert rows[-2].endswith("scikit-") and rows[-1].startswith("learn"), rows
+
+    result = check_roundtrip(_short_resume(declared), out)
+
+    assert result.skills_unrecovered == [declared]
+    assert result.verdict == "fail"
+
+
+def test_a_skill_is_joined_only_after_a_break_and_inside_its_section() -> None:
+    """Mutation: join any two rows without a space, or let the pair cross `end`."""
+    from core.checks.roundtrip import _find_skill  # pyright: ignore[reportPrivateUsage]
+
+    assert _find_skill("scikit-learn", ["Go, scikit-", "learn, R"], end=2) == 0
+    assert _find_skill("Postgres", ["Go, Post", "gres, R"], end=2) is None
+    assert _find_skill("scikit-learn", ["Go, scikit-", "Learn"], end=1) is None, (
+        "the next row is the next section's title"
+    )
