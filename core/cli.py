@@ -29,6 +29,7 @@ in order:
   callback facts confirm              say which are right, in your own terminal
   callback build resume.yaml --job x  make the PDF and check it
   callback copy x                     put it beside the resume you started from
+  callback receipts x                 see each line beside its fact, and try another wording
 
 `callback <command> --help` says more about one. What is stored, and where: docs/privacy.md"""
 
@@ -129,6 +130,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="a folder, or a file in it (default: where the imported resume is)",
     )
     copy.set_defaults(handler=_cmd_copy)
+
+    receipts = listed.add_parser(
+        "receipts",
+        help="open a page, on this computer only, that shows each line of a built resume "
+        "beside its fact and checks a new wording as you type it",
+    )
+    receipts.add_argument("job", help="job id of a built draft")
+    receipts.add_argument(
+        "--no-open", action="store_true", help="print the link and leave the browser alone"
+    )
+    receipts.set_defaults(handler=_cmd_receipts)
 
     letter = listed.add_parser(
         "letter", help="make a cover letter and check it against your facts and the posting"
@@ -1466,6 +1478,22 @@ def _cmd_copy(args: argparse.Namespace) -> int:
         print(f"callback copy: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"resume: {copied.pdf}\nreport: {copied.report}\n\n{copied.text}", end="")
+    return 0
+
+
+def _cmd_receipts(args: argparse.Namespace) -> int:
+    from core.profile.store import StoreError
+    from core.receipts import ReceiptsError, serve
+    from core.resume.io import DocumentError
+
+    try:
+        if args.no_open:
+            serve(args.job, opener=None)
+        else:
+            serve(args.job)
+    except (ReceiptsError, DocumentError, StoreError, OSError) as exc:
+        print(f"callback receipts: {explain(exc)}", file=sys.stderr)
+        return 3
     return 0
 
 

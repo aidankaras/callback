@@ -67,7 +67,7 @@ def _listed(parser: argparse.ArgumentParser) -> list[str]:
     return re.findall(r"^    ([a-z][a-z-]+)(?=\s)", parser.format_help(), re.MULTILINE)
 
 
-GUIDED = ["import", "facts", "profile", "build", "copy", "letter", "export", "tracker"]
+GUIDED = ["import", "facts", "profile", "build", "copy", "receipts", "letter", "export", "tracker"]
 # Every top-level command: those there were before the tracker had a name of its own, and
 # `read-again`, which the skill runs and the help therefore doesn't list.
 BEFORE = [
@@ -98,6 +98,7 @@ BEFORE = [
     "postings",
     "profile",
     "read-again",
+    "receipts",
     "targets",
     "template",
     "triage",

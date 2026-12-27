@@ -281,7 +281,7 @@ draft, so a document cannot grant itself a second page.
 
 The plugin registers `callback-mcp` (see `.mcp.json`), which serves the same
 checks as tools: `import_resume`, `facts_add`, `facts_list`, `facts_check`, `build`, `put_back`
-(`callback build --last-passed`), `page_limit`, `read_again`, `copy` and `letter` for a resume or letter,
+(`callback build --last-passed`), `page_limit`, `read_again`, `copy`, `receipts` ([receipts.md](receipts.md)) and `letter` for a resume or letter,
 and the ones [tracker.md](tracker.md) lists for the rest. Each wraps
 the function the command line calls, so a result is identical whichever way it is reached, and
 a failure is a tool error, never an empty result. `facts confirm`, `facts

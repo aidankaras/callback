@@ -32,6 +32,7 @@ from core.paths import ensure_home
 
 if TYPE_CHECKING:
     from core.buildcmd import BuildResult
+    from core.receipts import Receipts
 
 server = MCPServer(
     name="callback",
@@ -383,6 +384,40 @@ def copy(job_id: str, to: str | None = None) -> dict[str, object]:
 
     copied = copy_out(job_id, Path(to) if to else None)
     return {"pdf": str(copied.pdf), "report_file": str(copied.report), "report": copied.text}
+
+
+# The receipts pages this server is serving, by job: a second call for a job ends the first.
+_RECEIPTS: dict[str, Receipts] = {}
+
+
+@_tool
+def receipts(job_id: str, open_browser: bool = True) -> dict[str, object]:
+    """Open the receipts page for a built resume: each line beside the fact it cites, marked
+    backed, look at this or refused, where the candidate can reword a line and see it checked
+    again at once.
+
+    Offer it after `copy`; call it only when the candidate wants it. It is served from this
+    computer alone, to the one browser its link is opened in. The link works once: `url`
+    holds it only when `opened` is false, for the candidate to open. The page writes
+    nothing. A wording the candidate likes comes back to you in their own message: put it in
+    the document and `build` again. Backed there means numbers, dates, tools and names,
+    never the meaning.
+    It stops after an hour without use, or when this session ends.
+    """
+    import webbrowser
+
+    from core.receipts import start
+
+    running = _RECEIPTS.pop(job_id, None)
+    if running is not None:
+        running.stop()
+    page = _RECEIPTS[job_id] = start(job_id)
+    opened = bool(webbrowser.open(page.url)) if open_browser else False
+    return {
+        "url": None if opened else page.url,
+        "opened": opened,
+        "stops": "after an hour without use, or when this session ends",
+    }
 
 
 @_tool

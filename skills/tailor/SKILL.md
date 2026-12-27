@@ -209,5 +209,5 @@ Tailoring a resume to a posting needs the section below and `formats.md`.
     - each line beside its fact, for the user to read: no program compares meaning.
 
     Use plain words, not gate names. Tell the user to read it before
-    sending. Offer to save it for the next posting
-    (`reusing.md`).
+    sending. Offer the receipts page (`receipts.md`), then to save
+    it (`reusing.md`).
