@@ -164,6 +164,13 @@ More than three sentences or 60 words is a layout warning.
 Built as written, the example above gives `WARN`: one bullet is under the
 two-per-role layout floor. Warnings are advice, and every other gate passes.
 
+When the resume is finished, say "ask me about it" to Claude ("ask me about my resume" in a new
+session). It asks what an interviewer might about a line, one question at a time and at most five,
+and you answer in your own words. Where an answer doesn't cover the line, Claude offers a plainer
+wording from your confirmed facts, or to take the line out if you had no part in it. It writes no
+answers for you, and nothing you say becomes a fact unless you confirm it in your terminal. Stop
+whenever you like. [One exchange](example/defend.md), with a made-up person, shows how it goes.
+
 ## Cover letters
 
 `callback letter <letter.yaml>` renders a letter to
