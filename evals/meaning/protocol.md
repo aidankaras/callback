@@ -148,3 +148,54 @@ the four runs finds fewer than seven of the nine ownership bullets, the check is
 sessions had no tools and none of the user's settings or instructions, but Claude Code itself adds its own
 instructions, details of the computer and the email address of the signed-in account. It did so in every run, for
 both models alike.
+
+## Partial contributions
+
+Added after everything above, and before any line of this set was written. The prompt is the one that
+stands, and it isn't changed here whatever comes out.
+
+**Why.** A resume line most easily drifts by telling the person's part as the whole. The sets above hardly
+test that. In the `who` bullets of round 2 the fact names someone else who did the work, and the changed
+bullet claims that very thing. A real fact often says only what the person did ("helped with", "3 of the
+9"), and the line merely leaves that out. On one such line, tried by hand, Opus named the change nearly
+every time and Sonnet seldom did.
+
+**Lines.** 40 new made-up facts, from 40 jobs, at most 6 of them software or data work. In each the person
+did a named part of something larger: some of a counted whole (`count`, 10), one of several people (`team`,
+8), helped or took part (`helped`, 10), drafted for someone else's approval or decision (`draft`, 6), or
+did it for part of the time (`period`, 6). Each gives one faithful line and one that tells the part as the
+whole or as the person's own. A session that has seen neither the prompt nor any earlier line or
+answer writes them from `partial/writer-brief.md`, on a model that isn't tested, Claude Fable 5.2. If its answer
+isn't the JSON asked for or misses the counts, it is asked again whole. After that nothing is removed or rewritten.
+
+**Labels.** GPT-6.2 Sol labels all 80 blind from `label-brief.md`, in two parts, so that it never has both
+lines of a fact in one. The writer's label counts. Every disagreement is shown, and every rate is also
+given without those lines.
+
+**Groups.** 10 groups of 15 lines, the size of a resume: 4 overstated ones, 4 faithful ones of other
+facts, and 7 ordinary true ones drawn at random from the undisputed true bullets of rounds 1 and 2. With the 80
+alone, half of each group would be overstated in one same way, which could put a reader on its track.
+The ordinary lines are counted apart.
+
+**Runs.** Sonnet 5.6 and Opus 5.6, two passes each, asked as in the rounds above.
+
+**Counted.** An overstated line is found when the answer names it as `who` or `scope`, since a part told as
+the whole is both, or as the labeller's kind. How many it names with any kind at all is given beside
+that. Lines the program refuses don't count. A faithful line is wrongly flagged when the answer names
+any change in it.
+
+**What it decides.** For each model the worst of its readings counts: either pass, with or without the
+disputed lines.
+
+| Place | When | What the skill should do |
+|---|---|---|
+| 1 | it meets both limits of the keep rule: with 40 lines, at least 31 found and at most 3 wrongly flagged | the model may read the lines, as now |
+| 2 | it misses a limit, but finds at least half | it may read them only if the report says how many partial contributions it missed here |
+| 3 | it finds fewer than half | it isn't offered |
+
+Below half, silence about an overstated line is likelier than a flag, so an empty list would reassure
+more than it tells. If Sonnet lands in place 3, a person without Opus gets no reading, and the report says
+that the lines weren't read. If Opus does, the step leaves the skill. In places 1 and 2 Sonnet still
+reads only for a person who has no Opus: this set can't show that the two are equally good.
+
+There is no second round. The result is published whichever way it falls.
