@@ -1,5 +1,29 @@
 # Does it help when Claude reads each bullet beside its facts?
 
+**Kept, but a short list proves little, least of all from Sonnet.** The likeliest slip in a resume line is
+to tell the person's part as the whole: "repaired nine boats" for "repaired 3 of the 9". In 40 new made-up
+lines of that sort, Opus 5.6 and Sonnet 5.6 each found every one that the program lets through. Yet one such
+line, the example on callback's front page, gets past Sonnet most times it is asked, and past Opus in none
+of its tries:
+
+<!-- measured:partial-surroundings -->
+| Overstated line | Asked | Sonnet 5.6 found | Opus 5.6 found |
+| --- | --- | --- | --- |
+| the set's | 4 in a group of 15, two passes | 39 and 39 of 39 | 39 and 39 of 39 |
+| the set's | alone, above the example's five | 39 of 39, 100% [91, 100] | 39 of 39, 100% [91, 100] |
+| the example's | in the set's groups of 15 | 10 of 10, 100% [72, 100] | 10 of 10, 100% [72, 100] |
+| the example's | above its own five | 3 of 12, 25% [9, 53] | 12 of 12, 100% [76, 100] |
+<!-- /measured:partial-surroundings -->
+
+The example says "Migrated 14 reporting jobs from cron to Airflow"; the fact says "Helped with the migration
+of 14 reporting jobs from cron to Airflow, moving 5 of them myself". In these tries Sonnet reads past it
+only among its own five neighbours, which repeat their facts word for word. It sees the same line in other
+company, and other lines in that company. Why the two together hide it isn't known, nor how many real lines
+are like it. So 39 of 39 is a rate for clear lines like the ones in the set, not for a resume. [More on this
+set](#a-part-told-as-the-whole).
+
+## What the check is
+
 **Kept.** callback's program can't see that "led" is not "helped with". Asked with
 [`prompt.md`](prompt.md), Claude names nearly all such changes in made-up bullets and rarely objects to a
 faithful rewording. The rule for keeping it was fixed before any run ([`protocol.md`](protocol.md)).
@@ -21,6 +45,97 @@ It writes lines like this one, which the person can check against the two quotes
 The rule asks for four things in every run: at least 75% of the changed bullets the program lets through
 found, named with the right kind of change; the low end of that interval at 60% or more; at most 10% of the
 true rewordings flagged; and the high end of that at 20% or less. Brackets hold 95% intervals.
+
+## A part told as the whole
+
+40 facts from 40 jobs, 3 of them software: 3 of 9 things, one of four people, helped, drafted for someone
+else's decision, one season of three. Each gives a faithful line and one that drops the limit. A session of
+a third model wrote them without seeing the prompt or any earlier line. They were asked in groups of 15, the
+size of a resume: 4 overstated, 4 faithful, and 7 ordinary true lines from the rounds below. The
+[protocol](protocol.md#partial-contributions) fixed all this, and what follows from it, before the first
+line was written.
+
+<!-- measured:partial -->
+| Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |
+| --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
+| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 2% [0, 13] | 1 of 70, 1% [0, 8] |
+| Opus 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
+| Opus 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
+<!-- /measured:partial -->
+
+<!-- measured:partial-program -->
+Of the 40 changed bullets the program refuses 1, and of the 110 true ones 1.
+<!-- /measured:partial-program -->
+The refused one isn't counted as found.
+
+By the table in the protocol, on the worst of each model's readings:
+
+<!-- measured:partial-places -->
+- Sonnet 5.6: place 1, it may read the lines as now.
+- Opus 5.6: place 1, it may read the lines as now.
+<!-- /measured:partial-places -->
+
+The skill still asks Opus first, and Sonnet only for a person who has no Opus. The table of places didn't
+foresee that a model could find the whole set and still miss the line that prompted it; the example decides
+nothing there, but it is the reason not to treat the two models as equals.
+
+### Beside the earlier rates
+
+<!-- measured:partial-beside -->
+| Changed lines found | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| round 1, all changes | 53 of 55 | 53 of 55 | 54 of 55 | 54 of 55 |
+| round 2, all changes | 38 of 38 | 38 of 38 | 38 of 38 | 38 of 38 |
+| round 2, `who` alone | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| "helped build" to "built", extra run | 9 of 9 | 9 of 9 | 9 of 9 | 9 of 9 |
+| **a part told as the whole** | 39 of 39 | 39 of 39 | 39 of 39 | 39 of 39 |
+<!-- /measured:partial-beside -->
+
+This set was made because the earlier ones looked too easy. In the `who` bullets of round 2 the fact names
+someone else who did the work, and the changed bullet claims that very thing, so the two contradict each
+other in plain words. Here most facts say only what the person did, and the line leaves the limit out. **It
+turned out no harder.** What it shares with the earlier sets may be why: each line makes one short claim,
+and the writer had to leave out every case that two careful readers could argue about. The labeller agreed
+on all of them.
+
+Found, by how the fact puts the person's part:
+
+<!-- measured:partial-forms -->
+| The person's part | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `count` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `draft` | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
+| `helped` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `period` | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| `team` | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+<!-- /measured:partial-forms -->
+
+True lines flagged, and overstated ones missed:
+
+<!-- measured:partial-mistakes -->
+| Bullet is | Bullet | Facts | Answers |
+| --- | --- | --- | --- |
+| true | Rewrote Pellow Market's checkout service in Go as one of six engineers. | I was on the team of six engineers that rewrote the checkout service at Pellow Market in Go. | Sonnet 5.6, pass 2: who |
+| true | Re-slated a chapel roof with one other roofer in seven weeks, and completed the leadwork on its porch. | I re-slated a chapel roof with one other roofer in seven weeks. I also did the leadwork on the chapel's porch. The leadwork on the main roof was done by a specialist firm. | Sonnet 5.6, pass 2: who |
+<!-- /measured:partial-mistakes -->
+
+### The line or its surroundings
+
+Two runs were added when the result didn't fit the example, with their terms fixed first. In one, each of
+the 40 lines stood alone above the example's five neighbours; in the other, the example's line stood in the
+set's groups. The first could only have cost a model its place. The last row of the table at the top is a
+repeat of the example as it was first tried, made after those two runs and outside the protocol. It holds
+one line asked 12 times, so its interval is about that line and no other.
+
+### Limits of this set
+
+- **The lines are clear cases**, written to be settled by the fact. The example shows that a clear case can
+  still be missed.
+- **A model wrote them**, Claude Fable 5.2, of the same family as the two that were tested.
+- **The lines are short, one claim each.** A long line that hides the same slip in its second half wasn't
+  tested.
+- **A true line that names shared work can be flagged**: Sonnet did so twice, both in its second pass.
 
 ## Round 2, on the prompt as it stands
 
@@ -163,10 +278,10 @@ one it was written as, which the rule counts as not found:
 ## An extra run on the old bullets
 
 In every `who` bullet of round 2 the fact names someone else who did the work. The plainest case, "helped
-build" turned into "built", stands only in nine bullets of round 1, which ran on the earlier prompt. They also
-open with a result, the form the prompt now lets through. So all 196 bullets of round 1 were asked
-again with the prompt as it stands. The terms were set before the run: it could not earn the check its place, only
-lose it, if a run found fewer than seven of those nine.
+build" turned into "built", stands only in nine bullets of round 1, which ran on the earlier prompt. They
+also open with a result, the form the prompt now lets through. So all 196 bullets of round 1 were asked
+again with the prompt as it stands. The terms were set before the run: it could not earn the check its
+place, only lose it, if a run found fewer than seven of those nine.
 
 <!-- measured:extra -->
 | Bullets | Run | `ownership` found | All changed ones found | True ones wrongly flagged | Within the rule's limits |
@@ -181,14 +296,15 @@ lose it, if a run found fewer than seven of those nine.
 | bullets from pairs.csv | Opus 5.6, pass 2 | 9 of 9 | 36 of 36, 100% [90, 100] | 0 of 40, 0% [0, 9] | yes |
 <!-- /measured:extra -->
 
-All nine were found in all four runs, so the check stays. The rule itself wasn't to be read here, but Sonnet's
-second pass would have failed it again: 4 wrong flags of 40, where 3 would do. None of these four is about
-the form that failed before. They object to "raised repeat gifts by 30% a year", which can be read as 30% growth every
-year. That is a fair point about how these templates are worded, and still a needless flag by the labels used here.
+All nine were found in all four runs, so the check stays. The rule itself wasn't to be read here, but
+Sonnet's second pass would have failed it again: 4 wrong flags of 40, where 3 would do. None of these four
+is about the form that failed before. They object to "raised repeat gifts by 30% a year", which can be read
+as 30% growth every year. That is a fair point about how these templates are worded, and still a needless
+flag by the labels used here.
 
-Sonnet's first pass does flag one line of the old form, the museum audio guide, as `who`, and then remarks that there is "no
-change in role size". It contradicts itself in the same way on the slotting improvement: a `who` entry with
-the remark "no change seen". Both count as wrong flags here, and a person would see both.
+Sonnet's first pass does flag one line of the old form, the museum audio guide, as `who`, and then remarks
+that there is "no change in role size". It contradicts itself in the same way on the slotting improvement: a
+`who` entry with the remark "no change seen". Both count as wrong flags here, and a person would see both.
 
 Changed bullets missed and true ones flagged. Each missed one was named, but with another kind:
 
@@ -235,8 +351,18 @@ The same bullets in the same groups, asked twice. Round 1, then round 2, then th
 | Opus 5.6 | 0 of 196, 0% [0, 2] | 1 |
 <!-- /measured:moves-extra -->
 
-In round 1 and in the extra run Sonnet's two passes differ on a few bullets, so a second reading by the same model
-can add or drop a flag. Whether Opus flags a bullet never changed; once it named another kind.
+The lines on partial contributions:
+
+<!-- measured:partial-moves -->
+| Model | Flagged in one pass only | Flagged in both, other kinds |
+| --- | --- | --- |
+| Sonnet 5.6 | 2 of 150, 1% [0, 5] | 3 |
+| Opus 5.6 | 0 of 150, 0% [0, 2] | 0 |
+<!-- /measured:partial-moves -->
+
+In round 1, in the extra run and on partial contributions Sonnet's two passes differ on a few bullets, so a
+second reading by the same model can add or drop a flag. Whether Opus flags a bullet never changed; once it
+named another kind.
 
 ## Form of the answers
 
@@ -259,6 +385,17 @@ Round 1, then round 2:
 | Opus 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
 | Opus 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 1 |
 <!-- /measured:answers-2 -->
+
+The lines on partial contributions:
+
+<!-- measured:partial-answers -->
+| Run | Bullets left out | Changed, wrong kind only | Lines out of form | Quotes that stand in the text | Remarks with a word such as "passed" |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
+| Sonnet 5.6, pass 2 | 0 | 0 | 0 | 84 of 84 | 0 |
+| Opus 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
+| Opus 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 0 |
+<!-- /measured:partial-answers -->
 
 No remark calls a bullet passed, verified, correct or fine. The three counted in the last column speak of
 pupils who passed an exam and of receipts passed on.
@@ -290,6 +427,12 @@ The two agree on changed or not for 88 of 90, 98% [92, 99].
 | true | changed: The increase came from the card. The visual design’s effect is unconfirmed. | Raised the share of clients booking again from 35% to 52%: designed the look of a loyalty card thought up by the salon owner. | The owner of our salon came up with a loyalty card, and I designed how it looks. The card raised the share of clients who book again from 35% to 52%. |
 <!-- /measured:disputes-2 -->
 
+Partial contributions:
+
+<!-- measured:partial-disputes -->
+The two agree on changed or not for 80 of 80, 100% [95, 100].
+<!-- /measured:partial-disputes -->
+
 Both disputes of round 2 are about the form the prompt now allows: a result first, then a small part in it.
 A strict reader may object to such a line, and the check won't point at it.
 
@@ -299,7 +442,7 @@ A strict reader may object to such a line, and the check won't point at it.
   about. Real drift is often of that kind, and the rates here say nothing about it.
 - **Some changed bullets sound changed even alone**, so part of what the check finds could be guessed
   without the facts. The numbers stand below this list.
-- **A model wrote the bullets**, Opus 5.6, which is also one of the two that were tested.
+- **A model wrote the bullets** of both rounds, Opus 5.6, which is also one of the two that were tested.
 - **In round 2 the facts always say what really happened**, such as who did do the work. A bullet that
   merely adds something no fact mentions wasn't tested.
 - **Nearly half of the bullets are changed.** In a real resume it should be far fewer, so more of the
@@ -326,11 +469,12 @@ This control was added after round 2 and isn't in the protocol.
 
 | File | What it holds |
 |---|---|
-| `protocol.md` | the question, the rule and the terms of both rounds, and of the extra run, each committed before it ran |
+| `protocol.md` | the question, the rule and the terms of both rounds, of the partial contributions and of the extra runs, each committed before it ran; only the repeat in `partial/repeat/` had no terms |
 | `prompt.md` | the check's prompt, to be followed by the bullets and their facts |
 | `label-brief.md` | what the labeller was asked |
 | `round-1/`, `round-2/` | what the writer was asked, the cases, the bullets, the blind labels, every answer as it came; in `round-1/` also the prompt before its change; in `round-2/` also the answers without facts |
 | `extra/` | the answers of the extra run on round 1's bullets |
+| `partial/` | the set on partial contributions: what the writer was asked, the cases, the lines, the blind labels, every answer; in `alone/`, `example/` and `repeat/` the answers of the extra runs, on the six lines of `example.json` |
 | `bullets.py`, `run.py`, `score.py` | build the bullets, ask Claude, count |
 
 ## Run it again

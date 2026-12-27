@@ -32,12 +32,21 @@ PROMPTS = {
     bullets.PARTIAL: HERE / "prompt.md",
     bullets.ALONE: HERE / "prompt.md",
     bullets.EXAMPLE: HERE / "prompt.md",
+    bullets.REPEAT: HERE / "prompt.md",
+    bullets.FRAGMENTS: HERE / "prompt.md",
+    bullets.FRAGMENTS_ALONE: HERE / "prompt.md",
+    bullets.OWN_SENTENCE: HERE / "prompt.md",
+    bullets.ALL_SENTENCES: HERE / "prompt.md",
 }
 # Where the answers are, for the runs that ask lines of an earlier set again.
 FOLDERS = {
     bullets.EXTRA: HERE / "extra",
     bullets.ALONE: HERE / "partial" / "alone",
     bullets.EXAMPLE: HERE / "partial" / "example",
+    bullets.REPEAT: HERE / "partial" / "repeat",
+    bullets.FRAGMENTS_ALONE: HERE / "partial" / "fragments" / "alone",
+    bullets.OWN_SENTENCE: HERE / "partial" / "repeat-own-sentence",
+    bullets.ALL_SENTENCES: HERE / "partial" / "repeat-all-sentences",
 }
 EFFORT = "medium"
 AT_ONCE = 3

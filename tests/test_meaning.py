@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -19,7 +20,9 @@ FOLDER = Path(__file__).resolve().parent.parent / "evals" / "meaning"
 def _scorer() -> Any:
     """`score.py` of this folder. `evals/invented-text/` has a `score` too, which another test
     file may have loaded already, so the names are cleared first and put back after."""
-    before = {name: sys.modules.pop(name, None) for name in ("score", "bullets", "run")}
+    before = {
+        name: sys.modules.pop(name, None) for name in ("score", "bullets", "run", "fragments")
+    }
     sys.path.insert(0, str(FOLDER))
     try:
         return importlib.import_module("score")
@@ -156,6 +159,117 @@ def test_the_second_round_has_none_of_the_firsts_facts() -> None:
     assert not first & second
 
 
+def test_partial_contributions_stand_among_ordinary_lines_as_the_protocol_asks() -> None:
+    """Mutations: leave the faithful lines where they are -- a group holds both lines of a fact;
+    draw from every true bullet -- a disputed one can come in."""
+    built = bullets.build(bullets.PARTIAL)
+    groups = bullets.groups(built)
+    assert len(groups) == 10
+    for group in groups.values():
+        sorts = [(b.set, b.changed) for b in group]
+        assert sorts.count(("partial", True)) == sorts.count(("partial", False)) == 4
+        assert sorts.count(("ordinary", False)) == 7
+        assert len(group) == len({b.facts for b in group}) == 15
+        assert not any(b.id in bullets.shown(group) for b in group)
+    lines = [b for b in built if b.set == "partial"]
+    forms = {"count": 10, "team": 8, "helped": 10, "draft": 6, "period": 6}
+    for side in (True, False):
+        assert {f: sum(b.form == f and b.changed is side for b in lines) for f in forms} == forms
+    assert {b.kinds for b in lines if b.changed} == {("who", "scope")}
+    earlier = {f"r{n}-{b.id}": b for n in (1, 2) for b in bullets.build(n) if b.set == "fresh"}
+    for b in built:
+        if b.set == "ordinary":
+            assert (earlier[b.id].text, earlier[b.id].changed) == (b.text, False)
+            assert score.labels(int(b.id[1]))[b.id[3:]]["changed"] == "0"
+
+
+@pytest.mark.parametrize(
+    ("readings", "alone", "where"),
+    [
+        ([(31, 40, 3, 40)], 31, 1),
+        ([(30, 40, 3, 40)], 40, 2),  # 75%, but the low end is just under 60%
+        ([(40, 40, 4, 40)], 40, 2),  # one wrong flag too many
+        ([(20, 40, 0, 40)], 40, 2),
+        ([(19, 40, 0, 40)], 40, 3),
+        ([(40, 40, 0, 40), (30, 40, 0, 40)], 40, 2),  # the worst reading counts
+        ([(40, 40, 0, 40), (19, 40, 0, 40)], 40, 3),
+        ([(40, 40, 0, 40)], 30, 2),  # and so do the lines asked alone
+        ([(40, 40, 0, 40)], 20, 2),
+        ([(40, 40, 0, 40)], 19, 3),
+    ],
+)
+def test_where_a_model_lands_at_the_edges(
+    readings: list[tuple[int, int, int, int]], alone: int, where: int
+) -> None:
+    assert score.place([_rows(*r) for r in readings], _rows(alone, 40, 0, 0)) == where
+
+
+def test_the_example_and_the_sets_lines_change_places() -> None:
+    """Mutation: ask an overstated line under the same line of the set -- fails."""
+    six = bullets.groups(bullets.build(bullets.REPEAT))
+    assert len(six) == bullets.TRIES
+    example, *others = six[1]
+    assert example.changed and not any(b.changed for b in others) and len(others) == 5
+    alone = bullets.groups(bullets.build(bullets.ALONE)).values()
+    changed = {b.id for b in bullets.build(bullets.PARTIAL) if b.changed}
+    assert {g[0].id for g in alone} == changed and len(alone) == 40
+    assert all([b.text for b in g[1:]] == [b.text for b in others] for g in alone)
+    usual = bullets.groups(bullets.build(bullets.PARTIAL))
+    for n, group in bullets.groups(bullets.build(bullets.EXAMPLE)).items():
+        moved = [(a, b) for a, b in zip(usual[n], group, strict=True) if a != b]
+        assert len(moved) == 1 and moved[0][0].changed and moved[0][1].text == example.text
+
+
+def test_a_fragment_drops_the_subject_and_nothing_else() -> None:
+    """Mutations: drop a word that isn't the subject, or put a word in -- fails."""
+    told = bullets.build(bullets.PARTIAL)
+    asked = bullets.build(bullets.FRAGMENTS)
+    dropped: set[str] = set()
+    for old, new in zip(told, asked, strict=True):
+        assert (old.id, old.text, old.group) == (new.id, new.text, new.group)
+        for before, after in zip(old.facts, new.facts, strict=True):
+            left = re.findall(r"[\w'-]+", before.casefold())
+            for word in re.findall(r"[\w'-]+", after.casefold()):
+                while (head := left.pop(0)) != word:
+                    dropped.add(head)
+            dropped |= set(left)
+    assert dropped == {"i", "was", "and", "where"}
+    facts = {b.facts[0] for b in asked if b.set == "partial"}
+    assert sum(" I " in f for f in facts) == 1 and not any(f.startswith("I ") for f in facts)
+
+
+@pytest.mark.parametrize(
+    ("fact", "wanted"),
+    [
+        ("I was one of four cooks.", "One of four cooks"),
+        (
+            "The depot took on 22 drivers and I trained 5.",
+            "The depot took on 22 drivers; trained 5",
+        ),
+        ("My brother and I painted it.", "My brother and I painted it"),
+        (
+            "Calls got longer, because I was given more.",
+            "Calls got longer, because I was given more",
+        ),
+        ("At Coldrigg Farm I lambed 60 ewes. I sold 9.", "At Coldrigg Farm lambed 60 ewes. Sold 9"),
+    ],
+)
+def test_who_did_it_stays_clear_without_the_subject(fact: str, wanted: str) -> None:
+    assert bullets.fragments.fragment(fact) == wanted
+
+
+def test_the_example_is_asked_with_one_fact_and_with_six_as_sentences() -> None:
+    plain, own, every = (
+        bullets.groups(bullets.build(n))
+        for n in (bullets.REPEAT, bullets.OWN_SENTENCE, bullets.ALL_SENTENCES)
+    )
+    assert len(plain) == len(own) == len(every) == bullets.TRIES
+    for n in plain:
+        assert [b.text for b in plain[n]] == [b.text for b in own[n]] == [b.text for b in every[n]]
+        assert [b.facts[0].startswith("I ") for b in own[n]] == [True] + [False] * 5
+        assert all(b.facts[0].startswith("I ") for b in every[n])
+
+
 def test_the_saved_files_and_the_readme_fit_together() -> None:
     assert score.problems() == []
 
@@ -233,7 +347,7 @@ def test_the_skill_asks_exactly_what_was_measured() -> None:
     the prompt, use another file, or lay the lines out differently -- the hashes differ."""
     assert meaning.PROMPT.samefile(FOLDER / "prompt.md")
     compared = 0
-    for round_ in (2, bullets.EXTRA):
+    for round_ in (2, bullets.EXTRA, bullets.PARTIAL):
         groups = bullets.groups(bullets.build(round_))
         for model in score.MODELS:
             for number in score.PASSES:
@@ -241,13 +355,13 @@ def test_the_skill_asks_exactly_what_was_measured() -> None:
                     text = meaning.asked([(b.text, b.facts) for b in groups[group]])
                     assert score.run.digest(text) == saved["asked_sha256"], (round_, group)
                     compared += 1
-    assert compared == 4 * (6 + 14)
+    assert compared == 4 * (6 + 14 + 10)
 
 
 def test_every_measured_answer_is_read_whole_and_as_it_was_counted() -> None:
     """The reader is stricter than the scorer, and loses nothing real by it."""
     flags = 0
-    for round_ in (1, 2, bullets.EXTRA):
+    for round_ in (1, 2, bullets.EXTRA, bullets.PARTIAL):
         groups = bullets.groups(bullets.build(round_))
         for model in score.MODELS:
             for number in score.PASSES:

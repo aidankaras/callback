@@ -219,3 +219,38 @@ A real resume is more like the first: few lines drift, and many repeat their fac
 one more reading in the table above. It can lower a model's place and can't raise it: fewer than half
 found is place 3, and missing the limit for lines found is place 2. The second run decides nothing. The
 five other lines are the same in every session, so flags on them are listed and not made into a rate.
+
+### Asked outside these terms
+
+After both runs, the example's six lines were asked as they stand, 12 times a model, because neither run had
+shown the miss they were meant to explain. Sonnet's 12 came first, Opus's after them. They decide nothing.
+
+## The same lines over facts written as resume fragments
+
+Added after everything above and before any of these runs. The prompt stays as it is.
+
+**Why.** Nearly all facts of the fresh sets are first-person sentences: "I helped develop the sourdough range at
+Cobb Lane Bakery." callback drafts its facts from a resume, so it mostly holds fragments without a subject:
+"Helped develop the sourdough range at Cobb Lane Bakery". The example's six facts are such fragments. So the rates
+above were measured on a style the check seldom meets, and in "alone" the one sentence stood out among five
+fragments.
+
+**Facts.** The 40 cases again, every fact rewritten by the rule in `fragments.py`: the subject "I" goes, "I was"
+goes whole before a role, and so does the closing full stop. Where the clause before has another subject, a
+semicolon stands for ", and I", since "the depot took on 22 drivers and trained 5" would tell the person's part
+of the depot. Nothing else changes, and the lines stay as they are. Three of the 40 facts name the person in a
+way that has no "I" to drop, or can't lose it, and keep it. The facts of the ordinary lines go through the same
+rule, or the 40 would stand out from them. The rule was tried on all these facts, for grammar and sense, before
+any was asked. The labels carry over, because no claim changes.
+
+**Runs.** Both models, asked as before: the 10 groups of 15, same lines in the same order, two passes; and "alone",
+each overstated line above the example's five others, one pass.
+
+**What it decides.** The table of places holds, limits unchanged, with the worst reading of these runs in place of
+the earlier one, because this is how the tool is used. The place may be better or worse than before, and
+it stands either way. The numbers on sentences stay on the page beside these.
+
+**The example, in sentences.** Two runs of 12 tries a model on the example's six lines: once with only the
+overstated line's fact as a sentence ("I helped with the migration of 14 ..., moving 5 of them myself."), once
+with all six facts as sentences. With the 12 tries as it stands, they show whether the style of the facts goes with
+the miss. It is one line, and they decide nothing.

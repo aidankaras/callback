@@ -5,7 +5,8 @@
 Two sets, as `protocol.md` says: in round 1 a draw from `../invented-text/pairs.csv`,
 and in both rounds the fresh bullets in `cases.json`, which another session wrote
 from the `writer-brief.md` beside it. The set on partial contributions (`partial/`, 4 on
-the command line) puts its own lines among true ones of both rounds. Each line of
+the command line) puts its own lines among true ones of both rounds, and `partial/fragments/`
+(8) is that set with every fact rewritten by `fragments.py`. Each line of
 `bullets.csv` also holds what callback's own program says of the bullet, because the
 meaning check only has to find what the program lets through.
 """
@@ -25,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "invented-text"))
 
 import detectors  # noqa: E402
+import fragments  # noqa: E402
 import pairs  # noqa: E402
 import ragtruth  # noqa: E402
 
@@ -42,6 +44,12 @@ OVERSTATED, FAITHFUL, ORDINARY = 4, 4, 7
 # Its extra run: each overstated line alone in the six lines of `partial/example.json`, and the
 # example's own overstated line in the groups of the set.
 ALONE, EXAMPLE = 5, 6
+# The six lines as they stand, asked again and again.
+REPEAT, TRIES = 7, 12
+# The set again with every fact as a resume fragment, in its groups and alone.
+FRAGMENTS, FRAGMENTS_ALONE = 8, 9
+# The six lines again: the overstated one's fact as a sentence, then all six facts.
+OWN_SENTENCE, ALL_SENTENCES = 10, 11
 # The kinds of change in pairs.csv that the program can't see, and the kinds of
 # `prompt.md` that name each. A dropped "not" there also widens where a thing was used.
 PAIR_KINDS = {
@@ -97,7 +105,9 @@ def _from_pairs(rng: random.Random) -> list[dict[str, Any]]:
 
 def folder(round_: int) -> Path:
     """Where the bullets and labels of a round are; the extra run uses those of round 1."""
-    if round_ in (PARTIAL, ALONE, EXAMPLE):
+    if round_ in (FRAGMENTS, FRAGMENTS_ALONE):
+        return HERE / "partial" / "fragments"
+    if round_ in (PARTIAL, ALONE, EXAMPLE, REPEAT, OWN_SENTENCE, ALL_SENTENCES):
         return HERE / "partial"
     return HERE / f"round-{1 if round_ == EXTRA else round_}"
 
@@ -211,9 +221,28 @@ def _example() -> list[Bullet]:
     ]
 
 
-def _alone() -> list[Bullet]:
+def _reworded(bullet: Bullet, facts: Sequence[str]) -> Bullet:
+    """The same line over the same facts in another style; the program reads the new ones."""
+    sources: list[Fact] = [ragtruth.source_fact(text) for text in facts]
+    refused = bool(detectors.shipped(bullet.text, sources))
+    return replace(bullet, facts=tuple(facts), refused=refused)
+
+
+def _fragments() -> list[Bullet]:
+    """The set in the same groups and order, the ordinary lines' facts rewritten too."""
+    return [_reworded(b, [fragments.fragment(f) for f in b.facts]) for b in _partial()]
+
+
+def _example_in_sentences(every: bool) -> list[Bullet]:
+    return [
+        _reworded(b, [fragments.sentence(f) for f in b.facts]) if every or b.changed else b
+        for b in _example()
+    ]
+
+
+def _alone(of: Sequence[Bullet]) -> list[Bullet]:
     """Each overstated line in the place of the example's, above the example's other five."""
-    lines = sorted((b for b in _partial() if b.set == "partial" and b.changed), key=lambda b: b.id)
+    lines = sorted((b for b in of if b.set == "partial" and b.changed), key=lambda b: b.id)
     return [
         replace(member, group=n)
         for n, line in enumerate(lines, 1)
@@ -236,9 +265,16 @@ def build(round_: int) -> list[Bullet]:
     if round_ == PARTIAL:
         return _partial()
     if round_ == ALONE:
-        return _alone()
+        return _alone(_partial())
     if round_ == EXAMPLE:
         return _with_example()
+    if round_ == FRAGMENTS:
+        return _fragments()
+    if round_ == FRAGMENTS_ALONE:
+        return _alone(_fragments())
+    if round_ in (REPEAT, OWN_SENTENCE, ALL_SENTENCES):
+        six = _example() if round_ == REPEAT else _example_in_sentences(round_ == ALL_SENTENCES)
+        return [replace(b, group=n) for n in range(1, TRIES + 1) for b in six]
     rng = random.Random(SEED)
     items = _from_pairs(rng) if round_ == 1 else []
     return _grouped(items + _from_cases(round_), GROUP[round_], rng)

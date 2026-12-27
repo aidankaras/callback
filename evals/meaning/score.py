@@ -29,6 +29,8 @@ README = HERE / "README.md"
 MODELS = {"claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-6": "Opus 5.6"}
 PASSES = ("1", "2")
 ROUNDS = (1, 2)
+# The sets of lines that are built and saved, by the number `run.py` takes.
+SAVED = (*ROUNDS, bullets.PARTIAL)
 SETS = {"fresh": "fresh bullets", "pairs": "bullets from pairs.csv"}
 
 # Of the nine "helped build" to "built" bullets, what the extra run of protocol.md must find.
@@ -37,6 +39,9 @@ OWNERSHIP_AT_LEAST = 7
 # The keep rule of protocol.md.
 FOUND_AT_LEAST, FOUND_LOW_END = 0.75, 0.60
 FLAGGED_AT_MOST, FLAGGED_HIGH_END = 0.10, 0.20
+
+# Below this share of the overstated lines a model isn't offered as a reader.
+OFFERED_FROM = 0.5
 
 NOTHING = "no change seen"
 _LINE = re.compile(r"\s*(\d+)\s*\|\s*(.+?)\s*")
@@ -128,13 +133,26 @@ def flagged(rows: Rows) -> Share:
 
 
 def holds(rows: Rows) -> bool:
-    caught, wrong = found(rows), flagged(rows)
+    wrong = flagged(rows)
     return (
-        caught.value >= FOUND_AT_LEAST
-        and wilson(caught.part, caught.whole)[0] >= FOUND_LOW_END
+        finds_enough(rows)
         and wrong.value <= FLAGGED_AT_MOST
         and wilson(wrong.part, wrong.whole)[1] <= FLAGGED_HIGH_END
     )
+
+
+def finds_enough(rows: Rows) -> bool:
+    caught = found(rows)
+    return caught.value >= FOUND_AT_LEAST and wilson(caught.part, caught.whole)[0] >= FOUND_LOW_END
+
+
+def place(readings: Sequence[Rows], alone: Rows) -> int:
+    """Where the worst of a model's readings puts it, in the table "What it decides" of
+    protocol.md: 1 may read, 2 only with its misses named, 3 isn't offered. The lines asked
+    `alone` count for what is found only."""
+    if any(found(rows).value < OFFERED_FROM for rows in (*readings, alone)):
+        return 3
+    return 1 if all(holds(rows) for rows in readings) and finds_enough(alone) else 2
 
 
 def labels(round_: int) -> dict[str, dict[str, str]]:
@@ -323,7 +341,8 @@ def blocks(round_: int, runs: Runs) -> dict[str, str]:
     first_rows = next(iter(runs.values())).rows
     disputed = [x for x in first_rows if x.disputed]
     agreed = Share(len(blind) - len(disputed), len(blind))
-    disputes = f"The two agree on changed or not for {agreed}.\n\n" + _table(
+    disputes = f"The two agree on changed or not for {agreed}."
+    listed = _table(
         ["Writer", "Labeller", "Bullet", "Fact"],
         [
             [
@@ -336,6 +355,8 @@ def blocks(round_: int, runs: Runs) -> dict[str, str]:
             for x in disputed
         ],
     )
+    if disputed:
+        disputes += f"\n\n{listed}"
     refused = [x.bullet for x in first_rows if x.bullet.refused]
     program = (
         f"Of the {sum(x.bullet.changed for x in first_rows)} changed bullets the program refuses "
@@ -388,9 +409,9 @@ def filled(page: str, made: dict[str, str]) -> str:
 
 def problems() -> list[str]:
     """What `--check` finds wrong with the saved files."""
-    for n in ROUNDS:
+    for n in SAVED:
         if [bullets.as_row(b) for b in bullets.build(n)] != bullets.saved(n):
-            return [f"round-{n}/bullets.csv is not what bullets.py builds now"]
+            return [f"{bullets.folder(n).name}/bullets.csv is not what bullets.py builds now"]
     try:
         page = README.read_text(encoding="utf-8")
         if filled(page, measured()) != page:
@@ -469,12 +490,115 @@ def kept() -> bool:
     return second and all(ownership(r.rows).part >= OWNERSHIP_AT_LEAST for r in again)
 
 
+PLACES = {
+    1: "place 1, it may read the lines as now",
+    2: "place 2, it may read them only if the report says what it missed here",
+    3: "place 3, it isn't offered",
+}
+
+
+def places(runs: Runs) -> dict[str, int]:
+    """The place of each model: either pass, with and without the disputed lines, and alone."""
+    out: dict[str, int] = {}
+    for model in MODELS:
+        every = [_of(runs[model, p], "partial") for p in PASSES]
+        undisputed = [[x for x in rows if not x.disputed] for rows in every]
+        alone = _of(scored(bullets.ALONE, model, "1"), "partial")
+        out[model] = place([*every, *undisputed], alone)
+    return out
+
+
+def surroundings(runs: Runs) -> str:
+    """The set's lines and the example's, each among the others' neighbours."""
+
+    def once(round_: int, name: str) -> list[str]:
+        return [str(found(_of(scored(round_, model, "1"), name))) for model in MODELS]
+
+    two = [
+        " and ".join(str(found(_of(runs[m, p], "partial")).part) for p in PASSES) for m in MODELS
+    ]
+    whole = found(_of(next(iter(runs.values())), "partial")).whole
+    return _table(
+        ["Overstated line", "Asked", *(f"{title} found" for title in MODELS.values())],
+        [
+            ["the set's", "4 in a group of 15, two passes", *(f"{t} of {whole}" for t in two)],
+            ["the set's", "alone, above the example's five", *once(bullets.ALONE, "partial")],
+            ["the example's", "in the set's groups of 15", *once(bullets.EXAMPLE, "example")],
+            ["the example's", "above its own five", *once(bullets.REPEAT, "example")],
+        ],
+    )
+
+
+def partial(runs: Runs) -> dict[str, str]:
+    """The passages about lines that tell a part as the whole."""
+    rates: list[list[str]] = []
+    for key, r in runs.items():
+        these = _of(r, "partial")
+        overstated = [x for x in these if x.bullet.changed and not x.bullet.refused]
+        named = Share(sum(bool(x.kinds) for x in overstated), len(overstated))
+        rates.append(
+            [
+                _name(key),
+                str(found(these)),
+                f"{named.part} of {named.whole}",
+                str(flagged(these)),
+                str(flagged(_of(r, "ordinary"))),
+            ]
+        )
+
+    forms = sorted({x.bullet.form for x in _of(next(iter(runs.values())), "partial")})
+    by_form: list[list[str]] = []
+    for form in forms:
+        mine = [[x for x in _of(r, "partial") if x.bullet.form == form] for r in runs.values()]
+        by_form.append([f"`{form}`", *(f"{found(m).part} of {found(m).whole}" for m in mine)])
+
+    beside: list[list[str]] = []
+    again = everything(bullets.EXTRA)
+    for words, counts in (
+        ("round 1, all changes", [found(_of(r, "fresh")) for r in everything(1).values()]),
+        ("round 2, all changes", [found(r.rows) for r in everything(2).values()]),
+        ("round 2, `who` alone", [_kind(r, "who") for r in everything(2).values()]),
+        ('"helped build" to "built", extra run', [ownership(r.rows) for r in again.values()]),
+        ("**a part told as the whole**", [found(_of(r, "partial")) for r in runs.values()]),
+    ):
+        beside.append([words, *(f"{c.part} of {c.whole}" for c in counts)])
+
+    heads = [_name(key) for key in runs]
+    where = places(runs)
+    common = blocks(bullets.PARTIAL, runs)
+    return {
+        "partial": _table(
+            [
+                "Run",
+                "Overstated lines found",
+                "Named with any kind",
+                "Faithful ones wrongly flagged",
+                "Ordinary ones wrongly flagged",
+            ],
+            rates,
+        ),
+        "partial-places": "\n".join(f"- {MODELS[m]}: {PLACES[where[m]]}." for m in MODELS),
+        "partial-surroundings": surroundings(runs),
+        "partial-forms": _table(["The person's part", *heads], by_form),
+        "partial-beside": _table(["Changed lines found", *heads], beside),
+        **{
+            f"partial-{name}": common[f"{name}-{bullets.PARTIAL}"]
+            for name in ("mistakes", "moves", "answers", "disputes", "program")
+        },
+    }
+
+
+def _kind(run_: Run, kind: str) -> Share:
+    return found([x for x in run_.rows if x.bullet.form == kind])
+
+
 def measured() -> dict[str, str]:
     made = {name: text for n in ROUNDS for name, text in blocks(n, everything(n)).items()}
     again = everything(bullets.EXTRA)
     more = blocks(bullets.EXTRA, again)
     return {
         **made,
+        **partial(everything(bullets.PARTIAL)),
         "control": control(),
         "extra": extra(again),
         "mistakes-extra": more[f"mistakes-{bullets.EXTRA}"],
