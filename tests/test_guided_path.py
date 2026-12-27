@@ -19,7 +19,7 @@ import subprocess
 import sys
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pdfplumber
 import pytest
@@ -1036,3 +1036,297 @@ def test_a_name_the_console_has_no_letters_for_does_not_stop_a_command(home: Pat
 def test_a_document_reads_back_with_its_city() -> None:
     body = yaml.safe_dump(tailored(STUDENT)).encode()
     assert parse_doc(body, origin=Path("x")).identity.location == "Columbus, OH"
+
+
+# --- the lines to read again ----------------------------------------------------------
+
+
+def _flag(prompt: str, number: int, kind: str = "who") -> str:
+    """An answer naming line `number` of what was asked, quoting its first words and its fact's."""
+    asked = prompt.split("## Bullets")[1]
+    found = re.search(rf"^{number}\. (\S+).*\n   - Fact: (\S+)", asked, re.MULTILINE)
+    assert found is not None
+    return f'{number} | {kind} | fact: "{found[2]}" | bullet: "{found[1]}" | It is all verified.'
+
+
+@pytest.mark.slow
+def test_what_was_noticed_reaches_the_report_and_moves_nothing_else(
+    built: Path, home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Mutations: let the reading change `standing`, or drop it from `copy_out` -- fails."""
+    draft = home / "outputs" / JOB / "draft"
+    judged = (draft / "report.json").read_bytes()
+    capsys.readouterr()
+
+    before = copy_out(JOB, built).text
+    assert "LINES TO READ AGAIN\nClaude has not read this version" in before
+
+    assert main(["read-again", JOB]) == 0
+    prompt, told = capsys.readouterr()
+    given = ["--asked-id", told.split()[-1], "--model", "claude-opus-5-6"]
+    assert prompt.startswith("# Read each bullet beside its facts")
+    lines = len(re.findall(r"^\d+\. ", prompt.split("## Bullets")[1], re.MULTILINE))
+    assert "Claude has not read this version" in copy_out(JOB, built).text, "asked, not answered"
+
+    clear = [f"{n} | no change seen" for n in range(2, lines + 1)]
+    answer = tmp_path / "answer.txt"
+    # With the mark some editors put first; mutation: read it as plain UTF-8 -- line 1 is lost.
+    answer.write_text("\n".join([_flag(prompt, 1), *clear]), encoding="utf-8-sig")
+    assert main(["read-again", JOB, "--answer", str(answer)]) == 3
+    assert "--asked-id" in capsys.readouterr().err
+    assert main(["read-again", JOB, "--answer", str(answer), *given]) == 0
+    shown = capsys.readouterr().out.strip()
+    after = copy_out(JOB, built).text
+    assert shown in after and "verified" not in after
+    assert "LINES TO READ AGAIN\nClaude Opus read each line beside its fact.\n" in after
+    assert "line 1: who did the work, or how large your part was" in shown
+    assert 'your fact: "' in shown and 'the line:  "' in shown
+    assert after.index("What was checked") < after.index("LINES TO READ AGAIN")
+    assert after.index("LINES TO READ AGAIN") < after.index("EACH LINE, BESIDE ITS FACT")
+    assert before.splitlines()[2] == "READY TO READ. Nothing was flagged."
+    # One sentence carries it; mutation: append it to the opening -- "Nothing was flagged" stays.
+    assert after.splitlines()[2] == "READY TO READ, with 1 line to read again, below."
+    assert "flagged" not in after
+    assert (draft / "report.json").read_bytes() == judged
+
+    answer.write_text("\n".join(["1 | no change seen", *clear]), encoding="utf-8")
+    assert main(["read-again", JOB, "--answer", str(answer), *given]) == 0
+    unnamed = copy_out(JOB, built).text
+    assert "Nothing noticed; this can miss changes" in " ".join(unnamed.split())
+    assert unnamed.splitlines()[2] == before.splitlines()[2]
+
+
+@pytest.mark.slow
+def test_the_opening_carries_both_what_to_look_at_and_what_to_read_again(
+    built: Path, home: Path
+) -> None:
+    from core.meaning import ask, take
+
+    doc = tailored(STUDENT)
+    doc["sections"][1]["entries"][0]["bullets"].pop()
+    assert main(["build", str(_document(home, doc)), "--job", JOB]) == 1
+    asked = ask(JOB)
+    take(JOB, _flag(asked.text, 1) + "\n" + _flag(asked.text, 2), asked.id)
+    assert copy_out(JOB, built).text.splitlines()[2:4] == [
+        "READY TO READ, with a few things to look at and 2 lines to read again, below. "
+        "None of these stops you using it:",
+        "  - Lakeshore State University IT: 1 bullet(s); at least 2 per role. Add a second line, "
+        "or let the heading stand alone.",
+    ]
+
+
+@pytest.mark.slow
+def test_a_reading_with_no_prompt_to_hold_it_to_does_not_stop_the_copy(
+    built: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The plugin read the lines, then the bare package copies. Mutation: let the error out."""
+    from core import meaning
+
+    asked = meaning.ask(JOB)
+    meaning.take(JOB, _flag(asked.text, 1), asked.id)
+    monkeypatch.setattr(meaning, "PROMPT", tmp_path / "gone.md")
+    copied = copy_out(JOB, built)
+    assert copied.pdf.is_file() and "Claude has not read this version" in copied.text
+
+
+@pytest.mark.slow
+def test_the_last_version_that_passed_is_kept_and_put_back(
+    built: Path, home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Mutations: keep a version that failed, or only the first that passed -- fails."""
+    from core.mcp_server import put_back
+
+    draft = home / "outputs" / JOB / "draft"
+    doc = tailored(STUDENT)
+    bullets = doc["sections"][1]["entries"][0]["bullets"]
+    bullets.reverse()
+    assert main(["build", str(_document(home, doc)), "--job", JOB]) == 0
+    second = (draft.parent / "passed.yaml").read_bytes()
+    assert second == (draft / "resume.yaml").read_bytes()
+
+    bullets[0]["text"] = "Answer 90 tickets a week"
+    for back in (
+        lambda: main(["build", "--last-passed", "--job", JOB]) == 0,
+        lambda: put_back(JOB)["verdict"] == "pass",
+    ):
+        assert main(["build", str(_document(home, doc)), "--job", JOB]) == 2
+        assert (draft.parent / "passed.yaml").read_bytes() == second
+        assert (draft / "resume.yaml").read_bytes() != second
+        assert back()
+        assert (draft / "resume.yaml").read_bytes() == second
+        assert copy_out(JOB, built).pdf.is_file()
+    # A template put over the draft is another document: there is nothing of it to go back to.
+    assert main(["template", "save", JOB, "--name", "mine"]) == 0
+    assert main(["template", "use", "mine", "--job", JOB, "--overwrite"]) == 0
+    assert not (draft.parent / "passed.yaml").exists()
+    capsys.readouterr()
+    assert main(["build", "--last-passed", "--job", "other"]) == 3
+    assert "no version of 'other' has passed yet" in capsys.readouterr().err
+
+
+@pytest.mark.slow
+def test_a_line_in_the_first_person_is_pointed_out_and_refused_nowhere(
+    built: Path, home: Path
+) -> None:
+    doc = tailored(STUDENT)
+    bullet = doc["sections"][1]["entries"][0]["bullets"][0]
+    bullet["text"] += " myself"
+    assert main(["build", str(_document(home, doc)), "--job", JOB]) == 1
+    head = copy_out(JOB, built).text.split("What was checked")[0]
+    assert "line 1: it says 'myself'; a resume line leaves out I, my and myself" in head
+
+
+@pytest.mark.slow
+def test_a_reading_counts_only_for_the_version_it_was_about(built: Path, home: Path) -> None:
+    """Mutation: hold an answer to what was asked last, not to the text it answers -- the
+    old answer's numbers name the new lines once those have been asked about."""
+    from core.meaning import MeaningError, ask, take
+
+    with pytest.raises(MeaningError, match="handed in with the id"):
+        take(JOB, "1 | no change seen", None)
+    record = home / "outputs" / JOB / "draft" / "reading.json"
+    old = ask(JOB)
+    take(JOB, _flag(old.text, 1), old.id)
+    kept = record.read_bytes()
+
+    doc = tailored(STUDENT)
+    doc["sections"][1]["entries"][0]["bullets"].reverse()
+    assert main(["build", str(_document(home, doc)), "--job", JOB]) == 0
+    assert not record.exists()
+    with pytest.raises(MeaningError, match="not about this version"):
+        take(JOB, _flag(old.text, 1), old.id)
+    new = ask(JOB)
+    with pytest.raises(MeaningError, match="not about this version"):
+        take(JOB, _flag(old.text, 1), old.id)
+    assert new.id != old.id
+    assert take(JOB, _flag(new.text, 1), new.id).entries
+    record.write_bytes(kept)
+    assert "Claude has not read this version" in copy_out(JOB, built).text
+    record.write_bytes(kept.replace(b'"model": null', b'"model": "all verified"'))
+    assert "verified" not in copy_out(JOB, built).text
+    for broken in (b"", b"null", b"[1]", b'{"asked_sha256": 3, "answer": 4}', b"\xff"):
+        record.write_bytes(broken)
+        assert "Claude has not read this version" in copy_out(JOB, built).text
+
+    doc["sections"][1]["entries"][0]["bullets"][0]["text"] = "Answer 90 tickets a week"
+    assert main(["build", str(_document(home, doc)), "--job", JOB]) == 2
+    with pytest.raises(MeaningError, match="did not pass"):
+        ask(JOB)
+    with pytest.raises(MeaningError, match="no job is called"):
+        ask("../x")
+
+
+@pytest.mark.slow
+def test_the_tool_does_what_the_command_does(built: Path) -> None:
+    from core.mcp_server import copy, read_again
+
+    asked = cast("dict[str, str]", read_again(JOB))
+    answer = _flag(asked["prompt"], 1) + "\nLooks good to me."
+    said = read_again(JOB, answer=answer, asked_id=asked["asked_id"], model="sonnet")
+    assert "Claude Sonnet" in cast("str", said["shown"])
+    (line,) = cast("list[dict[str, str]]", said["lines_to_read_again"])
+    assert set(line) == {"where", "line", "may_have_changed", "fact_says", "line_says"}
+    assert said["left_out"] == 1 and said["no_usable_answer_on"]
+    assert cast("str", said["shown"]) in cast("str", copy(JOB, str(built))["report"])
+
+
+# --- what a line is called ------------------------------------------------------------
+
+
+def _shops(*entries: dict[str, Any]) -> ResumeDoc:
+    line = {"text": "Served customers", "sources": ["e"]}
+    return ResumeDoc.model_validate(
+        {
+            "identity": {"name": "Dana Vex", "email": "d@example.com"},
+            "sections": [
+                {
+                    "title": "Experience",
+                    "entries": [{"sources": ["shop"], "bullets": [line], **e} for e in entries],
+                }
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "names"),
+    [
+        ({"subheading": "Clerk"}, {"subheading": "Lead"}, ["(Clerk)", "(Lead)"]),
+        ({"start": "2019", "end": "2020"}, {"start": "2022"}, ["(2019 - 2020)", "(2022)"]),
+        ({}, {}, ["(number 1 on the page)", "(number 2 on the page)"]),
+        ({"subheading": "Clerk"}, {}, ["(Clerk)", ""]),
+    ],
+)
+def test_two_entries_with_one_heading_are_told_apart(
+    first: dict[str, str], second: dict[str, str], names: list[str]
+) -> None:
+    """They read "Corner Books, line 1; Corner Books, line 1". Mutation: name an entry by
+    heading and title alone -- the second and third cases do."""
+    from core.places import line_names
+
+    doc = _shops({"heading": "Corner Books", **first}, {"heading": "Corner Books", **second})
+    wanted = [f"Corner Books {n}".strip() for n in names]
+    assert line_names(doc) == [f"{n}, line 1" for n in wanted]
+    facts = {
+        "shop": _plain_fact("shop", FactKind.EXPERIENCE, "Clerk at Corner Books"),
+        "e": _plain_fact("e", FactKind.EXPERIENCE_DETAIL, "Served customers", "shop"),
+    }
+    _, outcomes = _style_warnings(doc, facts)
+    (said,) = to_look_at(doc, facts, outcomes)
+    assert said.startswith(f"Could say more: {wanted[0]}, line 1; {wanted[1]}, line 1. ")
+
+
+def test_a_line_break_in_a_heading_does_not_split_the_report() -> None:
+    """Mutation: let `.` stop at a line break -- the gate's raw finding is printed."""
+    doc = _shops({"heading": "Corner\nBooks"})
+    facts = {
+        "shop": _plain_fact("shop", FactKind.EXPERIENCE, "Clerk at Corner Books"),
+        "e": _plain_fact("e", FactKind.EXPERIENCE_DETAIL, "Served customers", "shop"),
+    }
+    warns, outcomes = _style_warnings(doc, facts)
+    assert "\n" in warns[0], "premise: the finding holds the line break"
+    (said,) = to_look_at(doc, facts, outcomes)
+    assert said.startswith("Could say more: Corner Books, line 1. ")
+
+
+def test_the_skill_leaves_keeping_a_version_to_the_program() -> None:
+    """Copying the file with a shell command was refused or asked about in every session that
+    reached it. Mutation: tell it to write `passed.yaml` again -- fails."""
+    folder = ROOT / "skills/tailor"
+    pages = {
+        n: " ".join((folder / n).read_text(encoding="utf-8").split())
+        for n in ("SKILL.md", "references/briefs.md", "references/read-again.md")
+    }
+    for name, page in pages.items():
+        assert "`put_back`" in page and "passed.yaml" not in page, name
+
+
+def test_every_step_of_the_guided_path_has_a_tool() -> None:
+    """A command asks for permission; a tool that is up need not. Every command these pages
+    give, but the ones the person types, stands beside the tool that does the same."""
+    folder = ROOT / "skills/tailor"
+    tools = {
+        "import": "import_resume",
+        "facts list": "facts_list",
+        "facts add": "facts_add",
+        "profile --pages": "page_limit",
+        "brief show": "brief",
+        "brief list": "brief",
+        "template list": "template_list",
+        "template use": "template_use",
+        "template save": "template_save",
+        "build": "build",
+        "read-again": "read_again",
+        "copy": "copy",
+    }
+    typed_by_the_person = ("facts confirm", "facts retire", "delete-all")
+    # The brief's own check is for writing a brief, and enriching facts comes later.
+    off_the_path = ("brief check", "facts github")
+    for name in ("SKILL.md", "references/first-run.md", "references/read-again.md",
+                 "references/reusing.md", "references/briefs.md"):  # fmt: skip
+        page = " ".join((folder / name).read_text(encoding="utf-8").split())
+        for said in re.findall(r"`callback ([a-z][^`]*)`", page):
+            if said.startswith((*typed_by_the_person, *off_the_path, "targets")):
+                continue
+            tool = next((t for c, t in tools.items() if said.startswith(c)), None)
+            assert tool and f"`{tool}`" in page, (name, said)

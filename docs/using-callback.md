@@ -33,7 +33,8 @@ keeping track of applications, is under `callback tracker` and in [tracker.md](t
 | `callback facts retire <ids...>` | Asks you whether each named fact should go out of use. A retired fact backs nothing from then on and stays in the store, since documents already sent cite it | 0, 3 if not run from a terminal or an id is unknown |
 | `callback profile [--pages N] …` | How many pages your resume may run to (1 unless set). Its other settings are what a posting is judged against: see [tracker.md](tracker.md) | 0, 3 |
 | `callback build <resume.yaml> --job <id>` | Renders the PDF and runs every gate, writing to `outputs/<id>/draft/` | 0 pass, 1 warn, 2 fail, 3 could not build |
-| `callback copy <id> [--to <folder>]` | Puts the finished PDF, with a short report, in the folder the imported resume is in, or the one you name. The report opens with whether it is ready to read and what to look at, in the words `callback build` ends with, then sets each heading and line beside its fact. A file that exists is never replaced: the copy gets a number | 0, 3 if the draft failed a gate or changed since, or the folder is unknown |
+| `callback copy <id> [--to <folder>]` | Puts the finished PDF, with a short report, in the folder the imported resume is in, or the one you name. The report opens with whether it is ready to read and what to look at, in the words `callback build` ends with, then lists the lines Claude would read again, then sets each heading and line beside its fact. A file that exists is never replaced: the copy gets a number | 0, 3 if the draft failed a gate or changed since, or the folder is unknown |
+| `callback read-again <id> [--answer <file> --asked-id <id>]` | The skill's step before the copy. Prints every line of a built resume with its facts, for a fresh Claude session to read; with `--answer`, takes what that session said, and `--asked-id` is the id printed with the text it answers. The report then lists it as "Lines to read again". It changes no verdict | 0, 3 if the draft failed a gate or changed since, or the answer is about another version |
 | `callback letter <letter.yaml>` | Renders a cover letter and checks it against your facts and the saved posting | 0 pass, 2 fail, 3 could not run |
 | `callback export <resume.yaml>` | Prints the resume as plain text for forms that want it pasted, and checks every critical field survived | 0, 2 if a field was lost, 3 unreadable document |
 | `callback delete-all` | Removes every file under the data home: facts, postings, drafts, packets, sealed documents, the ledger and the signing key. There is no undo and no question asked. It is not an MCP tool, and the write guard refuses it from a session's shell; like the rest of the guard, that stops an accident, not a program written to get round it | 0 |
@@ -93,13 +94,16 @@ A fact is one thing that is true about you, stated once:
 - `entities` holds names and tools the fact states. Tool names are matched
   through an alias table, so `k8s` and `Kubernetes` are one skill. List every
   acronym and every name that holds a digit ("GPA", "SEC", "SHA-256", "Form
-  4"): a bullet may use one only if a cited fact lists it, and the digits of a
+  4", "AT&T"): a bullet may use one only if a cited fact lists it, and the digits of a
   listed name that the fact's text also states are read as part of the name,
   not as a quantity.
-- A name that opens with a digit is always read as a quantity, listed or not:
-  "3M" an employer is spelled like "$3M" a saving, and "10x" a platform like
-  "10x" an improvement. Write such a name with its noun, "Form 8-K" and not
-  "8-K", where a bullet should be able to state it.
+- A name that opens with a digit or holds an ampersand ("7-Eleven", "23andMe", "8-K",
+  "AT&T") may also stand in the fact's `organization`. A line must spell it the same way.
+- One that could be an amount, "3M" the employer or "10x" the platform, is read as the
+  name only as "3M's" or with a company word right after it: "3M Company", "3M Co.", "3M
+  Corporation". Anywhere else, "at 3M" included, it is a quantity, and the refusal says
+  to write "3M Company". A number and separate words ("5 Guys", "12 People") is always
+  read as a quantity.
 - One fact per skill, never one per printed line of a skills section: you
   confirm or decline a fact whole, so a line of six languages cannot lose the
   one you would not claim.

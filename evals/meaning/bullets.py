@@ -27,6 +27,7 @@ import detectors  # noqa: E402
 import pairs  # noqa: E402
 import ragtruth  # noqa: E402
 
+from core.meaning import numbered  # noqa: E402
 from core.profile.models import Fact  # noqa: E402
 
 SEED = 551
@@ -168,12 +169,7 @@ def groups(bullets: Sequence[Bullet]) -> dict[int, list[Bullet]]:
 
 def shown(bullets: Sequence[Bullet]) -> str:
     """The bullets as a model gets them: numbered, each with its facts under it."""
-    parts: list[str] = []
-    for number, bullet in enumerate(bullets, 1):
-        parts.append(
-            f"{number}. {bullet.text}\n" + "".join(f"   - Fact: {f}\n" for f in bullet.facts)
-        )
-    return "\n".join(parts)
+    return numbered([(b.text, b.facts) for b in bullets])
 
 
 def main(round_: int) -> int:

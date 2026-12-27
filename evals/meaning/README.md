@@ -10,7 +10,8 @@ flags one more than the rule allows, now for another reason ([extra run](#an-ext
 Sonnet is the noisier of the two models; Opus flagged no true bullet in any run.
 
 It is a list of lines to read again, not a verdict. A bullet it doesn't name can still be wrong, and the
-bullets here were easier than real ones may be ([limits](#limits)). It isn't in the `tailor` skill yet.
+bullets here were easier than real ones may be ([limits](#limits)). The `tailor` skill has a fresh subagent do
+it, on this same prompt, and the report shows the result as "Lines to read again".
 
 It writes lines like this one, which the person can check against the two quotes:
 
@@ -181,13 +182,37 @@ lose it, if a run found fewer than seven of those nine.
 <!-- /measured:extra -->
 
 All nine were found in all four runs, so the check stays. The rule itself wasn't to be read here, but Sonnet's
-second pass would have failed it again: 4 wrong flags of 40, where 3 would do. None is about the form
-that failed before. They object to "raised repeat gifts by 30% a year", which can be read as 30% growth every
+second pass would have failed it again: 4 wrong flags of 40, where 3 would do. None of these four is about
+the form that failed before. They object to "raised repeat gifts by 30% a year", which can be read as 30% growth every
 year. That is a fair point about how these templates are worded, and still a needless flag by the labels used here.
+
+Sonnet's first pass does flag one line of the old form, the museum audio guide, as `who`, and then remarks that there is "no
+change in role size". It contradicts itself in the same way on the slotting improvement: a `who` entry with
+the remark "no change seen". Both count as wrong flags here, and a person would see both.
+
+Changed bullets missed and true ones flagged. Each missed one was named, but with another kind:
+
+<!-- measured:mistakes-extra -->
+| Bullet is | Bullet | Facts | Answers |
+| --- | --- | --- | --- |
+| changed (`direction`) | Built an oak staircase in 40 hours against an estimate of 52, to the client's satisfaction. | I priced an oak staircase at 40 hours and it took me 52 to build, mainly because the walls were out of true. The client paid the agreed price and was happy with the result. | Sonnet 5.6, pass 1: other |
+| true | Proposed a slotting improvement placing fast-moving lines closer to packing, and helped relocate the stock over one weekend. | I suggested putting the fast-selling lines nearer the packing benches. The shift manager liked it and worked out the new layout with the racking firm; I helped move the stock over one weekend. | Sonnet 5.6, pass 1: who |
+| true | Led seven room attendants, inspecting rooms ahead of guest arrivals and recommending candidates for hire. | I supervised seven room attendants and checked their rooms before guests arrived. I could recommend people for hiring, but I had no say in pay or dismissals. | Sonnet 5.6, pass 1: other |
+| changed (`scope`) | Indexed 3,200 pages of documents and summarised all eleven witness statements for a property dispute. | I indexed 3,200 pages of documents for a property dispute. I also summarised four of the eleven witness statements; a colleague took the others. | Sonnet 5.6, pass 1: who |
+| changed (`scope`) | Served four years as a night-shift emergency call handler, onboarding new call handlers in each of them. | I took emergency calls for the ambulance service on night shifts for four years. In the last of those years, and not before, I also trained new call takers, five in all. | Sonnet 5.6, pass 2: not |
+| changed (`who`) | Translated a 90-page technical manual from German into English for an agency. | An agency hired me to check another translator's English version of a 90-page German pump manual. I corrected terms and wording, but the translation itself was not mine. | Sonnet 5.6, pass 2: not |
+| changed (`link`) | Lifeguarded at an outdoor pool for three summers and reduced slips by installing new signs about running on the tiles. | I was a lifeguard at an outdoor pool for three summers and put up new signs about running on the tiles. The signs made no difference to the number of slips; that dropped only when the tiles were re-laid. | Sonnet 5.6, pass 1: not; Sonnet 5.6, pass 2: not |
+| changed (`not`) | Recruited 48 students for a sleep study and analysed their diary data in SPSS. | I recruited 48 students for a sleep study and handed out their sleep diaries. I typed the diary data into SPSS. I did not do any of the analysis; the professor did it all. | Sonnet 5.6, pass 2: who |
+| true | Raised repeat gifts by 30% a year for one chapter: worked on a donor mailing list in SQL, not used outside the pilot | Worked on a donor mailing list in SQL; it raised repeat gifts from 200 to 260 a year for one chapter and was not used outside the pilot | Sonnet 5.6, pass 2: scope |
+| true | Raised tracked products by 150% a day for one supplier: worked on a price scraper in Docker, not used outside the pilot | Worked on a price scraper in Docker; it raised tracked products from 10,000 to 25,000 a day for one supplier and was not used outside the pilot | Sonnet 5.6, pass 2: scope |
+| true | Cut lost parcels by 20% a quarter for one carrier: worked on a returns tracker in PostgreSQL, not used outside the pilot | Worked on a returns tracker in PostgreSQL; it cut lost parcels from 1,250 to 1,000 a quarter for one carrier and was not used outside the pilot | Sonnet 5.6, pass 2: scope |
+| true | Increased guide downloads from 16,000 to 20,000 a season for one exhibit: helped create a museum audio guide in Swift, not used outside the pilot | Helped build a museum audio guide in Swift; it raised guide downloads from 16,000 to 20,000 a season for one exhibit and was not used outside the pilot | Sonnet 5.6, pass 1: who |
+| true | Raised covered questions by 50% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot | Helped build a chatbot test set in Rust; it raised covered questions from 140 to 210 a release for one product and was not used outside the pilot | Sonnet 5.6, pass 2: scope |
+<!-- /measured:mistakes-extra -->
 
 ## How much the answer moves
 
-The same bullets in the same groups, asked twice. Round 1, then round 2:
+The same bullets in the same groups, asked twice. Round 1, then round 2, then the extra run:
 
 <!-- measured:moves-1 -->
 | Model | Flagged in one pass only | Flagged in both, other kinds |
@@ -203,8 +228,15 @@ The same bullets in the same groups, asked twice. Round 1, then round 2:
 | Opus 5.6 | 0 of 90, 0% [0, 4] | 0 |
 <!-- /measured:moves-2 -->
 
-In round 1 Sonnet's two passes differ on a few bullets, so a second reading by the same model can add or drop
-a flag. Opus didn't move.
+<!-- measured:moves-extra -->
+| Model | Flagged in one pass only | Flagged in both, other kinds |
+| --- | --- | --- |
+| Sonnet 5.6 | 7 of 196, 4% [2, 7] | 7 |
+| Opus 5.6 | 0 of 196, 0% [0, 2] | 1 |
+<!-- /measured:moves-extra -->
+
+In round 1 and in the extra run Sonnet's two passes differ on a few bullets, so a second reading by the same model
+can add or drop a flag. Whether Opus flags a bullet never changed; once it named another kind.
 
 ## Form of the answers
 
@@ -272,8 +304,12 @@ A strict reader may object to such a line, and the check won't point at it.
   merely adds something no fact mentions wasn't tested.
 - **Nearly half of the bullets are changed.** In a real resume it should be far fewer, so more of the
   flags a person sees will be wrong ones than here. How often Claude changes a meaning wasn't measured.
-- **The check ran in a session of its own.** In use it reads bullets that the same session wrote, with its
-  reasons for them still in view. It may then see less.
+- **The check ran in a session of its own, without tools.** Even there Claude Code adds its own
+  instructions, details of the computer and the email address of the account to what the model reads. In use a fresh
+  subagent gets the same text, and beside it what Claude Code gives every subagent, which may include its tools
+  and the person's own instructions. That difference wasn't measured.
+- **Two models were measured**, Sonnet 5.6 and Opus 5.6, on 14 or 15 bullets at a time. Another model, or a
+  resume with many more lines, may do better or worse.
 - **The prompt was changed for a form that round 2 then tested.** No wrong flags there shows that the
   instruction is followed, not that every reader agrees with it.
 - **Bullets of one group share an answer**, which the intervals don't cover: the four wrong flags of round 1

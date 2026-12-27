@@ -285,3 +285,21 @@ def test_a_source_url_without_a_plain_host_is_refused(home: Path, url: str) -> N
 def test_a_denied_but_plain_host_still_loads(home: Path) -> None:
     _store(home, "quant-research", _body(sources=[{**SOURCE, "url": "https://LinkedIn.com./x"}]))
     assert load_brief("quant-research").sources[0].url == "https://LinkedIn.com./x"
+
+
+def test_the_briefs_there_are_can_be_listed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A session looked for this command and it did not exist."""
+    from core.cli import main
+
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    assert main(["brief", "list"]) == 0
+    assert capsys.readouterr().out == "no briefs yet; a resume can be built without one\n"
+    folder = tmp_path / "cb" / "briefs"
+    folder.mkdir(parents=True)
+    for name in ("nursing.yaml", "ai-ml.yaml", "Not A Field.yaml", "notes.txt"):
+        (folder / name).write_text("", encoding="utf-8")
+    for command in (["brief", "list"], ["tracker", "brief", "list"]):
+        assert main(command) == 0
+        assert capsys.readouterr().out == "ai-ml\nnursing\n"

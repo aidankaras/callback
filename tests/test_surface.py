@@ -68,7 +68,8 @@ def _listed(parser: argparse.ArgumentParser) -> list[str]:
 
 
 GUIDED = ["import", "facts", "profile", "build", "copy", "letter", "export", "tracker"]
-# Every top-level command there was before the tracker had a name of its own.
+# Every top-level command: those there were before the tracker had a name of its own, and
+# `read-again`, which the skill runs and the help therefore doesn't list.
 BEFORE = [
     "agenda",
     "answers",
@@ -96,6 +97,7 @@ BEFORE = [
     "outreach",
     "postings",
     "profile",
+    "read-again",
     "targets",
     "template",
     "triage",
@@ -109,7 +111,11 @@ def test_the_help_lists_only_what_a_resume_or_letter_needs() -> None:
     parser = build_parser()
     assert _listed(parser) == [*GUIDED, "delete-all"]
     tracker = _groups(parser)["tracker"]
-    assert set(_listed(tracker)) == set(BEFORE) - set(GUIDED) - {"delete-all", "init"}
+    assert set(_listed(tracker)) == set(BEFORE) - set(GUIDED) - {
+        "delete-all",
+        "init",
+        "read-again",
+    }
 
 
 def test_no_command_was_lost_and_each_works_under_both_names() -> None:

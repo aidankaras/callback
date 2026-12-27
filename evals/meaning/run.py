@@ -4,8 +4,10 @@
 
 Uses the Claude Code sign-in of whoever runs it. Each group is one new session
 without tools, settings, CLAUDE.md files, skills or an output style, which gets
-that round's prompt and the group. Groups already saved are skipped, so a run that
-stopped halfway goes on where it was; an answer is never replaced.
+that round's prompt and the group. Claude Code adds its own instructions, details of
+the computer and the account's email address, which no option here takes out. Groups
+already saved are skipped, so a run that stopped halfway goes on where it was; an
+answer is never replaced.
 """
 
 from __future__ import annotations

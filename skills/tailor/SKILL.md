@@ -105,7 +105,8 @@ under `inbox/` with the Write tool and pass the file's path to the command.
    `facts_add` returned.
 3. Write the document (`references/formats.md`) and `build` until nothing fails.
 4. Run the critic and make your own edits now, while the draft is still yours.
-5. `copy` once, without asking: one PDF and a short report go beside their
+5. `read_again`: a fresh subagent looks for changed meanings.
+6. `copy` once, without asking: one PDF and a short report go beside their
    resume. Say where, and show them the report.
 
 You need no source file for any of this. If a format or a rule isn't in these
@@ -135,24 +136,22 @@ Tailoring a resume to a posting needs the section below and `formats.md`.
 1. **Save the posting**, unless `postings take` already saved it. Write it to
    `$CALLBACK_HOME/inbox/<job-id>.md`, first line `# <role> - <company>`. The
    `job-id` is short, lowercase letters, digits and hyphens, e.g.
-   `acme-ml-intern`. Every later step reads this one copy.
+   `acme-ml-intern`.
 2. **Select, no prose yet.** Choose from the confirmed facts; `fit` reports
-   which of the posting's technologies they back. If `callback template list`
+   which of the posting's technologies they back. If `template_list`
    shows a saved resume, start from that instead: read `reusing.md`. What to
    select on:
    - **A technical requirement the posting states, answered by a fact.**
      Take those first.
    - **A commodity requirement is answered once, in the skills section.**
      Office suites, communication, teamwork: list the skill if a confirmed
-     fact backs it, and never spend a bullet on it. A bullet written to name a
-     commodity tool displaces an outcome and makes a strong candidate read
-     like everyone else.
+     fact backs it, and never spend a bullet on it.
    - **Outcomes over duties.** A fact carrying a number or a result beats one
      describing a responsibility; put the strongest one first in its entry,
      since a reader who stops reading stops at the top.
    - **Recency and relevance over completeness.** An entry the posting has no
      use for is cut, not shortened. The page limit the layout lints hold
-     the document to is the user's own (`callback profile --pages`, one page
+     the document to is the user's own (`page_limit`, one page
      unless they set it), and cutting an entry is how it is met. Never raise
      it yourself to clear a warning.
    - **The posting's own word for a skill the user has** ("PyTorch" where the
@@ -170,42 +169,45 @@ Tailoring a resume to a posting needs the section below and `formats.md`.
      degree that is not finished, "Present" on a role still held, and a summary
      at the top (`summary` in `formats.md`). Write a summary only if their
      resume has one or they ask for one.
+   - Leave out I, my and myself, though the fact may say them: "a guide I wrote"
+     becomes "wrote a guide".
    - Keep numbers verbatim, or derive them only as the fact's own `derived`
      entries allow.
-   - Before writing, read the field's brief (`callback brief show <field>`)
-     and put `brief: <field>` in the document. Imitate its exemplars'
-     structure, never their words. `references/briefs.md` says how to build a
-     brief when the field has none.
-5. **Build.** Run `callback build <that yaml> --job <job-id>`. The exit code is the verdict:
-   - `0` — every gate passed.
-   - `1` — warnings only. The report `copy` returns says them plainly; the user
-     decides.
-   - `2` — a gate failed. Read "Fix first" in `report.md`, fix the *document*,
-     and rebuild.
-   - `3` — the build could not run. Fix the input.
+   - Before writing, read the field's brief (`brief` with no field
+     lists them) and put `brief: <field>` in the document. Imitate its exemplars' structure, never their words. No brief for the field?
+     `references/briefs.md`.
+5. **Build.** Call `build` (`callback build <that yaml> --job <job-id>`). Its verdict, or
+   exit code:
+   - `pass`, `0`: every gate passed.
+   - `warn`, `1`: warnings only; the user decides.
+   - `fail`, `2`: a gate failed. Fix the *document* where the findings say, and rebuild.
+   - an error, `3`: the build could not run. Fix the input.
 
    A `note` under a gate asks for nothing: a confirmed skill that no line shows
    may stay on the skills line.
 6. **Stop repeating after five builds** that don't converge, and show the
    user the remaining findings.
 7. **Finish your own edits before the user has a file.** At the first build that
-   exits `0` or `1`, run the critic in `references/briefs.md` once, make the
-   changes you agree with, and build again. If that fails, rebuild the
-   version that passed.
-8. **Hand it over, without asking,** in the same turn: call `copy`
+   passes or only warns, run the critic once, as `references/briefs.md` says, then
+   build again. `put_back` undoes edits that
+   made it fail.
+8. **Have the lines read again**, as `references/read-again.md` says: a fresh
+   subagent, never you, names lines whose meaning may have changed.
+9. **Hand it over, without asking,** in the same turn: call `copy`
    (`callback copy <job-id>`) once. It puts the PDF and a short report in the
    folder their resume came from, and never replaces a file, so a second copy
    is a second PDF. If it doesn't know the folder, ask, and pass it as `to`.
    Copy again only after a change the user asked for: it gets the next number.
-9. **Report:**
-   - where the PDF is, first: the full path `copy` returned. If there are
-     several, name the one to use first;
-   - the report's opening in its own words: "ready to read", and what to look at;
-   - what was selected and cut, with the posting's reason, and what the critic
-     changed;
-   - the questions asked and their answers;
-   - each line beside its fact, for the user to read: no check compares meaning.
+10. **Report:**
+    - where the PDF is, first: the full path `copy` returned. If there are
+      several, name the one to use first;
+    - the report's opening in its own words: "ready to read", and what to look at;
+    - what was selected and cut, with the posting's reason, and what the critic
+      changed;
+    - the questions asked and their answers;
+    - "Lines to read again" and your changes for it, as `read-again.md` says;
+    - each line beside its fact, for the user to read: no program compares meaning.
 
-   Use plain words, not gate names. A passing draft is still a draft: tell the
-   user to read it before sending. Offer to save it for the next posting
-   (`reusing.md`).
+    Use plain words, not gate names. Tell the user to read it before
+    sending. Offer to save it for the next posting
+    (`reusing.md`).

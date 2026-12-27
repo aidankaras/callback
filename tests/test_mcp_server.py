@@ -89,6 +89,32 @@ def test_import_is_a_tool_with_the_command_lines_own_screening(
     )
 
 
+@pytest.mark.slow
+def test_the_small_steps_of_the_path_are_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each was a command, and a command asks for permission."""
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+
+    def said(name: str, arguments: dict[str, object]) -> dict[str, Any]:
+        return cast("dict[str, Any]", call(name, arguments).structured_content)  # type: ignore[attr-defined]
+
+    assert said("page_limit", {}) == {"pages": 1}
+    assert said("page_limit", {"pages": 2}) == {"pages": 2} == said("page_limit", {})
+    with pytest.raises(ToolError):
+        call("page_limit", {"pages": 0})
+    assert said("brief", {}) == {"fields": []}
+    assert said("template_list", {}) == {"templates": []}
+    with pytest.raises(ToolError, match="no template 'mine'"):
+        call("template_use", {"name": "mine", "job_id": "x"})
+    with pytest.raises(ToolError, match="no gated draft for 'x'"):
+        call("template_save", {"job_id": "x", "name": "mine"})
+    with pytest.raises(ToolError, match="has passed yet"):
+        call("put_back", {"job_id": "x"})
+
+
 def test_a_failure_is_a_tool_error_not_an_empty_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

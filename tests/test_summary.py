@@ -182,6 +182,32 @@ def test_a_name_behind_a_small_first_letter_is_refused(opens: str, name: str) ->
     assert _opens(f"{opens} {rest}", "queue", "past", past=past) == ("pass", [])
 
 
+@pytest.mark.parametrize("name", ["3M Company", "7-Eleven", "23andMe", "AT&T"])
+def test_a_summary_may_open_with_an_employer_that_opens_with_a_digit(name: str) -> None:
+    """Mutation: judge the first word before looking for listed names -- "23andMe" is
+    refused as "andMe"."""
+    past = GOAL.model_copy(
+        update={"id": "past", "kind": FactKind.EXPERIENCE, "text": "Engineer", "organization": name}
+    )
+    for text in (f"{name} engineer moving into teaching", f"Engineer at {name}"):
+        assert _opens(text, "goal", "past", past=past) == ("pass", []), text
+        assert _opens(text, "goal", past=past)[0] == "fail", text
+
+
+@pytest.mark.parametrize("opens", ["x.AI", "éBay", "ex\u2010eBay", "ex\u2011eBay", "ex\u2013eBay"])
+def test_no_spelling_of_a_small_first_letter_is_silent(opens: str) -> None:
+    """Mutation: look for [a-z][A-Z] and split on "-" only -- each passes unreported."""
+    assert _opens(f"{opens} engineer who cut a review queue to 300 items", "queue")[0] == "fail"
+
+
+def test_ecommerce_is_the_facts_e_commerce() -> None:
+    shop = GOAL.model_copy(update={"id": "shop", "text": "Ran an e-commerce shop"})
+    assert _opens("eCommerce manager", "shop", shop=shop) == ("pass", [])
+    assert _opens("eCommerce manager", "goal")[0] == "fail"
+    bay = GOAL.model_copy(update={"id": "bay", "text": "Rowed across the bay"})
+    assert _opens("eBay seller", "bay", bay=bay)[0] == "fail"
+
+
 def test_a_small_first_letter_is_never_a_way_past_the_report() -> None:
     """Mutation: judge only the parts that hold a capital -- "google" is silent."""
     rest = "engineer who cut a review queue to 300 items using Python"

@@ -24,6 +24,27 @@ build` renders it with Typst and runs the seven gates on the rendered PDF, with 
 The skill reaches the same functions through an MCP server, and the command line is the same code
 with an argv front end.
 
+## Lines to read again
+
+The program can't see "helped build" turned into "built". Claude often can, so before the PDF is handed over the
+skill has a fresh subagent, one that hasn't seen the conversation, read every line beside its facts and name
+the ones whose meaning may have changed. The report lists them under "Lines to read again", each with the words
+of the fact and of the line, apart from what the program checked. It is advice: no verdict or exit code depends on it, and
+an empty list proves nothing.
+
+The program still calls no model. It writes the text the subagent gets, from
+[`evals/meaning/prompt.md`](../evals/meaning/prompt.md), and reads the answer: an entry counts only in the form asked for,
+when it names a line there is and quotes words that stand in that line and in its fact. What doesn't is counted and
+the report says so. The model's own remarks are left out of the report. What is asked has an id, and an answer
+is taken only with the id of this version of the resume, so one to an earlier version is refused even if this one has
+been asked about since. The id shows which text Claude says it had answered; the program can't see what the subagent was
+really given. If the step didn't run, the report says that. The prompt comes with the plugin and the repository, not
+with the Python package alone, which has no `read-again` step.
+
+It was measured on made-up bullets about many kinds of work, nearly half of them changed on purpose, with Claude Sonnet 5.6
+and Opus 5.6. They named nearly all the changes and flagged few faithful lines. The changes were clear ones; real ones
+are often subtler. The numbers, a failed first round included, are in [`evals/meaning/`](../evals/meaning/README.md).
+
 | File | What it holds |
 |---|---|
 | [`core/buildcmd.py`](../core/buildcmd.py) | `callback build`: render, run the gates, write the report, stamp a failed draft |
@@ -33,6 +54,7 @@ with an argv front end.
 | [`core/checks/roundtrip.py`](../core/checks/roundtrip.py) | re-extracts the PDF with [`naive_extract.py`](../core/checks/naive_extract.py) and checks each field comes back in its own entry |
 | [`core/checks/hidden.py`](../core/checks/hidden.py) | invisible, tiny, off-page or unpainted text, suspicious Unicode and metadata |
 | [`core/checks/skills.py`](../core/checks/skills.py), [`lints.py`](../core/checks/lints.py), [`style.py`](../core/checks/style.py) | unbacked skills, layout advice, stock phrases |
+| [`core/meaning.py`](../core/meaning.py) | "Lines to read again": writes what a fresh Claude session is asked, and reads its answer |
 | [`core/render/typst.py`](../core/render/typst.py), [`templates/`](../templates/) | rendering, and the resume and letter templates |
 | [`core/paths.py`](../core/paths.py) | every path into `$CALLBACK_HOME` goes through `resolve_inside` |
 | [`hooks/write_guard.py`](../hooks/write_guard.py) | refuses an assistant's edits to the fact store and its attempts to confirm facts |

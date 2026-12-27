@@ -133,6 +133,14 @@ def load_brief(field: str) -> Brief:
     return brief
 
 
+def listing() -> list[str]:
+    """The fields a brief is stored for, whether or not each one can be read."""
+    directory = resolve_inside("briefs")
+    if not directory.is_dir():
+        return []
+    return sorted(p.stem for p in directory.glob("*.yaml") if FIELD.fullmatch(p.stem))
+
+
 def load_checked_brief(field: str, *, now: datetime) -> Brief:
     """The stored brief for `field`, refused with `BriefError` if it fails
     `check_brief`; its warnings do not refuse it."""

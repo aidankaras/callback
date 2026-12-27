@@ -95,7 +95,7 @@ own file name is refused by the write guard, in any folder there). A YAML list, 
 | `location` | the same three, and `links` | the place as printed; on `links`, the city in the contact line, never a street |
 | `dates` | the same three | `{start: "YYYY-MM", end: "YYYY-MM"}`. Still going on: leave `end` out. "Expected May 2027": give `end` and `expected: true` |
 | `parent` | `experience_detail` | the id of its job, degree or project itself, never of another line; without it no entry can use the fact |
-| `entities` | `links`; any fact naming a tool | on `links`: the name, email, phone and each link, each as printed. Elsewhere: every tool, technology and acronym the text says was **used** ("ETL", "GPA"), and every name holding a digit ("SHA-256", "Form 4") |
+| `entities` | `links`; any fact naming a tool | on `links`: the name, email, phone and each link, each as printed. Elsewhere: every tool, technology and acronym the text says was **used** ("ETL", "GPA"), and every name holding a digit or an ampersand ("SHA-256", "Form 4", "AT&T") |
 | `numbers` | any fact with a figure | `label: {value: 30}`, plus `unit: "%"` on a percentage. The person reads the label, so write words: `tickets_a_week` |
 | `derived` | rarely | a figure worked out from the fact's own `numbers`: `{label: cut, op: pct_change, from: [before, after]}`; `op` is `pct_change`, `difference`, `sum`, `ratio` or `count` |
 
@@ -103,7 +103,12 @@ own file name is refused by the write guard, in any folder there). A YAML list, 
   says yes or no to a fact whole.
 - **A bullet may name a tool only if a cited fact lists it in `entities`.** The
   text alone does not count: "migrated off AWS" names AWS without using it.
-- A name that opens with a digit reads as a quantity: write "Form 8-K", not "8-K".
+- A name that opens with a digit or holds an ampersand (7-Eleven, 23andMe, AT&T) passes in a line when a
+  cited fact lists it in `entities` or as its `organization`, spelled the same. One that could be an amount
+  (3M, 10x) passes only as "3M's" or as "3M Company", "3M Co." or "3M Corporation"; "at 3M" and "3M engineer" are
+  refused. A number and separate words (5 Guys, 10x Genomics) is always read as a quantity: leave the name out of the
+  line, since the entry's heading holds it. With an ampersand and a digit (R&D 100) the fact's text must hold it too.
+- A fact may say I, my or myself, as the person did. A bullet leaves them out.
 - Claim words (promoted, award, founded, led a team, doubled) stay in `text` when
   they are true. A bullet may use one only if its fact says it.
 - A GPA, honors or coursework line is an `experience_detail` under the degree.

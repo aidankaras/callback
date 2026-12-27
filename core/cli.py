@@ -106,7 +106,13 @@ def build_parser() -> argparse.ArgumentParser:
     _add_profile_command(listed)
 
     build = listed.add_parser("build", help="make a resume PDF and run every check on it (a draft)")
-    build.add_argument("doc", type=Path, help="resume document (YAML)")
+    which = build.add_mutually_exclusive_group(required=True)
+    which.add_argument("doc", type=Path, nargs="?", help="resume document (YAML)")
+    which.add_argument(
+        "--last-passed",
+        action="store_true",
+        help="put the last version that passed back as the job's draft, and build that",
+    )
     build.add_argument("--job", required=True, help="job id: lowercase letters, digits, hyphens")
     build.set_defaults(handler=_cmd_build)
 
@@ -150,6 +156,24 @@ def build_parser() -> argparse.ArgumentParser:
         "delete-all", help="permanently remove everything under the private data directory"
     )
     delete_all.set_defaults(handler=_cmd_delete_all)
+
+    # The skill's step, not a person's: it needs a second Claude session to answer.
+    again = _Unlisted(sub).add_parser(
+        "read-again",
+        help="print what a fresh Claude session reads to find lines whose meaning may have "
+        "changed, or take its answer",
+    )
+    again.add_argument("job", help="job id of a built draft")
+    again.add_argument(
+        "--answer", type=Path, default=None, help="a file holding the answer, word for word"
+    )
+    again.add_argument(
+        "--asked-id", default=None, help="with --answer: the id printed with the text it answers"
+    )
+    again.add_argument(
+        "--model", default=None, help="with --answer: the model that gave it, such as opus"
+    )
+    again.set_defaults(handler=_cmd_read_again)
 
     init = _Unlisted(sub).add_parser(
         "init", help="create the private data directory, as every command that needs it does"
@@ -299,6 +323,9 @@ def _add_writing_commands(sub: Commands) -> None:
 
     brief = sub.add_parser("brief", help="the field briefs a draft is written and checked against")
     brief_sub = brief.add_subparsers(dest="brief_command", required=True)
+    brief_sub.add_parser("list", help="list the briefs there are").set_defaults(
+        handler=_cmd_brief_list
+    )
     b_show = brief_sub.add_parser("show", help="print a brief's claims and exemplars")
     b_show.add_argument("field")
     b_show.set_defaults(handler=_cmd_brief_show)
@@ -809,6 +836,17 @@ def _cmd_template_list(_args: argparse.Namespace) -> int:
         print(f"{template.name:<24} {template.bytes_:>6} bytes")
     if not templates:
         print("no templates saved; `callback template save <job> --name <name>`")
+    return 0
+
+
+def _cmd_brief_list(_args: argparse.Namespace) -> int:
+    from core.briefs import listing
+
+    fields = listing()
+    for field in fields:
+        print(field)
+    if not fields:
+        print("no briefs yet; a resume can be built without one")
     return 0
 
 
@@ -1396,13 +1434,13 @@ def _cmd_notes_families(args: argparse.Namespace) -> int:
 
 
 def _cmd_build(args: argparse.Namespace) -> int:
-    from core.buildcmd import BuildError, build
+    from core.buildcmd import BuildError, build, put_back
     from core.gates import headline
     from core.profile.store import StoreError
     from core.resume.io import DocumentError
 
     try:
-        result = build(args.doc, args.job)
+        result = build(put_back(args.job) if args.last_passed else args.doc, args.job)
     except (BuildError, DocumentError, StoreError, OSError) as exc:
         print(f"callback build: {explain(exc)}", file=sys.stderr)
         return 3
@@ -1425,6 +1463,27 @@ def _cmd_copy(args: argparse.Namespace) -> int:
         print(f"callback copy: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"resume: {copied.pdf}\nreport: {copied.report}\n\n{copied.text}", end="")
+    return 0
+
+
+def _cmd_read_again(args: argparse.Namespace) -> int:
+    from core.meaning import MeaningError, ask, section, take
+    from core.profile.store import StoreError
+    from core.resume.io import DocumentError
+
+    try:
+        if args.answer is None:
+            asked = ask(args.job)
+            print(asked.text, end="")
+            # Apart from the text, which goes to the session word for word.
+            print(f"hand the answer in with: --asked-id {asked.id}", file=sys.stderr)
+        else:
+            answer = args.answer.read_text(encoding="utf-8")
+            reading = take(args.job, answer, args.asked_id, args.model)
+            print("\n".join(section(reading)))
+    except (MeaningError, DocumentError, StoreError, OSError, UnicodeDecodeError) as exc:
+        print(f"callback read-again: {explain(exc)}", file=sys.stderr)
+        return 3
     return 0
 
 

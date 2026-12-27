@@ -11,6 +11,7 @@ from core.checks.style import (
     PHRASE_ONLY,
     UNCONDITIONAL,
     copied_run,
+    first_person,
     is_specific,
     resume_findings,
     stock_phrases,
@@ -348,3 +349,27 @@ def test_a_document_naming_a_brief_that_was_not_loaded_fails_style(tmp_path: Pat
     style = report.outcomes[-1]
     assert style.gate == "style" and style.verdict == "fail"
     assert "names brief 'ai-ml', which was not loaded" in style.findings[0]
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("Moved 5 jobs myself", ["myself"]),
+        ("Sent students a short guide I wrote", ["I"]),
+        ("I moved my team's jobs, and I tested them", ["I", "my"]),
+        ("Rewrote the parts I'd broken", ["I"]),
+        ("Rewrote the parts I\u2019d broken", ["I"]),
+        ("My guide cut calls 10%", ["My"]),
+        ("Taught Calculus I to 30 students", []),
+        ("Ran phase I trials", []),
+        ("Studied World War I archives", []),
+        ("Tuned I/O on 4 servers", []),
+        ("Counted cars on I-95", []),
+        ("Graded Physics I and II", []),
+        ("Built My Fitness Pal imports in MySQL", []),
+        ("Interned in Portland, ME", []),
+        ("Drew maps of the mine", []),
+    ],
+)
+def test_the_first_person_is_noticed_and_a_numeral_is_not(text: str, said: list[str]) -> None:
+    assert first_person(text) == said

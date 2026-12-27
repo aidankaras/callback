@@ -471,10 +471,14 @@ def kept() -> bool:
 
 def measured() -> dict[str, str]:
     made = {name: text for n in ROUNDS for name, text in blocks(n, everything(n)).items()}
+    again = everything(bullets.EXTRA)
+    more = blocks(bullets.EXTRA, again)
     return {
         **made,
         "control": control(),
-        "extra": extra(everything(bullets.EXTRA)),
+        "extra": extra(again),
+        "mistakes-extra": more[f"mistakes-{bullets.EXTRA}"],
+        "moves-extra": more[f"moves-{bullets.EXTRA}"],
         "writers-kind": writers_kind_alone(),
     }
 

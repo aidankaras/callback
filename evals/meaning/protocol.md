@@ -141,3 +141,10 @@ the four runs finds fewer than seven of the nine ownership bullets, the check is
 - How the check does in the session that wrote the bullets, which has seen the facts, the posting
   and its own reasons.
 - Whether a person reading alone would have seen the same changes.
+
+## Corrected after all runs
+
+"Runs" above says that a session gets the prompt and the group "and nothing else". That is too strong. The
+sessions had no tools and none of the user's settings or instructions, but Claude Code itself adds its own
+instructions, details of the computer and the email address of the signed-in account. It did so in every run, for
+both models alike.

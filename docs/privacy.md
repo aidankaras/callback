@@ -35,6 +35,9 @@ and its settings, like anything else you say there. That includes:
 
 - the text of your resume, once you import it, and the posting;
 - your facts, notes, drafts and the reports on them;
+- each line of the finished resume with the facts behind it, once more: a second reader inside the same session, a
+  subagent, looks for lines whose meaning may have changed. It uses your own Claude session and counts toward your
+  plan. callback sends nothing itself: it writes the text, and keeps the answer in `outputs/`;
 - your applications and what came back, when you ask about them.
 
 **callback can't stop Claude from opening your resume file itself.** The plugin tells Claude to import it

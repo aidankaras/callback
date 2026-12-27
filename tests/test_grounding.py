@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from core.checks.grounding import (
@@ -1199,7 +1201,6 @@ def test_a_number_outside_a_listed_name_is_still_a_quantity(
         ("Prepared libraries on the 10x platform", "10x", "Improved throughput 10x", "10"),
         ("Encoded 4K video for the streaming team", "4K", "Cut storage costs by $4K", "$4K"),
         ("Worked alongside 5 engineers", "5 engineers", "Managed 5 engineers", "5"),
-        ("Parsed 8-K filings into a table", "8-K", "Parsed 8-K filings into a table", "8"),
         ("Parsed Form 4 filings", "Form 4", "Parsed Form 4 million filings", "4 million"),
         ("Parsed Form 4 filings", "Form 4", "Parsed Form 4,000 filings", "4,000"),
     ],
@@ -1207,18 +1208,209 @@ def test_a_number_outside_a_listed_name_is_still_a_quantity(
 def test_a_quantity_spelled_like_a_listed_name_is_still_a_quantity(
     fact_text: str, entity: str, bullet: str, demanded: str
 ) -> None:
-    """Someone who worked at 3M has not saved three million of anything. A
-    name that opens with a digit reads as a quantity wherever it stands, so it
-    excuses nothing, and a number reaching past the end of a name ("Form 4
-    million") is not the number the name holds."""
+    """Someone who worked at 3M has not saved three million of anything, and a
+    number reaching past the end of a name ("Form 4 million") is not the number
+    the name holds."""
     f = fact("d", text=fact_text, entities=[entity])
 
     verdict, findings = check_bullet(bullet, [f])
 
     assert verdict is Verdict.FAIL
-    assert [x.detail for x in findings if x.kind is FindingKind.UNRESOLVED_NUMBER] == [
-        f"'{demanded}' is not derivable from the cited facts"
-    ], findings
+    (detail,) = [x.detail for x in findings if x.kind is FindingKind.UNRESOLVED_NUMBER]
+    assert detail.startswith(f"'{demanded}' is not derivable from the cited facts"), findings
+
+
+_NAMES = ["7-Eleven", "23andMe", "AT&T", "1Password", "H&M", "Johnson & Johnson", "8-K"]
+
+
+@pytest.mark.parametrize("name", _NAMES)
+@pytest.mark.parametrize("field", ["entities", "organization"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Tested the new shelves at {}",
+        "Ran the trials for {} and wrote them up",
+        "Trained {}'s night crew",
+        "Hired by {} after a summer placement",
+        "Worked beside an ex-{} engineer",
+    ],
+)
+def test_a_name_with_a_digit_first_or_an_ampersand_passes_only_when_a_fact_lists_it(
+    name: str, field: str, line: str
+) -> None:
+    """People work there. Mutation: drop either branch of `listed_name_spans` -- the
+    employer's own name is refused."""
+    text = line.format(name)
+    given: dict[str, Any] = {field: [name] if field == "entities" else name}
+    assert check_bullet(text, [fact("d", text="Night shift lead", **given)])[1] == []
+    assert check_bullet(text, [fact("d", text="Night shift lead")])[0] is Verdict.FAIL
+    other = fact("d", text="Night shift lead", entities=["9Round", "B&Q"])
+    assert check_bullet(text, [other])[0] is Verdict.FAIL
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Saved 3M developer hours",
+        "Processed 3M employee records",
+        "Logged 3M contractor hours",
+        "Migrated 3M employee accounts",
+        "Valued the firm at 3M",
+        "Capped spending at 3M",
+        "Closed the round with 3M from investors",
+        "Reached 3M users",
+        "Saved $3M",
+        "Saved $3M Company funds",
+        "Saved $3M's worth",
+        "Tested tape at 3 M",
+        "Tested tape at 3M",
+        "Hired as a 3M engineer",
+        "Sold for 3M, company included",
+        "Bought a 3M company",
+        "Reached 3M Company-wide users",
+        "Backed 3M Co-op members",
+        "Backed 3M Companies",
+        "Grew from 2-3M Company users",
+        "Served 3M people",
+        "3M people served",
+        "Built an app with 3M users",
+        "Ran a site for 3M monthly readers",
+        "Worked at 3 M",
+        "Worked for 3 M",
+        "Saved 3M",
+        "Saved 3M in costs",
+        "Cut costs by 3M",
+        "Grew sales from 1M to 3M",
+        "Raised 3M, Boston included",
+        "Worked for 3M a year",
+        "Raised $3M for shelters",
+        "Joined a site with 1.3M",
+        "Joined a site with 2-3M",
+        "Joined a site with 3M+",
+        "Walked for 3m",
+    ],
+)
+def test_an_employer_called_3m_backs_no_amount(line: str) -> None:
+    """The words around it don't settle what it is. Mutation: excuse every occurrence of the
+    name, or those after "at" -- lines here pass."""
+    f = fact("d", text="Engineer at 3M", organization="3M", entities=["3M", "3M Company"])
+    assert check_bullet("Engineer at 3M Company", [f])[1] == [], "premise: the name passes"
+    verdict, findings = check_bullet(line, [f])
+    assert verdict is Verdict.FAIL
+    assert any(x.kind is FindingKind.UNRESOLVED_NUMBER for x in findings), findings
+
+
+@pytest.mark.parametrize("listed", ["3M", "3M Company", "3M Co."])
+@pytest.mark.parametrize("field", ["entities", "organization"])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Trained 3M's night crew",
+        "Trained 3M\u2019s night crew",
+        "Tested tape at 3M Company",
+        "Tested tape for the 3M Company, then sold it",
+        "Tested tape at 3M Co. and wrote it up",
+        "Tested tape at 3M Co.",
+        "Tested tape for 3M Corporation",
+        "Tested 3M Company's tape",
+    ],
+)
+def test_an_employer_called_3m_passes_where_it_can_only_be_a_name(
+    listed: str, field: str, line: str
+) -> None:
+    given: dict[str, Any] = {field: [listed] if field == "entities" else listed}
+    assert check_bullet(line, [fact("d", text="Engineer", **given)])[1] == []
+    assert check_bullet(line, [fact("d", text="Engineer")])[0] is Verdict.FAIL
+    assert check_bullet(line, [fact("d", text="Engineer", entities=["5M"])])[0] is Verdict.FAIL
+
+
+@pytest.mark.parametrize(
+    ("listed", "line"),
+    [
+        ("2K", "Moved 2K developer accounts"),
+        ("5B", "Handled 5B at 5B"),
+        ("10x", "Reached 10x engineer output"),
+        ("10x", "Worked at 10x"),
+        ("10x Genomics", "Reached 10x Genomics output"),
+        ("12 People", "Trained 12 People"),
+        ("40 Tableau dashboards", "Built 40 Tableau dashboards"),
+        ("5 Guys", "Cooked at 5 Guys"),
+        ("5GHz", "Tuned a 5GHz radio"),
+        ("100Mbps", "Served 100Mbps links"),
+        ("3Million", "Reached 3Million users"),
+        ("3-Million", "Reached 3-Million users"),
+        ("90-Day", "Wrote a 90-Day plan"),
+        ("10xFaster", "Made builds 10xFaster"),
+    ],
+)
+def test_a_listed_amount_excuses_no_number(listed: str, line: str) -> None:
+    """Mutations: look for a word in both cases anywhere in the name, or drop `_MEASURE` or
+    `_SCALED_WORD` -- lines here pass."""
+    f = fact("d", text="Engineer", entities=[listed], organization=listed)
+    verdict, findings = check_bullet(line, [f])
+    assert verdict is Verdict.FAIL
+    assert any(x.kind is FindingKind.UNRESOLVED_NUMBER for x in findings), findings
+
+
+def test_a_refused_name_says_what_to_write() -> None:
+    f = fact("d", text="Engineer at 3M, then AT&T", entities=["3M"])
+    (amount,) = check_bullet("Sold tape to 3M", [f])[1]
+    assert "If it is a company's name, put the word Company right after it" in amount.detail
+    for given in ({"organization": "3M"}, {"entities": ["3M Co"]}, {"entities": ["3M Co."]}):
+        listed: dict[str, Any] = given
+        (amount,) = check_bullet("Sold tape to 3M", [fact("d", text="Engineer", **listed)])[1]
+        assert 'for the name write "3M Company" or "3M\'s"' in amount.detail
+        assert check_bullet("Sold 3M Company tape", [fact("d", text="Engineer", **listed)])[1] == []
+    # Mutation: offer the company word for every such name -- "3D Company".
+    models = fact("d", text="Built 3D models", entities=["3D"])
+    (amount,) = check_bullet("Built 3D models", [models])[1]
+    assert "say it without the digits" in amount.detail and "3D Company" not in amount.detail
+    for name in ("10x Genomics", "5 Guys", "2K Games", "3M Health Care"):
+        for given in ({"entities": [name]}, {"organization": name}):
+            listed = given
+            found = check_bullet(f"Worked at {name}", [fact("d", text="Engineer", **listed)])[1]
+            assert any("write the line without the name" in x.detail for x in found), (name, found)
+    for name in ("3M", "7-Eleven"):
+        stated = fact("d", text=f"Wrote the guide for {name}")
+        (missing,) = check_bullet(f"Wrote the guide for {name}", [stated])[1]
+        assert f"{name!r} is in a cited fact's text: if it is a name, add it" in missing.detail
+    (unlisted,) = check_bullet("Sold phones for AT&T", [f])[1]
+    assert "'AT' (part of 'AT&T') is in a cited fact's text but not its entities" in unlisted.detail
+
+
+@pytest.mark.parametrize(
+    ("listed", "line"), [("R&D 40%", "Cut R&D 40%"), ("P&L 5M", "Owned P&L 5M")]
+)
+def test_a_listed_ampersand_name_excuses_digits_only_where_the_text_holds_it(
+    listed: str, line: str
+) -> None:
+    """Mutation: drop the look at the fact's text -- the first passes."""
+    invented = fact("d", text="Ran the team's budget", entities=[listed], organization=listed)
+    assert check_bullet(line, [invented])[0] is Verdict.FAIL
+    assert check_bullet(line, [fact("d", text=f"{line} in a year", entities=[listed])])[1] == []
+
+
+@pytest.mark.parametrize("sign", [*"$£€¥₩₹₽₺₿¢", "\uff04", "\U0001e2ff"])
+@pytest.mark.parametrize("gap", ["", " ", "\u00a0"])
+def test_any_currency_sign_makes_it_an_amount(sign: str, gap: str) -> None:
+    f = fact("d", text="Engineer", organization="3M")
+    for rest in ("3M Company funds", "3M's worth"):
+        assert check_bullet(f"Raised {sign}{gap}{rest}", [f])[0] is Verdict.FAIL
+
+
+@pytest.mark.parametrize("hyphen", [*"-\u00ad\u2010\u2011\u2012\u2013\u2043\u2212\ufe63\uff0d"])
+def test_any_hyphen_after_the_company_word_makes_it_an_amount(hyphen: str) -> None:
+    """An em dash is no hyphen: it opens a new clause, and the name stands."""
+    f = fact("d", text="Engineer", organization="3M")
+    assert check_bullet(f"Reached 3M Company{hyphen}wide users", [f])[0] is Verdict.FAIL
+    assert check_bullet(f"Grew from 2{hyphen}3M Company users", [f])[0] is Verdict.FAIL
+    assert check_bullet("Tested tape at 3M Company\u2014then sold it", [f])[1] == []
+
+
+def test_a_listed_name_does_not_cover_what_stands_beside_it() -> None:
+    f = fact("d", text="Engineer at AT&T and 7-Eleven", entities=["AT&T", "7-Eleven"])
+    for line in ("Ran AT&T Labs", "Ran AT&TX", "Opened 7 shops for 7-Eleven", "Ran 17-Eleven"):
+        assert check_bullet(line, [f])[0] is Verdict.FAIL, line
 
 
 @pytest.mark.parametrize("bullet", ["Ran the models in R&Stata", "Ran the models in R&stata"])

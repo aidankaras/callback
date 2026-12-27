@@ -20,6 +20,14 @@ by design rather than merely unimplemented.
   `evals/invented-text/README.md`. The `style` gate adds only a fixed list of stock phrases, copying
   from a brief's exemplars, and a warning on a resume bullet with no digit and none of its cited
   facts' entities; it does not judge whether a sentence is good.
+- **What "Lines to read again" misses.** Before the copy, Claude reads each line beside its facts and names the ones
+  whose meaning may have changed. It is a second reader, not a check: it can miss a change, name a line that is fine, and
+  answer differently the next time. It was measured only on made-up bullets with clear changes, 14 or 15 at a time, read by
+  Claude Sonnet 5.6 and Opus 5.6 in sessions without tools (`evals/meaning/README.md`). Subtle changes, other
+  models, much longer resumes and the subagent the skill uses weren't measured. Expect it to name some true lines too,
+  above all where a fact leaves out something the line says. The program takes only entries that quote the line and
+  its fact, so text in a fact can't add an entry of its own; text written to the model there could still
+  talk it out of naming one. It covers the resume, not letters or form answers.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,
   not by position, and a number matches any cited value that rounds to it at its last printed
   digit: "1.2M" matches 1,234,000, and "1M" would match 1,400,000. A figure within 0.5% of a cited one matches too.
@@ -133,12 +141,20 @@ by design rather than merely unimplemented.
   refuse legitimate text that happens to match; rephrase the fact rather than bypass the check.
 - **A summary's first word may be a name nothing backs.** A capital there says nothing, so the check
   goes by two short lists: it refuses well-known employers and schools, names your other facts give, and
-  words spelled like a name (`LinkedIn`, `eBay`), and it passes common opening words. Each part of a
+  words spelled like a name (`LinkedIn`, `eBay`, `x.AI`), and it passes common opening words. Each part of a
   hyphened word is judged by itself (`ex-Google`). Any other capitalised word is named in the report for
   you to look at, and so is a well-known name in small letters (`google`); a lesser-known one in small
   letters is not. A bullet's first word is not checked at all.
 - **A name that starts with a small letter is checked only as a summary's first word.** Anywhere else,
   "worked with eBay" passes with no fact behind it.
+- **A name that could be an amount passes in two spellings only.** With a cited fact that lists `3M`, a line may say
+  "3M's", or the name with a company word right after it: "3M Company", "3M Co." or "3M Corporation". Anywhere else, "at
+  3M" and "3M engineer" included, it is refused as a quantity, and the message says to write "3M Company". The same
+  goes for `2K`, `10x`, `5GHz` and any other digits with letters joined to them, unless the letters follow a hyphen and
+  open with a capital, or are three or more in capitals and small letters, and are no measure the program knows. A
+  listed name that is a number and separate words, such as `5 Guys`, `10x Genomics` or `12 People`, never excuses its
+  number. `7-Eleven`, `23andMe`, `1Password`, `8-K` and `AT&T` can't be amounts and pass anywhere, spelled as the fact
+  spells them.
 - **A resume's summary may join facts from different jobs.** A bullet may cite only its own entry's
   facts; a sentence of the summary stands under no entry and may cite any confirmed fact, so a figure
   from one job beside the name of another is not refused.

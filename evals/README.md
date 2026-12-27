@@ -76,6 +76,19 @@ every case. Two criteria were corrected while building the suite, before any run
 here: one judge was shown file names instead of the letter, and one accepted only "missing"
 where "partly supported" was also correct.
 
+## Measurements
+
+Three folders hold measurements rather than cases. Each has its own README, with the numbers and what they
+don't show.
+
+| Folder | What it measures |
+|---|---|
+| [`meaning/`](meaning/README.md) | whether Claude, given each line beside its facts, names the lines whose meaning changed. Its `prompt.md` is the one the `tailor` skill uses for "Lines to read again" |
+| [`invented-text/`](invented-text/README.md) | how much invented text the program refuses, and how much gets through |
+| [`grounding-probes/`](grounding-probes/README.md) | the grounding gate's verdict on a fixed set of hard bullets |
+
+`uv run python evals/meaning/score.py --check` recounts the first from its saved answers, offline.
+
 ## Running
 
 ```bash

@@ -69,8 +69,9 @@ three minutes of reading, and a brief nobody read is advice nobody checked.
 
 ## Using one
 
-Before phrasing a draft, choose the field the posting belongs to and run
-`callback brief show <field>`; it prints nothing of a brief that fails its
+Before phrasing a draft, choose the field the posting belongs to and call
+the `brief` tool with it (`callback brief show <field>`; with no field the tool names
+the briefs there are, as `callback brief list` does); it returns nothing of a brief that fails its
 check. Write with its claims as the screening
 criteria and its exemplars as a model of **structure** (system, scale,
 result), never of words. Put `brief: <field>` at the top level of the resume,
@@ -86,6 +87,10 @@ A document that names a brief which cannot be loaded, or whose
 is used.
 
 ## The critic
+
+`build` keeps the last version that passed or only warned, so edit `resume.yaml` itself.
+If the build after your edits fails and you can't fix it, call `put_back` with the job id
+(`callback build --last-passed --job <job-id>`): it puts that version back and builds it.
 
 After a build passes or warns, and before the first `copy`, dispatch one subagent on the session's own
 model. Its persona is a hiring manager in that field, holding its claims. Give it the built document and the facts its bullets cite.

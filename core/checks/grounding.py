@@ -69,7 +69,8 @@ normal write path still compares correctly.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+import unicodedata
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -228,13 +229,18 @@ def _year_within_hull(value: float, start: str | None, end: str | None) -> bool:
 
 def checkable_entity_tokens(text: str) -> list[str]:
     """Every token worth checking against the cited entities — see module docstring."""
+    return [token for _, token in _checkable_tokens(text)]
+
+
+def _checkable_tokens(text: str) -> list[tuple[int, str]]:
+    """Those tokens, each with where it starts."""
     # A trailing full stop ends the sentence, not the token: "Python." is
     # Python, and would otherwise look identifier-shaped for its "." and
     # match no entity. Internal dots ("3.12", "Node.js") are kept.
     found = list(_TOKEN.finditer(text))
     tokens = [m.group().rstrip(".") for m in found]
     return [
-        t
+        (found[position].start(), t)
         for position, t in enumerate(tokens)
         if t
         and not _abbreviation_letter(text, found, position)
@@ -278,20 +284,93 @@ def _whole(name: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", re.IGNORECASE)
 
 
-def _listed_name_spans(text: str, sources: Sequence[Fact]) -> list[tuple[int, int]]:
-    """Where `text` states a name that carries its own digits, so the digits
-    in "SHA-256", "Form 4" or "Lorenz-96" are not read as quantities the
-    bullet claims.
+# A name that opens with a digit is spelled like a quantity, so more is asked of it. It can't be
+# an amount where the letters joined to the digits are a hyphen and a capital ("7-Eleven", "8-K")
+# or a word of three or more in both cases ("23andMe", "1Password"), unless they scale, multiply
+# or measure ("3-Million", "5GHz", "10xFaster").
+_NOT_AN_AMOUNT = re.compile(
+    r"\d[\d.,]*(?:-(?=[A-Z])|(?=[A-Za-z]*[a-z])(?=[A-Za-z]*[A-Z])(?=[A-Za-z]{3}))(?P<word>[A-Za-z]+)"
+)
+_MEASURE = re.compile(
+    r"(?:mm|mn|mio|mil|bn|tn|hundred|thousand|million|billion|trillion|dozen|fold|time|percent|pct"
+    r"|second|sec|minute|min|hour|hr|day|week|month|quarter|year|yr"
+    r"|[kmgtpe]?i?(?:bit|byte|b)(?:ps)?|[kmgt]?(?:hz|wh?|flop|pixel|token)"
+    r"|(?:kilo|centi|milli|micro|nano)?(?:meter|metre|gram|liter|litre)|[kcmn]m|[km]g"
+    r"|mile|foot|feet|inch|yard|acre|pound|lb|ton|tonne|gallon|degree|dollar|euro|point|page"
+    r"|person|people|user|member)s?",
+    re.IGNORECASE,
+)
+_SCALED_WORD = re.compile(r"(?:[KkMmBbTtXx]|[Bb]n)[A-Z]")
+# What must not touch such a name: a longer number or word, a sign or a currency before it, and
+# after it anything that would make it one. "ex-3M" and "non-3M" are the name; "2-3M" is a range.
+# A currency sign counts with a space after it too, which no lookbehind can say (`_priced`).
+_NOT_BEFORE = r"(?<![\w.,+\u00ad\u2010-\u2015\u2043\u2212\ufe58\ufe63\uff0d])(?<![^A-Za-z]-)(?<!^-)"
+_NOT_AFTER = r"(?![\w%+])"
+# "3M" is a company and three million, and the words around it don't settle which: "at 3M" may be
+# a price. So such a name counts only in a spelling that no amount has.
+# Whatever a hyphen is typed as, an en dash included, "3M Company-wide" is an amount. An em
+# dash joins clauses: "at 3M Company\u2014then sold it".
+_HYPHENS = r"\-\u00ad\u058a\u2010-\u2013\u2043\u2212\ufe63\uff0d"
+_COMPANY_WORD = rf"\s+(?:Company|Corporation|Co\.)(?![\w{_HYPHENS}])"
+_AS_A_NAME = rf"(?:(?=['\u2019]s(?!\w))|{_COMPANY_WORD})"
+# A fact may list "3M Co" without its full stop; a line may not write it so.
+_LIKE_AN_AMOUNT = re.compile(rf"(\d[\d.,]*[A-Za-z]+)(?:{_COMPANY_WORD}|\s+Co)?")
 
-    A name counts only when a cited fact does both of two things: lists it in
-    `entities`, and states it in its own text. The first is what makes it a
-    name rather than a phrase that happens to hold a number; the second ties
-    it to words the candidate read when confirming the fact.
 
-    It must also open with a letter. A name that opens with a digit is spelled
-    like a quantity: someone who worked at 3M has not saved "$3M", and "10x" a
-    platform is not "10x" an improvement. Such a name excuses nothing, so
-    "8-K" is written "Form 8-K" where its digit is to be read as part of it.
+def _cannot_be_an_amount(name: str) -> bool:
+    found = _NOT_AN_AMOUNT.match(name)
+    if found is None:
+        return False
+    word = found["word"]
+    return _MEASURE.fullmatch(word) is None and _SCALED_WORD.match(word) is None
+
+
+def _like_an_amount(name: str) -> str | None:
+    """The "3M" of a listed "3M" or "3M Company", when it could be an amount as well."""
+    found = None if _cannot_be_an_amount(name) else _LIKE_AN_AMOUNT.fullmatch(name)
+    return found[1] if found else None
+
+
+def _priced(text: str, start: int) -> bool:
+    """Whether a currency sign, any there is, stands before `start`."""
+    before = text[:start].rstrip()
+    return bool(before) and unicodedata.category(before[-1]) == "Sc"
+
+
+def _digit_led_spans(text: str, name: str) -> list[tuple[int, int]]:
+    """Where `text` states `name`, which opens with a digit, as a name and not as an amount.
+
+    A name such as "12 People" is a number and what it counts, so it is found nowhere."""
+    # The same letters in the same case: "3m" is metres.
+    if _cannot_be_an_amount(name):
+        pattern = re.escape(name) + _NOT_AFTER
+    elif short := _like_an_amount(name):
+        pattern = re.escape(short) + _AS_A_NAME
+    else:
+        return []
+    return [
+        found.span()
+        for found in re.finditer(_NOT_BEFORE + pattern, text)
+        if not _priced(text, found.start())
+    ]
+
+
+def listed_name_spans(text: str, sources: Sequence[Fact]) -> list[tuple[int, int]]:
+    """Where `text` states a listed name whose own digits or letters the rules would
+    misread: the digits of "SHA-256", "Form 4" or "7-Eleven" are no quantity the bullet
+    claims, and "AT" in "AT&T" is no acronym.
+
+    A name counts only when a cited fact gives it whole. One that opens with a
+    letter and holds a digit must stand in the fact's `entities` and in its
+    text: the first makes it a name rather than a phrase that happens to hold a
+    number, the second ties it to words the candidate read. One that opens with
+    a digit, or holds an ampersand, is most often the employer's own, so
+    `entities` or `organization` is enough; the review shows both. With an
+    ampersand and a digit ("P&L 5M") it must stand in the fact's text as well.
+
+    Someone who worked at 3M has not saved "$3M" or served "3M people", so a
+    name that could itself be an amount counts only as "3M's" or with a company
+    word after it, "3M Company" (`_digit_led_spans`).
 
     The spans are of the name's own occurrences. `check_bullet` excuses a
     number only when the whole of it, magnitude and currency sign included,
@@ -301,14 +380,82 @@ def _listed_name_spans(text: str, sources: Sequence[Fact]) -> list[tuple[int, in
     """
     spans: list[tuple[int, int]] = []
     for fact in sources:
-        for entity in fact.entities:
-            name = entity.strip()
-            if not (name[:1].isalpha() and any(c.isdigit() for c in name)):
-                continue
-            pattern = _whole(name)
-            if pattern.search(fact.text):
-                spans.extend(found.span() for found in pattern.finditer(text))
+        names = {(e.strip(), True) for e in fact.entities}
+        names.add(((fact.organization or "").strip(), False))
+        for name, listed in sorted(names):
+            if name[:1].isdigit():
+                spans.extend(_digit_led_spans(text, name))
+            elif "&" in name:
+                exact = rf"(?<![\w&]){re.escape(name)}(?![\w&])"
+                if any(c.isdigit() for c in name) and not re.search(exact, fact.text):
+                    continue
+                spans.extend(found.span() for found in re.finditer(exact, text))
+            elif listed and name[:1].isalpha() and any(c.isdigit() for c in name):
+                pattern = _whole(name)
+                if pattern.search(fact.text):
+                    spans.extend(found.span() for found in pattern.finditer(text))
     return spans
+
+
+def _inside(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
+    return any(a <= start and end <= b for a, b in spans)
+
+
+def _what_to_write(text: str, start: int, sources: Sequence[Fact]) -> str | None:
+    """What to write in place of the listed name at `start`, refused because it opens with a
+    digit and may be an amount; `None` when no such name stands there."""
+    companies: set[str] = set()
+    others: set[str] = set()
+    for fact in sources:
+        named = (fact.organization or "").strip()
+        for name in {named, *(e.strip() for e in fact.entities)}:
+            # Digits alone are no name to leave out.
+            if not re.match(r"\d.*[A-Za-z]", name) or _cannot_be_an_amount(name):
+                continue
+            short = _like_an_amount(name)
+            if short is None:
+                if re.match(re.escape(name) + r"(?!\w)", text[start:]):
+                    return (
+                        f"a listed name such as {name!r} can't be told from an amount, so "
+                        "write the line without the name"
+                    )
+            elif name == named or name != short:
+                companies.add(short)
+            else:
+                others.add(short)
+    written = re.match(r"\d[\d.,]*[A-Za-z]+(?!\w)", text[start:])
+    if written is None or written.group() not in companies | others:
+        return None
+    if (name := written.group()) in companies:
+        return f'it reads as an amount, so for the name write "{name} Company" or "{name}\'s"'
+    # "3M" may be the employer and "3D" is none; the entities alone don't say.
+    return (
+        "it reads as an amount. If it is a company's name, put the word Company right after it; "
+        "if it is not, say it without the digits"
+    )
+
+
+def _unlisted_name(
+    text: str, start: int, sources: Sequence[Fact], known: Collection[str]
+) -> str | None:
+    """A word such as "7-Eleven" at `start` that a cited fact's text states and none lists."""
+    found = re.match(r"\d[\d.,]*-?[A-Za-z][\w-]*", text[start:])
+    if found is None or not any(c.isupper() for c in found.group()) or found.group() in known:
+        return None
+    word = found.group()
+    whole = _NOT_BEFORE + re.escape(word) + _NOT_AFTER
+    return word if any(re.search(whole, f.text) for f in sources) else None
+
+
+def _joined_by_ampersand(text: str, start: int, token: str) -> str | None:
+    """The whole of a name such as "AT&T" when `token` is a part of it that no tool is called,
+    so that a finding names what has to be listed rather than "AT"."""
+    if token.lower() in ALIAS_TABLE:
+        return None
+    for found in re.finditer(r"[A-Z]+(?:&[A-Z]+)+(?!\w)", text):
+        if _inside(start, start + len(token), [found.span()]):
+            return found.group()
+    return None
 
 
 def _names_a_technology(token: str) -> bool:
@@ -533,7 +680,9 @@ def is_name_exempt(word: str) -> bool:
     )
 
 
-def _unsupported_names(text: str, corpus: str, cited_entities: set[str]) -> list[str]:
+def _unsupported_names(
+    text: str, corpus: str, cited_entities: set[str], listed: Sequence[tuple[int, int]]
+) -> list[str]:
     """Capitalised words, other than a sentence's first, absent from the cited facts.
 
     A capital mid-sentence marks a name -- a client, a partner, an award, a
@@ -546,6 +695,8 @@ def _unsupported_names(text: str, corpus: str, cited_entities: set[str]) -> list
     for match in _TOKEN.finditer(text):
         word = match.group().rstrip(".")
         if not word or not word[0].isupper():
+            continue
+        if _inside(match.start(), match.start() + len(word), listed):
             continue
         if match.start() and text[match.start() - 1].isalnum():
             # Glued to what precedes it: a magnitude ("1.2M") or part of an
@@ -592,9 +743,11 @@ def _number_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
 
     start, end = date_hull(sources)
 
-    names = _listed_name_spans(text, sources)
+    names = listed_name_spans(text, sources)
+    given = {n for f in sources for n in (*f.entities, f.organization) if n}
+    known = {n for n in given if any(c.isalpha() for c in n)}
     for number in parse_numbers(text):
-        if any(a <= number.span[0] and number.span[1] <= b for a, b in names):
+        if _inside(*number.span, names):
             continue
         # A quantity recorded as a percent never backs a plain count, so
         # "42 direct reports" cannot rest on a fact that says 42%.
@@ -626,13 +779,14 @@ def _number_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
             and _year_within_hull(number.value, start, end)
         ):
             continue
-        findings.append(
-            Finding(
-                index,
-                FindingKind.UNRESOLVED_NUMBER,
-                f"{number.raw!r} is not derivable from the cited facts",
+        detail = f"{number.raw!r} is not derivable from the cited facts"
+        if advice := _what_to_write(text, number.span[0], sources):
+            detail += f"; {advice}"
+        elif name := _unlisted_name(text, number.span[0], sources, known):
+            detail += (
+                f"; {name!r} is in a cited fact's text: if it is a name, add it to the entities"
             )
-        )
+        findings.append(Finding(index, FindingKind.UNRESOLVED_NUMBER, detail))
     return findings, used_derivation
 
 
@@ -645,7 +799,20 @@ def _entity_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
     # The facts' prose alone, not their structured fields: the fix a miss
     # message names is only right when the prose states the token.
     fact_text = " ".join(" ".join(f.text for f in sources).casefold().split())
-    for token in checkable_entity_tokens(text):
+    names = listed_name_spans(text, sources)
+    for start, token in _checkable_tokens(text):
+        if _inside(start, start + len(token), names):
+            continue
+        joined = _joined_by_ampersand(text, start, token)
+        if joined:
+            findings.append(
+                Finding(
+                    index,
+                    FindingKind.UNKNOWN_ENTITY,
+                    _miss_detail(f"{token!r} (part of {joined!r})", joined, fact_text),
+                )
+            )
+            continue
         canonical = canonicalize(token)
         if canonical in cited_entities:
             if canonical != token:
@@ -708,7 +875,8 @@ def _word_findings(text: str, sources: Sequence[Fact], index: int) -> list[Findi
     cited_entities = {canonicalize(e) for f in sources for e in f.entities}
     all_values = {q.value for f in sources for q in f.numbers.values()}
     corpus = _support_corpus(sources)
-    for word in _unsupported_names(text, corpus, cited_entities):
+    listed = listed_name_spans(text, sources)
+    for word in _unsupported_names(text, corpus, cited_entities, listed):
         findings.append(
             Finding(index, FindingKind.UNSUPPORTED_NAME, f"{word!r} appears in no cited fact")
         )

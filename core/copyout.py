@@ -23,7 +23,9 @@ from pathlib import Path
 from typing import Any, cast
 
 from core.apply import ApplyError, judged_resume
+from core.meaning import Reading, reading_of, section
 from core.paths import callback_home, expanded, new_beside, resolve_inside, write_private
+from core.places import entry_names
 from core.profile.models import HEADER_KINDS, Fact, FactKind
 from core.profile.store import load_facts
 from core.resume.io import parse_doc
@@ -50,14 +52,14 @@ _LAYOUT_ADVICE = {
     "orphan_tail_page": "Cut enough to lose the last page, or fill it.",
     "heading_only_page": "Cut enough to lose the last page.",
 }
-# How a finding names a bullet (`ResumeDoc.bullets`).
-_WHERE = re.compile(r"entry \d+ \((?P<heading>.+)\), bullet (?P<line>\d+)")
+# How a finding names a bullet (`ResumeDoc.bullets`). A heading may hold a line break, so
+# these patterns let `.` match one.
+_WHERE = re.compile(r"entry (?P<entry>\d+) \((?P<heading>.+)\), bullet (?P<line>\d+)", re.DOTALL)
 # The style gate's word that a line holds nothing a reader could check. It is advice
 # about writing, repeated for every line it fits, so the report folds it into one.
 _NOTHING_SPECIFIC = re.compile(
-    r"(?P<where>.+): no number and none of its cited facts' entities; .+"
+    r"(?P<where>.+): no number and none of its cited facts' entities; .+", re.DOTALL
 )
-_BULLET = re.compile(r"entry (?P<entry>\d+) \(.+\), bullet (?P<line>\d+)")
 
 
 class CopyError(ValueError):
@@ -123,9 +125,16 @@ def _record(report: Path) -> tuple[list[dict[str, Any]], str, str]:
         raise CopyError("the build's report cannot be read: run `callback build` again") from exc
 
 
-def _advice(gate: str, finding: str) -> str:
-    """`finding` as something to do, for someone who has never read a gate's name."""
-    finding = _WHERE.sub(r"\g<heading>, line \g<line>", finding)
+def _advice(gate: str, finding: str, names: Sequence[str] = ()) -> str:
+    """`finding` as something to do, for someone who has never read a gate's name.
+
+    `names` are the document's `entry_names`; without them a heading stands alone."""
+
+    def named(found: re.Match[str]) -> str:
+        at = int(found["entry"]) - 1
+        return f"{names[at] if at < len(names) else found['heading']}, line {found['line']}"
+
+    finding = " ".join(_WHERE.sub(named, finding).split())
     rule, _, detail = finding.partition(": ")
     if gate == "lints" and rule in _LAYOUT_ADVICE:
         return f"{detail}. {_LAYOUT_ADVICE[rule]}"
@@ -145,12 +154,12 @@ def _could_say_more(
     they studied: neither owes a figure, so neither is named.
     """
     entries = [entry for _, entry in doc.entries()]
-    headings = [entry.heading for entry in entries]
+    names = entry_names(doc)
     numbers: dict[int, list[str]] = {}
     for o in outcomes:
         for finding in o["findings"]:
             vague = _NOTHING_SPECIFIC.fullmatch(finding) if o["gate"] == "style" else None
-            bullet = _BULLET.fullmatch(vague["where"]) if vague else None
+            bullet = _WHERE.fullmatch(vague["where"]) if vague else None
             if bullet is None:
                 continue
             at = int(bullet["entry"]) - 1
@@ -161,12 +170,8 @@ def _could_say_more(
         return []
     named: list[str] = []
     for at, lines in numbers.items():
-        entry = entries[at]
-        # Two jobs at one employer share a heading; the title tells them apart.
-        shared = headings.count(entry.heading) > 1 and entry.subheading
-        name = f"{entry.heading} ({entry.subheading})" if shared else entry.heading
         said = f"{', '.join(lines[:-1])} and {lines[-1]}" if len(lines) > 1 else lines[0]
-        named.append(f"{name}, line{'s' if len(lines) > 1 else ''} {said}")
+        named.append(f"{names[at]}, line{'s' if len(lines) > 1 else ''} {said}")
     return [
         f"Could say more: {'; '.join(named)}. Name a tool, a size or a result where you have "
         "one, and leave the rest."
@@ -178,8 +183,9 @@ def to_look_at(
 ) -> list[str]:
     """What the candidate is asked to look at in a resume that failed nothing. The gates'
     own findings stay in the build's report, whether or not they are repeated here."""
+    names = entry_names(doc)
     advice = [
-        _advice(o["gate"], f)
+        _advice(o["gate"], f, names)
         for o in outcomes
         for f in o["findings"]
         if not _is_vague(o["gate"], f)
@@ -214,23 +220,38 @@ def _beside(claims: list[Bullet], facts: dict[str, Fact]) -> list[str]:
 
 
 def report_text(
-    doc: ResumeDoc, facts: dict[str, Fact], outcomes: list[dict[str, Any]], job_id: str
+    doc: ResumeDoc,
+    facts: dict[str, Fact],
+    outcomes: list[dict[str, Any]],
+    job_id: str,
+    reading: Reading | None = None,
 ) -> str:
-    """The short report on a resume that failed nothing: what to look at first,
-    then each heading and line beside its fact."""
+    """The short report on a resume that failed nothing: what to look at first, the lines
+    Claude would read again, then each heading and line beside its fact.
+
+    `reading` stands apart from what the program checked and changes no verdict; when it names
+    lines, the opening says so."""
     fixes = to_look_at(doc, facts, outcomes)
     notes = [n for o in outcomes for n in o["notes"]]
     lines = [f"{doc.identity.name}: resume for {job_id}", ""]
     opens = f"{standing(doc, facts, outcomes)}."
+    if reading and reading.entries:
+        # In the first sentence: "Nothing was flagged" before it tells a person to stop there.
+        n = len({e.where for e in reading.entries})
+        also = "a few things to look at and " if fixes else ""
+        opens = f"{READY}, with {also}{n} line{'s' if n > 1 else ''} to read again, below."
     if fixes:
-        lines += [f"{opens} None of them stops you using it:", *(f"  - {f}" for f in fixes)]
+        stops = "None of these" if reading and reading.entries else "None of them"
+        lines += [f"{opens} {stops} stops you using it:", *(f"  - {f}" for f in fixes)]
     else:
         lines += [opens]
     lines += [
         "",
         "What was checked: numbers, dates, tools and names against the facts you confirmed,",
         "and whether the PDF reads back as text. What was not: whether a line means the same",
-        "as its fact. That part is yours, and it takes a minute:",
+        "as its fact. That part is yours, and it takes a minute.",
+        "",
+        *section(reading),
         "",
         "EACH LINE, BESIDE ITS FACT",
     ]
@@ -340,7 +361,8 @@ def copy_out(job_id: str, to: Path | None = None) -> CopiedOut:
     if read != (pdf_sha256, doc_sha256):
         raise CopyError("the draft was built again just now: run `callback copy` again")
     doc = parse_doc(doc_bytes, origin=document)
-    text = report_text(doc, load_facts(), outcomes, job_id)
+    facts = load_facts()
+    text = report_text(doc, facts, outcomes, job_id, reading_of(draft, doc, facts))
     name = _NOT_IN_A_NAME.sub(" ", doc.identity.name)
     stem = " ".join(f"{name} resume {job_id}".split())
     pdf, report = _write_new(folder, stem, {".pdf": pdf_bytes, " report.txt": text.encode("utf-8")})

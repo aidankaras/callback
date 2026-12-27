@@ -4,6 +4,9 @@ The output goes to `outputs/<job>/draft/` and nowhere else. A clean build is
 still a draft: promoting a document to a final, sealed copy is a separate step
 this command never takes.
 
+A document that failed no gate is also kept as `outputs/<job>/passed.yaml`, until a later one
+fails none, and `put_back` returns to it when an edit went wrong.
+
 The report records the SHA-256 of the exact document file and PDF it judged,
 so a report can always be tied to the bytes it describes -- a PDF edited or
 re-rendered after the build no longer matches its report.
@@ -21,10 +24,10 @@ from pathlib import Path
 
 from core.briefs import BriefError, load_checked_brief
 from core.copyout import standing
-from core.draft import RESUME_ARTIFACTS
+from core.draft import PASSED, RESUME_ARTIFACTS
 from core.factscmd import none_usable
 from core.gates import GateOutcome, GateReport, headline, run_gates
-from core.paths import private_dir, staging_dir, write_private, write_private_bytes
+from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
 from core.profile.store import load_facts_judged
 from core.render.typst import RenderError, render, stamp_draft
 from core.resume.io import parse_doc
@@ -89,13 +92,29 @@ def render_report(report: GateReport) -> str:
     return "\n".join(lines)
 
 
-def build(doc_path: Path, job_id: str) -> BuildResult:
-    """Render `doc_path`, run every gate, and write the PDF and reports to the job's draft."""
+def _check_job_id(job_id: str) -> None:
     if not _JOB_ID.fullmatch(job_id):
         raise BuildError(
             f"job id {job_id!r} must be 1-64 lowercase letters, digits or hyphens, "
             "starting with a letter or digit"
         )
+
+
+def put_back(job_id: str) -> Path:
+    """Replace the job's `resume.yaml` with the last version that failed no gate, and return
+    its path. It must be built again: the facts may have changed since."""
+    _check_job_id(job_id)
+    kept = resolve_inside(f"outputs/{job_id}/{PASSED}")
+    if not kept.is_file():
+        raise BuildError(f"no version of {job_id!r} has passed yet, so there is none to put back")
+    document = private_dir(f"outputs/{job_id}/draft") / "resume.yaml"
+    write_private_bytes(document, kept.read_bytes())
+    return document
+
+
+def build(doc_path: Path, job_id: str) -> BuildResult:
+    """Render `doc_path`, run every gate, and write the PDF and reports to the job's draft."""
+    _check_job_id(job_id)
     doc_bytes = doc_path.read_bytes()
     doc = parse_doc(doc_bytes, origin=doc_path)
     facts, judged = load_facts_judged()
@@ -144,6 +163,8 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     # from: `apply` and `interview` read it from here and check it against the
     # hash below, so a draft built from a file elsewhere is still complete.
     write_private_bytes(out_dir / "resume.yaml", doc_bytes)
+    if report.verdict != "fail":
+        write_private_bytes(out_dir.parent / PASSED, doc_bytes)
 
     outcomes = [
         {

@@ -23,9 +23,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 from core.aliases import canonicalize
-from core.checks.grounding import is_name_exempt, states
+from core.checks.grounding import is_name_exempt, listed_name_spans, states
 from core.profile.models import Fact
 
 
@@ -80,8 +81,10 @@ ORDINARY = _words(
     works writer writes writing years young
     """
 )
-_INNER_CAPITAL = re.compile(r"[a-z][A-Z]")
-_WORD = re.compile(r"[^\W\d_][\w.+#&'\u2019-]*")
+# A hyphen as typed, and the ones a word processor or a web page puts in its place.
+_HYPHENS = "\u2010\u2011\u2012\u2013\u2212-"
+_WORD = re.compile(rf"[^\W\d_][\w.+#&'\u2019{_HYPHENS}]*")
+_ONE_LETTER_FIRST = re.compile(r"([^\W\d_])([^\W\d_].*)")
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,24 @@ class Opening:
 
     names: tuple[str, ...] = ()
     unsure: tuple[str, ...] = ()
+
+
+def _inner_capital(part: str) -> bool:
+    """Whether a capital stands after a small letter in `part`, right after it ("LinkedIn")
+    or, where the part starts with one, anywhere ("x.AI")."""
+    return any(a.islower() and b.isupper() for a, b in pairwise(part)) or (
+        part[0].islower() and any(c.isupper() for c in part)
+    )
+
+
+def _stated(part: str, cited: Sequence[Fact]) -> bool:
+    """Whether the cited facts state `part`, or its spelling with a hyphen after the
+    first letter: "eCommerce" is their "e-commerce"."""
+    if states(part, cited):
+        return True
+    split = _ONE_LETTER_FIRST.fullmatch(part)
+    small_first = split is not None and split[1].islower() and split[2][0].isupper()
+    return split is not None and small_first and states(f"{split[1]}-{split[2]}", cited)
 
 
 def _names_in(facts: Iterable[Fact]) -> set[str]:
@@ -106,6 +127,9 @@ def opening(text: str, cited: Sequence[Fact], stored: Iterable[Fact]) -> Opening
     found = _WORD.search(text)
     if found is None:
         return Opening()
+    # "3M", "7-Eleven" and "AT&T", where a cited fact lists them, are no first word to judge.
+    if any(a <= found.start() < b for a, b in listed_name_spans(text, cited)):
+        return Opening()
     word = found.group().rstrip(".'\u2019")
     possessive = re.fullmatch(r"(.+)['\u2019]s", word)
     if possessive:
@@ -114,14 +138,14 @@ def opening(text: str, cited: Sequence[Fact], stored: Iterable[Fact]) -> Opening
     elsewhere: set[str] | None = None
     names: list[str] = []
     unsure: list[str] = []
-    for part in word.split("-"):
+    for part in re.split(f"[{_HYPHENS}]", word):
         if not part or is_name_exempt(part):
             continue
-        inner = _INNER_CAPITAL.search(part) is not None
+        inner = _inner_capital(part)
         capital = inner or part[0].isupper()
         if not capital and part.casefold() not in KNOWN_NAMES:
             continue
-        if states(part, cited) or canonicalize(part) in entities:
+        if _stated(part, cited) or canonicalize(part) in entities:
             continue
         folded = part.casefold()
         if not capital:

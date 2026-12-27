@@ -14,7 +14,9 @@ cleared by adding them in one place.
 from __future__ import annotations
 
 # `callback build`
-RESUME_ARTIFACTS = ("resume.pdf", "report.md", "report.json")
+# (`READING` is `callback read-again`'s: what Claude noticed in that build's lines)
+READING = "reading.json"
+RESUME_ARTIFACTS = ("resume.pdf", "report.md", "report.json", READING)
 # `callback letter`
 LETTER_ARTIFACTS = ("cover-letter.pdf", "letter-report.md", "letter-report.json")
 # `callback answers`
@@ -24,6 +26,11 @@ ANSWERS_ARTIFACTS = ("answers.md", "answers-report.json")
 # judgement of the document, so not among the records below: editing the
 # draft is the point of a template, and the origin survives it.
 ORIGIN = "origin.json"
+
+# The last document whose build failed nothing, kept by `callback build` so it can be put
+# back. It stands beside the draft directory, not in it: a build that fails clears the draft
+# of every judgement and must leave this.
+PASSED = "passed.yaml"
 
 # Everything in a draft that records a judgement of a particular document.
 GATE_RECORDS = (*RESUME_ARTIFACTS, *LETTER_ARTIFACTS, *ANSWERS_ARTIFACTS)

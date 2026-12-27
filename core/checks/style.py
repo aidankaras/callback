@@ -24,6 +24,9 @@ are decidable without judgement:
   nothing a reader can check. It warns rather than fails: some good bullets
   carry neither. A line about a degree is not asked: coursework, honors and
   the like say what was studied, which is not an outcome to put a size on.
+
+A line in the first person ("Moved 5 jobs myself") warns too: a resume leaves
+the person out. A fact may say it, being the candidate's own words.
 """
 
 from __future__ import annotations
@@ -98,6 +101,31 @@ def _entity(name: str) -> re.Pattern[str]:
     # A one-letter name ("R", "C") sits inside compounds like "R-squared",
     # "R&D", "C++" and "C-suite"; those are not the name used on its own.
     return _literal(name, r"[\w&+#-]" if len(name.strip()) == 1 else r"\w")
+
+
+# "I" is also a numeral and a letter: "Calculus I", "World War I", "phase I trials", "I/O",
+# "I-95", "I. Newton". So it counts only before a word or a contraction, and not after a
+# capitalised word or one that gets numbered. In capitals the others are something else
+# ("ME", "My Fitness Pal"), but for a line's first word.
+_NUMERAL_BEFORE = re.compile(
+    r"(?:\b[A-Z][\w.]*|\b(?:phase|type|level|part|class|grade|stage|tier|group|volume))\s+$"
+)
+_FIRST_PERSON = re.compile(
+    r"(?<![\w'/&.-])(?:I(?='(?:m|ve|d|ll)\b|\s+(?!and\b|or\b|to\b)[a-z])|my|myself|me)(?![\w/&-])"
+    r"|^(?:My|Myself)(?=\s+[a-z])"
+)
+
+
+def first_person(text: str) -> list[str]:
+    """The words in `text` that speak as the candidate, each once, as written."""
+    folded = text.translate(_FOLD)
+    return list(
+        dict.fromkeys(
+            m.group()
+            for m in _FIRST_PERSON.finditer(folded)
+            if m.group() != "I" or not _NUMERAL_BEFORE.search(folded[: m.start()])
+        )
+    )
 
 
 def stock_phrases(text: str, extra: Iterable[str] = ()) -> list[str]:
@@ -193,8 +221,9 @@ def resume_findings(
 ) -> tuple[list[str], list[str]]:
     """`(fails, warns)` for every bullet and summary sentence in `doc`: stock
     phrases and copying fail; a line with nothing specific warns, unless it is
-    about a degree. So does a summary sentence whose first word may be a name:
-    grounding refuses the ones that surely are (`core.checks.openers`)."""
+    about a degree, and so does one in the first person. So does a summary sentence
+    whose first word may be a name: grounding refuses the ones that surely are
+    (`core.checks.openers`)."""
     fails: list[str] = []
     warns: list[str] = []
     about_a_degree = {
@@ -206,6 +235,9 @@ def resume_findings(
     for label, bullet in doc.statements():
         cited = [facts[s] for s in bullet.sources if s in facts]
         fails += text_findings(label, bullet.text, brief, own=[f.text for f in cited])
+        if words := first_person(bullet.text):
+            said = " and ".join(repr(w) for w in words)
+            warns.append(f"{label}: it says {said}; a resume line leaves out I, my and myself")
         if id(bullet) not in about_a_degree and not is_specific(bullet.text, cited):
             warns.append(
                 f"{label}: no number and none of its cited facts' entities; "

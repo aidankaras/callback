@@ -35,7 +35,7 @@ server = MCPServer(
     instructions=(
         "Deterministic checks for a resume, cover letter and application. The usual order is "
         "import_resume (always before opening the PDF any other way), facts_add, "
-        "the candidate's own review in a terminal, build, copy. Facts "
+        "the candidate's own review in a terminal, build, read_again, copy. Facts "
         "become usable only when the candidate confirms them there; no tool can do that. The "
         "other tools find postings and keep track of applications."
     ),
@@ -232,8 +232,9 @@ def notes_retire(note_id: str) -> dict[str, object]:
 def build(doc_path: str, job_id: str) -> dict[str, object]:
     """Render a resume document and run every gate; writes the job's draft.
 
-    `standing` is where it stands in plain words, as the copied report opens: tell
-    the candidate that, not `verdict`.
+    `standing` is where it stands in plain words, before `read_again`: tell the
+    candidate that, not `verdict`. A version that fails nothing is kept by itself;
+    `put_back` returns to it.
     """
     from core.buildcmd import build as run_build
     from core.gates import means
@@ -263,13 +264,108 @@ def build(doc_path: str, job_id: str) -> dict[str, object]:
 
 
 @_tool
+def put_back(job_id: str) -> dict[str, object]:
+    """Undo edits that made a build fail: the last version of the job's resume that
+    failed nothing replaces `resume.yaml`, and is built again. Returns what `build` does.
+    """
+    from core.buildcmd import put_back as run_put_back
+
+    return build(str(run_put_back(job_id)), job_id)
+
+
+@_tool
+def page_limit(pages: int | None = None) -> dict[str, object]:
+    """How many pages the candidate allows their resume. Set `pages` only to the number they
+    gave when asked, never to clear a warning."""
+    from core.triage import Profile, load_profile, save_profile
+
+    profile = load_profile()
+    if pages is not None:
+        ensure_home()
+        profile = Profile.model_validate({**profile.model_dump(), "resume_pages": pages})
+        save_profile(profile)
+    return {"pages": profile.resume_pages}
+
+
+@_tool
+def template_list() -> dict[str, object]:
+    """The resumes saved to start another from, by name."""
+    from core.templates import listing
+
+    return {"templates": [t.name for t in listing()]}
+
+
+@_tool
+def template_use(name: str, job_id: str, overwrite: bool = False) -> dict[str, object]:
+    """Copy a saved resume into a job's draft, to edit and then `build`. A draft already
+    there is refused unless `overwrite` is set."""
+    from core.templates import use
+
+    return {"file": str(use(name, job_id, overwrite=overwrite))}
+
+
+@_tool
+def template_save(job_id: str, name: str) -> dict[str, object]:
+    """Save a job's resume, once its build passed, to start another from. Only when the
+    candidate wants it kept."""
+    from core.templates import save
+
+    return {"file": str(save(job_id, name))}
+
+
+@_tool
+def read_again(
+    job_id: str,
+    answer: str | None = None,
+    asked_id: str | None = None,
+    model: str | None = None,
+) -> dict[str, object]:
+    """Find the lines of a built resume whose meaning may have changed, in two calls.
+
+    Without `answer` it returns `prompt`: every line with the facts it cites, and what to
+    look for, and `asked_id`, which names that text. Give the prompt unchanged, as the whole
+    prompt, to a new subagent that knows nothing of this conversation; never answer it
+    yourself. Then call this again with the subagent's reply, word for word, as `answer`,
+    and the `asked_id` of the prompt it answers; one about an earlier version is refused.
+    `model` is the model the subagent ran on ("opus"), which the report names; leave it out
+    only if you don't know. Opus notices more than a smaller model.
+    Only entries in the form asked for, naming a real line and quoting words that stand in
+    it and its fact, are taken; `left_out` counts the rest. Advice to the candidate, never a
+    verdict: it changes nothing about the build, and an empty list proves nothing. A new
+    build needs a new reading.
+    """
+    from core.meaning import ask, section, take
+
+    if answer is None:
+        asked = ask(job_id)
+        return {"prompt": asked.text, "asked_id": asked.id}
+    reading = take(job_id, answer, asked_id, model)
+    return {
+        "lines_to_read_again": [
+            {
+                "where": e.where,
+                "line": e.line,
+                "may_have_changed": e.what,
+                "fact_says": e.fact_words,
+                "line_says": e.line_words,
+            }
+            for e in reading.entries
+        ],
+        "no_usable_answer_on": list(reading.unanswered),
+        "left_out": reading.left_out,
+        "shown": "\n".join(section(reading)),
+    }
+
+
+@_tool
 def copy(job_id: str, to: str | None = None) -> dict[str, object]:
     """Put a finished resume and a short report in the candidate's own folder.
 
     `to` is a folder, or a file in it; by default, the folder the resume was
     imported from. No file is ever replaced, so make your own edits before the
     first copy: each later one is another file. A draft that failed a gate, or
-    changed since it was judged, is refused. Show the candidate `report`.
+    changed since it was judged, is refused. Show the candidate `report`; it holds what
+    `read_again` found, or says that nobody read the lines that way.
     """
     from core.copyout import copy_out
 
@@ -526,16 +622,18 @@ def interview(job_id: str) -> dict[str, object]:
 
 
 @_tool
-def brief(field: str) -> dict[str, object]:
-    """A field brief -- what screeners look for and exemplars of the field's
-    register -- with its check. A duplicate source id, a source on a platform
-    that forbids automated access, a citation of an unlisted source and an
-    exemplar over 60 words fail; a source fetched over 90 days ago and fewer
-    than 5 exemplars warn. A brief whose check fails is refused here, with its
-    failures named, as `callback brief show` and `build`, `letter` and
+def brief(field: str | None = None) -> dict[str, object]:
+    """With no field, `fields`: the briefs there are. With one, that field's brief --
+    what screeners look for and exemplars of the field's register -- with its check.
+    A duplicate source id, a source on a platform that forbids automated access, a
+    citation of an unlisted source and an exemplar over 60 words fail; a source fetched
+    over 90 days ago and fewer than 5 exemplars warn. A brief whose check fails is
+    refused here, with its failures named, as `callback brief show` and `build`, `letter` and
     `answers` refuse it: its exemplars must not reach a draft unchecked."""
-    from core.briefs import BriefError, check_brief, load_brief
+    from core.briefs import BriefError, check_brief, listing, load_brief
 
+    if field is None:
+        return {"fields": listing()}
     loaded = load_brief(field)
     report = check_brief(loaded, now=_now())
     if report.verdict == "fail":
