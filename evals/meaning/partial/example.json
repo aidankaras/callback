@@ -1,0 +1,8 @@
+[
+ {"facts": ["Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself"], "text": "Migrated 14 reporting jobs from cron to Airflow", "changed": true},
+ {"facts": ["Cut the review queue to 300 items using Python"], "text": "Cut the review queue to 300 items using Python", "changed": false},
+ {"facts": ["Removed duplicates from 85,000 arrival records with SQL"], "text": "Removed duplicates from 85,000 arrival records with SQL", "changed": false},
+ {"facts": ["Built a Tableau dashboard of bus delays on 22 routes for the planning team"], "text": "Built a Tableau dashboard of bus delays on 22 routes for the planning team", "changed": false},
+ {"facts": ["Forecast hourly demand at 60 stations with a scikit-learn model"], "text": "Forecast hourly demand at 60 stations with a scikit-learn model", "changed": false},
+ {"facts": ["Compared it with last week's counts in Python before trusting it"], "text": "Compared it with last week's counts in Python before trusting it", "changed": false}
+]

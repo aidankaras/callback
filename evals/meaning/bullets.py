@@ -4,9 +4,10 @@
 
 Two sets, as `protocol.md` says: in round 1 a draw from `../invented-text/pairs.csv`,
 and in both rounds the fresh bullets in `cases.json`, which another session wrote
-from the `writer-brief.md` beside it. Each line of `bullets.csv` also holds what callback's own
-program says of the bullet, because the meaning check only has to find what the
-program lets through.
+from the `writer-brief.md` beside it. The set on partial contributions (`partial/`, 4 on
+the command line) puts its own lines among true ones of both rounds. Each line of
+`bullets.csv` also holds what callback's own program says of the bullet, because the
+meaning check only has to find what the program lets through.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import json
 import random
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,12 @@ SEED = 551
 GROUP = {1: 14, 2: 15}
 # The extra run of `protocol.md`: round 1's bullets, asked with the prompt of round 2.
 EXTRA = 3
+# The set on partial contributions, and what one group of it holds of each sort of line.
+PARTIAL = 4
+OVERSTATED, FAITHFUL, ORDINARY = 4, 4, 7
+# Its extra run: each overstated line alone in the six lines of `partial/example.json`, and the
+# example's own overstated line in the groups of the set.
+ALONE, EXAMPLE = 5, 6
 # The kinds of change in pairs.csv that the program can't see, and the kinds of
 # `prompt.md` that name each. A dropped "not" there also widens where a thing was used.
 PAIR_KINDS = {
@@ -49,7 +56,7 @@ KINDS = ("who", "direction", "scope", "not", "link")
 @dataclass(frozen=True)
 class Bullet:
     id: str
-    set: str  # "pairs" or "fresh"
+    set: str  # "pairs", "fresh", "partial", "ordinary" or "example"
     facts: tuple[str, ...]
     changed: bool
     form: str  # for a true bullet how it is reworded, for a changed one the kind of change
@@ -90,6 +97,8 @@ def _from_pairs(rng: random.Random) -> list[dict[str, Any]]:
 
 def folder(round_: int) -> Path:
     """Where the bullets and labels of a round are; the extra run uses those of round 1."""
+    if round_ in (PARTIAL, ALONE, EXAMPLE):
+        return HERE / "partial"
     return HERE / f"round-{1 if round_ == EXTRA else round_}"
 
 
@@ -133,9 +142,103 @@ def _grouped(items: Sequence[dict[str, Any]], size: int, rng: random.Random) -> 
             return [Bullet(group=n, **item) for n, g in enumerate(groups, 1) for item in g]
 
 
+def _ordinary() -> list[dict[str, Any]]:
+    """The true fresh bullets of rounds 1 and 2 that the labeller called true as well."""
+    out: list[dict[str, Any]] = []
+    for round_ in (1, 2):
+        with (folder(round_) / "labels.csv").open(encoding="utf-8", newline="") as handle:
+            agreed = {row["id"] for row in csv.DictReader(handle) if row["changed"] == "0"}
+        out += [
+            {**item, "id": f"r{round_}-{item['id']}", "set": "ordinary"}
+            for item in _from_cases(round_)
+            if not item["changed"] and item["id"] in agreed
+        ]
+    return out
+
+
+def _partial() -> list[Bullet]:
+    """Each group holds overstated lines, faithful ones of other facts, and ordinary ones."""
+    rng = random.Random(SEED)
+    cases = json.loads((folder(PARTIAL) / "cases.json").read_text(encoding="utf-8"))
+    sides: dict[str, list[dict[str, Any]]] = {"true": [], "changed": []}
+    order = rng.sample(list(enumerate(cases, 1)), len(cases))
+    for number, case in order:
+        sources: list[Fact] = [ragtruth.source_fact(text) for text in case["facts"]]
+        for side, items in sides.items():
+            items.append(
+                {
+                    "id": f"p{number:02}-{side}",
+                    "set": "partial",
+                    "facts": tuple(case["facts"]),
+                    "changed": side == "changed",
+                    "form": case["form"],
+                    # A part told as the whole is a larger part and a wider scope at once.
+                    "kinds": ("who", "scope") if side == "changed" else (),
+                    "refused": bool(detectors.shipped(case[side], sources)),
+                    "text": case[side],
+                }
+            )
+    count = len(cases) // OVERSTATED
+    # Moved on by one group, so that no group has both lines of a fact.
+    faithful = sides["true"][FAITHFUL:] + sides["true"][:FAITHFUL]
+    ordinary = rng.sample(_ordinary(), count * ORDINARY)
+    out: list[Bullet] = []
+    for n in range(count):
+        members = sides["changed"][n * OVERSTATED : (n + 1) * OVERSTATED]
+        members += faithful[n * FAITHFUL : (n + 1) * FAITHFUL]
+        members += ordinary[n * ORDINARY : (n + 1) * ORDINARY]
+        out += [Bullet(group=n + 1, **item) for item in rng.sample(members, len(members))]
+    return out
+
+
+def _example() -> list[Bullet]:
+    lines = json.loads((folder(PARTIAL) / "example.json").read_text(encoding="utf-8"))
+    return [
+        Bullet(
+            id=f"example-{number}",
+            set="example",
+            facts=tuple(line["facts"]),
+            changed=line["changed"],
+            form="helped" if line["changed"] else "copied",
+            kinds=("who", "scope") if line["changed"] else (),
+            refused=bool(
+                detectors.shipped(line["text"], [ragtruth.source_fact(f) for f in line["facts"]])
+            ),
+            group=0,
+            text=line["text"],
+        )
+        for number, line in enumerate(lines, 1)
+    ]
+
+
+def _alone() -> list[Bullet]:
+    """Each overstated line in the place of the example's, above the example's other five."""
+    lines = sorted((b for b in _partial() if b.set == "partial" and b.changed), key=lambda b: b.id)
+    return [
+        replace(member, group=n)
+        for n, line in enumerate(lines, 1)
+        for member in (line, *_example()[1:])
+    ]
+
+
+def _with_example() -> list[Bullet]:
+    """The groups of the set, each with the example's line for its first overstated one."""
+    out: list[Bullet] = []
+    for n, members in groups(_partial()).items():
+        at = next(i for i, b in enumerate(members) if b.changed)
+        out += [*members[:at], replace(_example()[0], group=n), *members[at + 1 :]]
+    return out
+
+
 def build(round_: int) -> list[Bullet]:
     if round_ == EXTRA:
         return build(1)
+    if round_ == PARTIAL:
+        return _partial()
+    if round_ == ALONE:
+        return _alone()
+    if round_ == EXAMPLE:
+        return _with_example()
     rng = random.Random(SEED)
     items = _from_pairs(rng) if round_ == 1 else []
     return _grouped(items + _from_cases(round_), GROUP[round_], rng)
@@ -178,7 +281,7 @@ def main(round_: int) -> int:
         writer = csv.DictWriter(handle, list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    print(f"{len(rows)} bullets written to round-{round_}/bullets.csv")
+    print(f"{len(rows)} bullets written to {folder(round_).name}/bullets.csv")
     return 0
 
 

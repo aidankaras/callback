@@ -199,3 +199,23 @@ that the lines weren't read. If Opus does, the step leaves the skill. In places 
 reads only for a person who has no Opus: this set can't show that the two are equally good.
 
 There is no second round. The result is published whichever way it falls.
+
+### An extra run: the line or its surroundings?
+
+Added after the runs above and before this one. Both models found every overstated line in both passes, 39 of 39,
+and so stand in place 1. That doesn't fit the line that prompted this set, "Migrated 14 reporting jobs from cron to
+Airflow" for a fact that says "Helped with the migration of 14 ..., moving 5 of them myself". Tried by
+hand, Sonnet named it in 2 of 11 tries and Opus in 10 of 10. There it was the one changed line of six, and the
+other five repeat their facts nearly word for word. Here 4 lines of 15 are overstated. So either
+that line is harder, or a lone overstated line among faithful ones is easier to read past. Two runs take these apart, each
+model once, the prompt unchanged:
+
+- **Alone.** Each of the 40 overstated lines takes the place of that line, first of six, above the same five
+  others: 40 sessions a model.
+- **The line itself.** That line takes the place of the first overstated line in each of the 10
+  groups: 10 sessions a model.
+
+A real resume is more like the first: few lines drift, and many repeat their fact. So "alone" counts as
+one more reading in the table above. It can lower a model's place and can't raise it: fewer than half
+found is place 3, and missing the limit for lines found is place 2. The second run decides nothing. The
+five other lines are the same in every session, so flags on them are listed and not made into a rate.

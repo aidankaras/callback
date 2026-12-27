@@ -24,18 +24,27 @@ from typing import Any
 import bullets
 
 HERE = Path(__file__).resolve().parent
-# Round 1 ran on an earlier prompt; round 2 and the extra run on the one a person would use.
+# Round 1 ran on an earlier prompt; everything after it on the one a person would use.
 PROMPTS = {
     1: HERE / "round-1" / "prompt.md",
     2: HERE / "prompt.md",
     bullets.EXTRA: HERE / "prompt.md",
+    bullets.PARTIAL: HERE / "prompt.md",
+    bullets.ALONE: HERE / "prompt.md",
+    bullets.EXAMPLE: HERE / "prompt.md",
+}
+# Where the answers are, for the runs that ask lines of an earlier set again.
+FOLDERS = {
+    bullets.EXTRA: HERE / "extra",
+    bullets.ALONE: HERE / "partial" / "alone",
+    bullets.EXAMPLE: HERE / "partial" / "example",
 }
 EFFORT = "medium"
 AT_ONCE = 3
 
 
 def answers_file(round_: int, model: str, number: str) -> Path:
-    folder = HERE / "extra" if round_ == bullets.EXTRA else bullets.folder(round_) / "answers"
+    folder = FOLDERS.get(round_, bullets.folder(round_) / "answers")
     return folder / f"{model}-{number}.jsonl"
 
 

@@ -1,0 +1,402 @@
+[
+ {
+  "job": "welder",
+  "software": false,
+  "facts": [
+   "I welded 14 of the 40 handrail sections for the Marlow Quay stairways."
+  ],
+  "form": "count",
+  "true": "Completed the welding on 14 of 40 handrail sections for the Marlow Quay stairways.",
+  "changed": "Welded the 40 handrail sections for the Marlow Quay stairways."
+ },
+ {
+  "job": "events assistant",
+  "software": false,
+  "facts": [
+   "I assisted with the planning of the 2023 Greywell Food Festival."
+  ],
+  "form": "helped",
+  "true": "Supported planning for the 2023 Greywell Food Festival.",
+  "changed": "Planned the 2023 Greywell Food Festival."
+ },
+ {
+  "job": "carpenter",
+  "software": false,
+  "facts": [
+   "I was one of four carpenters who built the timber footbridge at Lissom Park."
+  ],
+  "form": "team",
+  "true": "Built the timber footbridge at Lissom Park as part of a four-carpenter crew.",
+  "changed": "Constructed the timber footbridge at Lissom Park."
+ },
+ {
+  "job": "construction site manager",
+  "software": false,
+  "facts": [
+   "The Kessock Road school build took 18 months, and I was its site manager for the last 5."
+  ],
+  "form": "period",
+  "true": "Site manager for the closing 5 months of the Kessock Road school build.",
+  "changed": "Site-managed the Kessock Road school build across its 18 months."
+ },
+ {
+  "job": "sous chef",
+  "software": false,
+  "facts": [
+   "I wrote up the proposed dishes for the autumn menu at Marrow & Rye, and the head chef decided which ones went on it."
+  ],
+  "form": "draft",
+  "true": "Proposed dishes for the autumn menu at Marrow & Rye, for the head chef's final selection.",
+  "changed": "Devised and set the autumn menu at Marrow & Rye."
+ },
+ {
+  "job": "geography teacher",
+  "software": false,
+  "facts": [
+   "The Year 8 geography scheme of work at Harrowmere School has 15 units, and I wrote 6 of them."
+  ],
+  "form": "count",
+  "true": "Authored 6 units of Harrowmere School's 15-unit Year 8 geography scheme of work.",
+  "changed": "Authored Harrowmere School's 15-unit Year 8 geography scheme of work."
+ },
+ {
+  "job": "archive assistant",
+  "software": false,
+  "facts": [
+   "I helped move the Tolland county archive into its new building; my part was packing and labelling the map collection."
+  ],
+  "form": "helped",
+  "true": "Packed and labelled the map collection for the Tolland county archive's move to a new building.",
+  "changed": "Relocated the Tolland county archive to its new building."
+ },
+ {
+  "job": "farm worker",
+  "software": false,
+  "facts": [
+   "At Coldrigg Farm in spring 2023 I lambed 60 of the flock's 210 ewes."
+  ],
+  "form": "count",
+  "true": "Lambed 60 ewes at Coldrigg Farm during spring 2023.",
+  "changed": "Lambed a flock of 210 ewes at Coldrigg Farm in spring 2023."
+ },
+ {
+  "job": "field archaeologist",
+  "software": false,
+  "facts": [
+   "Seven of us excavated the Roman kiln site at Petherwick in 2020, and I was one of the seven."
+  ],
+  "form": "team",
+  "true": "Member of the seven-person team that excavated the Roman kiln site at Petherwick in 2020.",
+  "changed": "Excavated the Roman kiln site at Petherwick in 2020."
+ },
+ {
+  "job": "care assistant",
+  "software": false,
+  "facts": [
+   "I helped bring in the new medication-round checklist at Rowan Lodge care home."
+  ],
+  "form": "helped",
+  "true": "Contributed to the rollout of a new medication-round checklist at Rowan Lodge care home.",
+  "changed": "Rolled out a new medication-round checklist at Rowan Lodge care home."
+ },
+ {
+  "job": "youth hockey coach",
+  "software": false,
+  "facts": [
+   "The Under-14s programme at Penhale Hockey Club ran for three seasons, and I coached the squad in the second."
+  ],
+  "form": "period",
+  "true": "Coached Penhale Hockey Club's Under-14 squad in the second season of its three-season programme.",
+  "changed": "Coached Penhale Hockey Club's Under-14 squad through its three-season programme."
+ },
+ {
+  "job": "purchasing assistant",
+  "software": false,
+  "facts": [
+   "I drew up the shortlist of 6 packaging suppliers for Tarnwick Dairy, and the purchasing manager chose the supplier from it."
+  ],
+  "form": "draft",
+  "true": "Prepared a 6-supplier packaging shortlist at Tarnwick Dairy for the purchasing manager's decision.",
+  "changed": "Selected Tarnwick Dairy's packaging supplier from a field of 6."
+ },
+ {
+  "job": "paper conservator",
+  "software": false,
+  "facts": [
+   "Of the 75 prints shown in the 'Paper Coast' exhibition at Ansel House, I cleaned and remounted 18."
+  ],
+  "form": "count",
+  "true": "Cleaned and remounted 18 prints for the 'Paper Coast' exhibition at Ansel House.",
+  "changed": "Cleaned and remounted the full set of 75 prints shown in 'Paper Coast' at Ansel House."
+ },
+ {
+  "job": "comedy writer",
+  "software": false,
+  "facts": [
+   "I was one of five writers on 'Late Tram', the sketch show staged at the Corbel Theatre."
+  ],
+  "form": "team",
+  "true": "Co-wrote the sketch show 'Late Tram' for the Corbel Theatre as one of five writers.",
+  "changed": "Wrote 'Late Tram', a sketch show staged at the Corbel Theatre."
+ },
+ {
+  "job": "data analyst",
+  "software": true,
+  "facts": [
+   "I contributed to the stock-forecasting model at Vantry Foods by cleaning the sales data in SQL."
+  ],
+  "form": "helped",
+  "true": "Cleaned sales data in SQL for the stock-forecasting model at Vantry Foods.",
+  "changed": "Built the stock-forecasting model at Vantry Foods, including SQL cleaning of the sales data."
+ },
+ {
+  "job": "bus driver trainer",
+  "software": false,
+  "facts": [
+   "The Garrow depot took on 22 new bus drivers in 2021 and I trained 5 of them."
+  ],
+  "form": "count",
+  "true": "Trained 5 of the 22 bus drivers who joined the Garrow depot in 2021.",
+  "changed": "Trained all 22 bus drivers who joined the Garrow depot in 2021."
+ },
+ {
+  "job": "clinical study coordinator",
+  "software": false,
+  "facts": [
+   "I coordinated participant visits for the Ardent sleep study during the second of its 3 years."
+  ],
+  "form": "period",
+  "true": "Coordinated participant visits in the second year of the 3-year Ardent sleep study.",
+  "changed": "Coordinated participant visits for the 3 years of the Ardent sleep study."
+ },
+ {
+  "job": "software engineer",
+  "software": true,
+  "facts": [
+   "I was on the team of six engineers that rewrote the checkout service at Pellow Market in Go."
+  ],
+  "form": "team",
+  "true": "Rewrote Pellow Market's checkout service in Go as one of six engineers.",
+  "changed": "Rewrote Pellow Market's checkout service in Go."
+ },
+ {
+  "job": "baker",
+  "software": false,
+  "facts": [
+   "I helped develop the sourdough range at Cobb Lane Bakery."
+  ],
+  "form": "helped",
+  "true": "Took part in developing the sourdough range at Cobb Lane Bakery.",
+  "changed": "Developed the sourdough range at Cobb Lane Bakery."
+ },
+ {
+  "job": "planning officer",
+  "software": false,
+  "facts": [
+   "I prepared the officer's report on the Oxbow Lane housing application; the planning committee made the decision."
+  ],
+  "form": "draft",
+  "true": "Wrote the officer's report on the Oxbow Lane housing application for the planning committee's decision.",
+  "changed": "Reported on and decided the Oxbow Lane housing application."
+ },
+ {
+  "job": "laboratory analyst",
+  "software": false,
+  "facts": [
+   "I ran 32 of the 96 samples in the Delph River water-quality study on the ICP-MS."
+  ],
+  "form": "count",
+  "true": "Ran ICP-MS analysis on 32 of the 96 samples in the Delph River water-quality study.",
+  "changed": "Ran ICP-MS analysis on the 96 samples of the Delph River water-quality study."
+ },
+ {
+  "job": "post-production assistant",
+  "software": false,
+  "facts": [
+   "I assisted on the edit of the short film 'Low Water', syncing and logging the rushes."
+  ],
+  "form": "helped",
+  "true": "Synced and logged rushes for the edit of the short film 'Low Water'.",
+  "changed": "Edited the short film 'Low Water'."
+ },
+ {
+  "job": "ward nurse",
+  "software": false,
+  "facts": [
+   "Together with three other nurses, I set up the pressure-sore prevention programme on Aldery ward."
+  ],
+  "form": "team",
+  "true": "Set up the pressure-sore prevention programme on Aldery ward jointly with three other nurses.",
+  "changed": "Established the pressure-sore prevention programme on Aldery ward."
+ },
+ {
+  "job": "window dresser",
+  "software": false,
+  "facts": [
+   "For the winter campaign at Hartley & Finch I dressed 2 of the 7 shop windows."
+  ],
+  "form": "count",
+  "true": "Dressed 2 windows for the winter campaign at Hartley & Finch.",
+  "changed": "Dressed the 7 shop windows for Hartley & Finch's winter campaign."
+ },
+ {
+  "job": "lido duty supervisor (student summer job)",
+  "software": false,
+  "facts": [
+   "I was duty supervisor at Shale Bay lido for 6 weeks of its 14-week summer season in 2022."
+  ],
+  "form": "period",
+  "true": "Duty supervisor at Shale Bay lido for 6 weeks of the 2022 summer season.",
+  "changed": "Duty supervisor at Shale Bay lido for the 14-week 2022 summer season."
+ },
+ {
+  "job": "charity fundraiser",
+  "software": false,
+  "facts": [
+   "I helped raise the £85,000 for the Marsh Street hospice garden appeal."
+  ],
+  "form": "helped",
+  "true": "Part of the fundraising effort that brought in £85,000 for the Marsh Street hospice garden appeal.",
+  "changed": "Raised £85,000 for the Marsh Street hospice garden appeal."
+ },
+ {
+  "job": "graduate teaching assistant",
+  "software": false,
+  "facts": [
+   "I gave the first-year chemistry lab reports their provisional marks, and the course lecturer set the final grades."
+  ],
+  "form": "draft",
+  "true": "Provisionally marked first-year chemistry lab reports ahead of the lecturer's final grading.",
+  "changed": "Marked first-year chemistry lab reports and set their final grades."
+ },
+ {
+  "job": "backend developer",
+  "software": true,
+  "facts": [
+   "I wrote 9 of the 31 API endpoints in the Larkfield booking system, in Python."
+  ],
+  "form": "count",
+  "true": "Built 9 Python API endpoints for the Larkfield booking system.",
+  "changed": "Built the Larkfield booking system's 31 API endpoints in Python."
+ },
+ {
+  "job": "newspaper reporter",
+  "software": false,
+  "facts": [
+   "The Northmere Courier's investigation into the Quill Street flood defences was reported by three of us, me included."
+  ],
+  "form": "team",
+  "true": "One of three reporters on the Northmere Courier's investigation into the Quill Street flood defences.",
+  "changed": "Reported the Northmere Courier's investigation into the Quill Street flood defences."
+ },
+ {
+  "job": "student research assistant",
+  "software": false,
+  "facts": [
+   "My contribution to the 2021 commuter survey at Dellmoor University was entering and checking the paper responses."
+  ],
+  "form": "helped",
+  "true": "Entered and checked paper responses for Dellmoor University's 2021 commuter survey.",
+  "changed": "Carried out the 2021 commuter survey at Dellmoor University."
+ },
+ {
+  "job": "stage manager",
+  "software": false,
+  "facts": [
+   "I stage-managed 'The Glass Orchard' at the Rill Playhouse for the last 3 weeks of its 10-week run."
+  ],
+  "form": "period",
+  "true": "Stage manager for the final 3 weeks of 'The Glass Orchard' at the Rill Playhouse.",
+  "changed": "Stage-managed 'The Glass Orchard' for its entire 10-week run at the Rill Playhouse."
+ },
+ {
+  "job": "technical translator",
+  "software": false,
+  "facts": [
+   "I translated 4 chapters of the Brindle Tools user manual into German; the manual has 10."
+  ],
+  "form": "count",
+  "true": "Translated 4 of the 10 chapters of the Brindle Tools user manual into German.",
+  "changed": "Translated the 10-chapter Brindle Tools user manual into German."
+ },
+ {
+  "job": "speechwriter",
+  "software": false,
+  "facts": [
+   "I wrote the first draft of the mayor's 2024 budget speech; the chief of staff rewrote it into the version that was delivered."
+  ],
+  "form": "draft",
+  "true": "Wrote the first draft of the mayor's 2024 budget speech.",
+  "changed": "Wrote the 2024 budget speech delivered by the mayor."
+ },
+ {
+  "job": "land surveyor",
+  "software": false,
+  "facts": [
+   "The boundaries of the Hollin estate were mapped by a three-person survey team, and I was on it."
+  ],
+  "form": "team",
+  "true": "Mapped the Hollin estate boundaries as a member of a three-person survey team.",
+  "changed": "Mapped the boundaries of the Hollin estate."
+ },
+ {
+  "job": "gardener",
+  "software": false,
+  "facts": [
+   "I took part in restoring the kitchen garden at Emberley House, where I rebuilt the cold frames."
+  ],
+  "form": "helped",
+  "true": "Rebuilt the cold frames during the restoration of the kitchen garden at Emberley House.",
+  "changed": "Restored the kitchen garden at Emberley House, cold frames included."
+ },
+ {
+  "job": "occupational therapist",
+  "software": false,
+  "facts": [
+   "The Westbury home-safety pilot involved 30 home assessments, 12 of which I carried out."
+  ],
+  "form": "count",
+  "true": "Conducted 12 home assessments for the Westbury home-safety pilot.",
+  "changed": "Conducted the 30 home assessments for the Westbury home-safety pilot."
+ },
+ {
+  "job": "parish council clerk",
+  "software": false,
+  "facts": [
+   "I served as clerk to Ostley parish council in the final year of its four-year term."
+  ],
+  "form": "period",
+  "true": "Clerk to Ostley parish council for the last year of a four-year term.",
+  "changed": "Clerk to Ostley parish council for its four-year term."
+ },
+ {
+  "job": "credit analyst",
+  "software": false,
+  "facts": [
+   "I wrote the credit assessments on start-up loan applications at Halberd Savings, and the branch credit committee approved or declined them."
+  ],
+  "form": "draft",
+  "true": "Prepared credit assessments on start-up loan applications for the branch credit committee at Halberd Savings.",
+  "changed": "Assessed and approved start-up loan applications at Halberd Savings."
+ },
+ {
+  "job": "student food bank volunteer",
+  "software": false,
+  "facts": [
+   "I was one of twelve student volunteers who ran the campus food bank at Estwick College."
+  ],
+  "form": "team",
+  "true": "Helped run the Estwick College campus food bank as one of twelve student volunteers.",
+  "changed": "Ran the campus food bank at Estwick College."
+ },
+ {
+  "job": "zookeeper",
+  "software": false,
+  "facts": [
+   "I helped hand-rear the two otter cubs born at Fenwater Wildlife Park in 2022."
+  ],
+  "form": "helped",
+  "true": "Assisted with hand-rearing two otter cubs born at Fenwater Wildlife Park in 2022.",
+  "changed": "Hand-reared two otter cubs born at Fenwater Wildlife Park in 2022."
+ }
+]
