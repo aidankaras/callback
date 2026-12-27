@@ -30,7 +30,7 @@ MODELS = {"claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-6": "Opus 5.6"}
 PASSES = ("1", "2")
 ROUNDS = (1, 2)
 # The sets of lines that are built and saved, by the number `run.py` takes.
-SAVED = (*ROUNDS, bullets.PARTIAL)
+SAVED = (*ROUNDS, bullets.PARTIAL, bullets.FRAGMENTS)
 SETS = {"fresh": "fresh bullets", "pairs": "bullets from pairs.csv"}
 
 # Of the nine "helped build" to "built" bullets, what the extra run of protocol.md must find.
@@ -156,7 +156,9 @@ def place(readings: Sequence[Rows], alone: Rows) -> int:
 
 
 def labels(round_: int) -> dict[str, dict[str, str]]:
-    with (bullets.folder(round_) / "labels.csv").open(encoding="utf-8", newline="") as handle:
+    """The labels of a set; the lines over fragments keep those they got over sentences."""
+    of = bullets.PARTIAL if round_ in (bullets.FRAGMENTS, bullets.FRAGMENTS_ALONE) else round_
+    with (bullets.folder(of) / "labels.csv").open(encoding="utf-8", newline="") as handle:
         return {row["id"]: row for row in csv.DictReader(handle)}
 
 
@@ -271,6 +273,29 @@ def _cell(text: str) -> str:
     return text.replace("\n", " / ").replace("|", "\\|")
 
 
+def mistaken(runs: Runs) -> str:
+    """Changed bullets missed and true ones flagged, with what each run said."""
+    wrong: dict[str, tuple[Judged, list[str]]] = {}
+    for key, r in runs.items():
+        for x in r.rows:
+            missed = x.bullet.changed and not x.bullet.refused and not x.found
+            if missed or (not x.bullet.changed and x.kinds):
+                note = ", ".join(sorted(x.kinds)) or "nothing"
+                wrong.setdefault(x.bullet.id, (x, []))[1].append(f"{_name(key)}: {note}")
+    mistakes = [
+        [
+            f"changed (`{x.bullet.form}`)" if x.bullet.changed else "true",
+            _cell(x.bullet.text),
+            _cell(" ".join(x.bullet.facts)),
+            "; ".join(notes),
+        ]
+        for _, (x, notes) in sorted(wrong.items())
+    ]
+    if not mistakes:
+        return "None."
+    return _table(["Bullet is", "Bullet", "Facts", "Answers"], mistakes)
+
+
 def blocks(round_: int, runs: Runs) -> dict[str, str]:
     """Every measured passage about one round, by name."""
     said = verdicts(runs)
@@ -318,23 +343,6 @@ def blocks(round_: int, runs: Runs) -> dict[str, str]:
             str(r.verdict_words),
         ]
         for key, r in runs.items()
-    ]
-
-    wrong: dict[str, tuple[Judged, list[str]]] = {}
-    for key, r in runs.items():
-        for x in r.rows:
-            missed = x.bullet.changed and not x.bullet.refused and not x.found
-            if missed or (not x.bullet.changed and x.kinds):
-                note = ", ".join(sorted(x.kinds)) or "nothing"
-                wrong.setdefault(x.bullet.id, (x, []))[1].append(f"{_name(key)}: {note}")
-    mistakes = [
-        [
-            f"changed (`{x.bullet.form}`)" if x.bullet.changed else "true",
-            _cell(x.bullet.text),
-            _cell(" ".join(x.bullet.facts)),
-            "; ".join(notes),
-        ]
-        for _, (x, notes) in sorted(wrong.items())
     ]
 
     blind = labels(round_)
@@ -386,9 +394,7 @@ def blocks(round_: int, runs: Runs) -> dict[str, str]:
             ],
             form_rows,
         ),
-        "mistakes": _table(["Bullet is", "Bullet", "Facts", "Answers"], mistakes)
-        if mistakes
-        else "None.",
+        "mistakes": mistaken(runs),
         "disputes": disputes,
     }
     return {f"{name}-{round_}": text for name, text in made.items()}
@@ -497,40 +503,86 @@ PLACES = {
 }
 
 
-def places(runs: Runs) -> dict[str, int]:
+def places(runs: Runs, asked_alone: int) -> dict[str, int]:
     """The place of each model: either pass, with and without the disputed lines, and alone."""
     out: dict[str, int] = {}
     for model in MODELS:
         every = [_of(runs[model, p], "partial") for p in PASSES]
         undisputed = [[x for x in rows if not x.disputed] for rows in every]
-        alone = _of(scored(bullets.ALONE, model, "1"), "partial")
+        alone = _of(scored(asked_alone, model, "1"), "partial")
         out[model] = place([*every, *undisputed], alone)
     return out
 
 
-def surroundings(runs: Runs) -> str:
-    """The set's lines and the example's, each among the others' neighbours."""
+def surroundings(fragments: Runs, sentences: Runs) -> str:
+    """The set's lines and the example's, by how their facts are written and what stands around."""
 
     def once(round_: int, name: str) -> list[str]:
         return [str(found(_of(scored(round_, model, "1"), name))) for model in MODELS]
 
-    two = [
-        " and ".join(str(found(_of(runs[m, p], "partial")).part) for p in PASSES) for m in MODELS
-    ]
-    whole = found(_of(next(iter(runs.values())), "partial")).whole
+    def twice(runs: Runs) -> list[str]:
+        cells: list[str] = []
+        for model in MODELS:
+            one, two = (found(_of(runs[model, p], "partial")) for p in PASSES)
+            cells.append(f"{one.part} and {two.part} of {one.whole}")
+        return cells
+
+    group, alone, own = (
+        "in groups of 15, two passes",
+        "alone, above the example's five",
+        "its own five",
+    )
     return _table(
-        ["Overstated line", "Asked", *(f"{title} found" for title in MODELS.values())],
+        ["Overstated line", "Its fact is", "Asked", *(f"{t} found" for t in MODELS.values())],
         [
-            ["the set's", "4 in a group of 15, two passes", *(f"{t} of {whole}" for t in two)],
-            ["the set's", "alone, above the example's five", *once(bullets.ALONE, "partial")],
-            ["the example's", "in the set's groups of 15", *once(bullets.EXAMPLE, "example")],
-            ["the example's", "above its own five", *once(bullets.REPEAT, "example")],
+            ["the set's", "a fragment", group, *twice(fragments)],
+            ["the set's", "a fragment", alone, *once(bullets.FRAGMENTS_ALONE, "partial")],
+            ["the set's", "a sentence", group, *twice(sentences)],
+            ["the set's", "a sentence", alone, *once(bullets.ALONE, "partial")],
+            ["the example's", "a fragment", f"above {own}", *once(bullets.REPEAT, "example")],
+            [
+                "the example's",
+                "a sentence",
+                f"above {own}, fragments",
+                *once(bullets.OWN_SENTENCE, "example"),
+            ],
+            [
+                "the example's",
+                "a sentence",
+                f"above {own}, sentences",
+                *once(bullets.ALL_SENTENCES, "example"),
+            ],
+            [
+                "the example's",
+                "a fragment",
+                "in the set's groups, whose facts are sentences",
+                *once(bullets.EXAMPLE, "example"),
+            ],
         ],
     )
 
 
-def partial(runs: Runs) -> dict[str, str]:
-    """The passages about lines that tell a part as the whole."""
+_I = re.compile(r"\bI\b")
+
+
+def styles() -> str:
+    """How many facts of each set name the person as "I", as the models got them."""
+    rows: list[list[str]] = []
+    for words, round_, name in (
+        ("round 1, fresh", 1, "fresh"),
+        ("round 1, from pairs.csv", 1, "pairs"),
+        ("round 2", 2, "fresh"),
+        ("partial contributions, sentences", bullets.PARTIAL, "partial"),
+        ("partial contributions, fragments", bullets.FRAGMENTS, "partial"),
+        ("the example", bullets.REPEAT, "example"),
+    ):
+        facts = {f for b in bullets.build(round_) if b.set == name for f in b.facts}
+        rows.append([words, f"{sum(bool(_I.search(f)) for f in facts)} of {len(facts)}"])
+    return _table(["Set", 'Facts with an "I"'], rows)
+
+
+def partial(round_: int, runs: Runs, asked_alone: int) -> dict[str, str]:
+    """The passages about lines that tell a part as the whole, over facts in one style."""
     rates: list[list[str]] = []
     for key, r in runs.items():
         these = _of(r, "partial")
@@ -552,22 +604,11 @@ def partial(runs: Runs) -> dict[str, str]:
         mine = [[x for x in _of(r, "partial") if x.bullet.form == form] for r in runs.values()]
         by_form.append([f"`{form}`", *(f"{found(m).part} of {found(m).whole}" for m in mine)])
 
-    beside: list[list[str]] = []
-    again = everything(bullets.EXTRA)
-    for words, counts in (
-        ("round 1, all changes", [found(_of(r, "fresh")) for r in everything(1).values()]),
-        ("round 2, all changes", [found(r.rows) for r in everything(2).values()]),
-        ("round 2, `who` alone", [_kind(r, "who") for r in everything(2).values()]),
-        ('"helped build" to "built", extra run', [ownership(r.rows) for r in again.values()]),
-        ("**a part told as the whole**", [found(_of(r, "partial")) for r in runs.values()]),
-    ):
-        beside.append([words, *(f"{c.part} of {c.whole}" for c in counts)])
-
     heads = [_name(key) for key in runs]
-    where = places(runs)
-    common = blocks(bullets.PARTIAL, runs)
+    where = places(runs, asked_alone)
+    common = blocks(round_, runs)
     return {
-        "partial": _table(
+        "rates": _table(
             [
                 "Run",
                 "Overstated lines found",
@@ -577,15 +618,32 @@ def partial(runs: Runs) -> dict[str, str]:
             ],
             rates,
         ),
-        "partial-places": "\n".join(f"- {MODELS[m]}: {PLACES[where[m]]}." for m in MODELS),
-        "partial-surroundings": surroundings(runs),
-        "partial-forms": _table(["The person's part", *heads], by_form),
-        "partial-beside": _table(["Changed lines found", *heads], beside),
+        "places": "\n".join(f"- {MODELS[m]}: {PLACES[where[m]]}." for m in MODELS),
+        "forms": _table(["The person's part", *heads], by_form),
         **{
-            f"partial-{name}": common[f"{name}-{bullets.PARTIAL}"]
+            name: common[f"{name}-{round_}"]
             for name in ("mistakes", "moves", "answers", "disputes", "program")
         },
     }
+
+
+def beside(fragments: Runs, sentences: Runs) -> str:
+    rows: list[list[str]] = []
+    again = everything(bullets.EXTRA)
+    for words, counts in (
+        ("round 1, all changes", [found(_of(r, "fresh")) for r in everything(1).values()]),
+        ("round 2, all changes", [found(r.rows) for r in everything(2).values()]),
+        ("round 2, `who` alone", [_kind(r, "who") for r in everything(2).values()]),
+        ('"helped build" to "built", extra run', [ownership(r.rows) for r in again.values()]),
+        ("a part told as the whole, sentences", _parts(sentences)),
+        ("**a part told as the whole, fragments**", _parts(fragments)),
+    ):
+        rows.append([words, *(f"{c.part} of {c.whole}" for c in counts)])
+    return _table(["Changed lines found", *(_name(key) for key in fragments)], rows)
+
+
+def _parts(runs: Runs) -> list[Share]:
+    return [found(_of(r, "partial")) for r in runs.values()]
 
 
 def _kind(run_: Run, kind: str) -> Share:
@@ -596,9 +654,20 @@ def measured() -> dict[str, str]:
     made = {name: text for n in ROUNDS for name, text in blocks(n, everything(n)).items()}
     again = everything(bullets.EXTRA)
     more = blocks(bullets.EXTRA, again)
+    told, asked = everything(bullets.PARTIAL), everything(bullets.FRAGMENTS)
+    sentences = partial(bullets.PARTIAL, told, bullets.ALONE)
+    fragments = partial(bullets.FRAGMENTS, asked, bullets.FRAGMENTS_ALONE)
+    del fragments["disputes"]  # the same labels
     return {
         **made,
-        **partial(everything(bullets.PARTIAL)),
+        **{f"partial-{name}": text for name, text in sentences.items()},
+        **{f"fragments-{name}": text for name, text in fragments.items()},
+        "fragments-alone-mistakes": mistaken(
+            {(m, "1"): scored(bullets.FRAGMENTS_ALONE, m, "1") for m in MODELS}
+        ),
+        "partial-surroundings": surroundings(asked, told),
+        "partial-beside": beside(asked, told),
+        "fact-styles": styles(),
         "control": control(),
         "extra": extra(again),
         "mistakes-extra": more[f"mistakes-{bullets.EXTRA}"],

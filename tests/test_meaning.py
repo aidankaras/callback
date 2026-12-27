@@ -258,6 +258,22 @@ def test_who_did_it_stays_clear_without_the_subject(fact: str, wanted: str) -> N
     assert bullets.fragments.fragment(fact) == wanted
 
 
+def test_the_place_is_read_from_the_runs_over_fragments(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Mutation: pass `bullets.ALONE` for the fragments -- the wrong runs decide."""
+    asked: list[tuple[int, int]] = []
+
+    def noted(round_: int, runs: Any, alone: int) -> dict[str, str]:
+        asked.append((round_, alone))
+        return {"disputes": ""}
+
+    monkeypatch.setattr(score, "partial", noted)
+    score.measured()
+    assert asked == [
+        (bullets.PARTIAL, bullets.ALONE),
+        (bullets.FRAGMENTS, bullets.FRAGMENTS_ALONE),
+    ]
+
+
 def test_the_example_is_asked_with_one_fact_and_with_six_as_sentences() -> None:
     plain, own, every = (
         bullets.groups(bullets.build(n))
@@ -347,7 +363,7 @@ def test_the_skill_asks_exactly_what_was_measured() -> None:
     the prompt, use another file, or lay the lines out differently -- the hashes differ."""
     assert meaning.PROMPT.samefile(FOLDER / "prompt.md")
     compared = 0
-    for round_ in (2, bullets.EXTRA, bullets.PARTIAL):
+    for round_ in (2, bullets.EXTRA, bullets.PARTIAL, bullets.FRAGMENTS):
         groups = bullets.groups(bullets.build(round_))
         for model in score.MODELS:
             for number in score.PASSES:
@@ -355,13 +371,13 @@ def test_the_skill_asks_exactly_what_was_measured() -> None:
                     text = meaning.asked([(b.text, b.facts) for b in groups[group]])
                     assert score.run.digest(text) == saved["asked_sha256"], (round_, group)
                     compared += 1
-    assert compared == 4 * (6 + 14 + 10)
+    assert compared == 4 * (6 + 14 + 10 + 10)
 
 
 def test_every_measured_answer_is_read_whole_and_as_it_was_counted() -> None:
     """The reader is stricter than the scorer, and loses nothing real by it."""
     flags = 0
-    for round_ in (1, 2, bullets.EXTRA, bullets.PARTIAL):
+    for round_ in (1, 2, bullets.EXTRA, bullets.PARTIAL, bullets.FRAGMENTS):
         groups = bullets.groups(bullets.build(round_))
         for model in score.MODELS:
             for number in score.PASSES:

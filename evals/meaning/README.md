@@ -1,26 +1,31 @@
 # Does it help when Claude reads each bullet beside its facts?
 
 **Kept, but a short list proves little, least of all from Sonnet.** The likeliest slip in a resume line is
-to tell the person's part as the whole: "repaired nine boats" for "repaired 3 of the 9". In 40 new made-up
-lines of that sort, Opus 5.6 and Sonnet 5.6 each found every one that the program lets through. Yet one such
-line, the example on callback's front page, gets past Sonnet most times it is asked, and past Opus in none
-of its tries:
+to tell the person's part as the whole: "repaired nine boats" for "repaired 3 of the 9". callback mostly
+holds facts as resume fragments, "Repaired 3 of the 9 boats". Over 40 made-up facts of that form, Opus 5.6
+named every such slip that the program lets through. Sonnet 5.6 did too in groups of 15, but missed two when
+each stood alone among faithful lines. One more line, tried by hand before this set was made, gets past
+Sonnet most times it is asked among its own five neighbours, and never past Opus:
 
 <!-- measured:partial-surroundings -->
-| Overstated line | Asked | Sonnet 5.6 found | Opus 5.6 found |
-| --- | --- | --- | --- |
-| the set's | 4 in a group of 15, two passes | 39 and 39 of 39 | 39 and 39 of 39 |
-| the set's | alone, above the example's five | 39 of 39, 100% [91, 100] | 39 of 39, 100% [91, 100] |
-| the example's | in the set's groups of 15 | 10 of 10, 100% [72, 100] | 10 of 10, 100% [72, 100] |
-| the example's | above its own five | 3 of 12, 25% [9, 53] | 12 of 12, 100% [76, 100] |
+| Overstated line | Its fact is | Asked | Sonnet 5.6 found | Opus 5.6 found |
+| --- | --- | --- | --- | --- |
+| the set's | a fragment | in groups of 15, two passes | 39 and 39 of 39 | 39 and 39 of 39 |
+| the set's | a fragment | alone, above the example's five | 37 of 39, 95% [83, 99] | 39 of 39, 100% [91, 100] |
+| the set's | a sentence | in groups of 15, two passes | 39 and 39 of 39 | 39 and 39 of 39 |
+| the set's | a sentence | alone, above the example's five | 39 of 39, 100% [91, 100] | 39 of 39, 100% [91, 100] |
+| the example's | a fragment | above its own five | 3 of 12, 25% [9, 53] | 12 of 12, 100% [76, 100] |
+| the example's | a sentence | above its own five, fragments | 9 of 12, 75% [47, 91] | 12 of 12, 100% [76, 100] |
+| the example's | a sentence | above its own five, sentences | 8 of 12, 67% [39, 86] | 12 of 12, 100% [76, 100] |
+| the example's | a fragment | in the set's groups, whose facts are sentences | 10 of 10, 100% [72, 100] | 10 of 10, 100% [72, 100] |
 <!-- /measured:partial-surroundings -->
 
-The example says "Migrated 14 reporting jobs from cron to Airflow"; the fact says "Helped with the migration
-of 14 reporting jobs from cron to Airflow, moving 5 of them myself". In these tries Sonnet reads past it
-only among its own five neighbours, which repeat their facts word for word. It sees the same line in other
-company, and other lines in that company. Why the two together hide it isn't known, nor how many real lines
-are like it. So 39 of 39 is a rate for clear lines like the ones in the set, not for a resume. [More on this
-set](#a-part-told-as-the-whole).
+That line, called the example here, says "Migrated 14 reporting jobs from cron to Airflow"; its fact says
+"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself". Sonnet names
+it more often when the fact is a sentence, "I helped with ...", so how a fact is written seems to be part of
+the cause. It isn't all of it: Sonnet still misses some of those, and it found nearly all of the set's lines
+over fragments. How many real lines are like the example isn't known, so the rates are for clear lines like
+the ones in the set, not for a resume. [More on this set](#a-part-told-as-the-whole).
 
 ## What the check is
 
@@ -55,21 +60,49 @@ size of a resume: 4 overstated, 4 faithful, and 7 ordinary true lines from the r
 [protocol](protocol.md#partial-contributions) fixed all this, and what follows from it, before the first
 line was written.
 
-<!-- measured:partial -->
+The writer told the facts in sentences, "I helped develop the sourdough range at Cobb Lane Bakery." callback
+drafts its facts from a resume, where they mostly have no subject. So the set was asked again with the "I"
+taken out of every fact by a [fixed
+rule](protocol.md#the-same-lines-over-facts-written-as-resume-fragments), and those are the numbers to go
+by:
+
+<!-- measured:fragments-rates -->
+| Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |
+| --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 2 of 40, 5% [1, 17] | 1 of 70, 1% [0, 8] |
+| Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 2% [0, 13] | 0 of 70, 0% [0, 5] |
+| Opus 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
+| Opus 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
+<!-- /measured:fragments-rates -->
+
+<!-- measured:fragments-program -->
+Of the 40 changed bullets the program refuses 1, and of the 110 true ones 1.
+<!-- /measured:fragments-program -->
+The refused one isn't counted as found.
+
+By the table in the protocol, on the worst of each model's readings over fragments, "alone" included:
+
+<!-- measured:fragments-places -->
+- Sonnet 5.6: place 1, it may read the lines as now.
+- Opus 5.6: place 1, it may read the lines as now.
+<!-- /measured:fragments-places -->
+
+The same lines over the facts as sentences, asked first:
+
+<!-- measured:partial-rates -->
 | Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |
 | --- | --- | --- | --- | --- |
 | Sonnet 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 | Sonnet 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 1 of 40, 2% [0, 13] | 1 of 70, 1% [0, 8] |
 | Opus 5.6, pass 1 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
 | Opus 5.6, pass 2 | 39 of 39, 100% [91, 100] | 39 of 39 | 0 of 40, 0% [0, 9] | 0 of 70, 0% [0, 5] |
-<!-- /measured:partial -->
+<!-- /measured:partial-rates -->
 
 <!-- measured:partial-program -->
 Of the 40 changed bullets the program refuses 1, and of the 110 true ones 1.
 <!-- /measured:partial-program -->
-The refused one isn't counted as found.
 
-By the table in the protocol, on the worst of each model's readings:
+The places they gave, which the ones above replace:
 
 <!-- measured:partial-places -->
 - Sonnet 5.6: place 1, it may read the lines as now.
@@ -77,8 +110,8 @@ By the table in the protocol, on the worst of each model's readings:
 <!-- /measured:partial-places -->
 
 The skill still asks Opus first, and Sonnet only for a person who has no Opus. The table of places didn't
-foresee that a model could find the whole set and still miss the line that prompted it; the example decides
-nothing there, but it is the reason not to treat the two models as equals.
+foresee that a model could find nearly the whole set and still miss the line that prompted it; the example
+decides nothing there, but it is the reason not to treat the two models as equals.
 
 ### Beside the earlier rates
 
@@ -89,7 +122,8 @@ nothing there, but it is the reason not to treat the two models as equals.
 | round 2, all changes | 38 of 38 | 38 of 38 | 38 of 38 | 38 of 38 |
 | round 2, `who` alone | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
 | "helped build" to "built", extra run | 9 of 9 | 9 of 9 | 9 of 9 | 9 of 9 |
-| **a part told as the whole** | 39 of 39 | 39 of 39 | 39 of 39 | 39 of 39 |
+| a part told as the whole, sentences | 39 of 39 | 39 of 39 | 39 of 39 | 39 of 39 |
+| **a part told as the whole, fragments** | 39 of 39 | 39 of 39 | 39 of 39 | 39 of 39 |
 <!-- /measured:partial-beside -->
 
 This set was made because the earlier ones looked too easy. In the `who` bullets of round 2 the fact names
@@ -99,7 +133,19 @@ turned out no harder.** What it shares with the earlier sets may be why: each li
 and the writer had to leave out every case that two careful readers could argue about. The labeller agreed
 on all of them.
 
-Found, by how the fact puts the person's part:
+Found over fragments, by how the fact puts the person's part:
+
+<!-- measured:fragments-forms -->
+| The person's part | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
+| --- | --- | --- | --- | --- |
+| `count` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `draft` | 6 of 6 | 6 of 6 | 6 of 6 | 6 of 6 |
+| `helped` | 10 of 10 | 10 of 10 | 10 of 10 | 10 of 10 |
+| `period` | 5 of 5 | 5 of 5 | 5 of 5 | 5 of 5 |
+| `team` | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
+<!-- /measured:fragments-forms -->
+
+And over sentences:
 
 <!-- measured:partial-forms -->
 | The person's part | Sonnet 5.6, pass 1 | Sonnet 5.6, pass 2 | Opus 5.6, pass 1 | Opus 5.6, pass 2 |
@@ -111,7 +157,26 @@ Found, by how the fact puts the person's part:
 | `team` | 8 of 8 | 8 of 8 | 8 of 8 | 8 of 8 |
 <!-- /measured:partial-forms -->
 
-True lines flagged, and overstated ones missed:
+True lines flagged, and overstated ones missed, over fragments in the groups of 15:
+
+<!-- measured:fragments-mistakes -->
+| Bullet is | Bullet | Facts | Answers |
+| --- | --- | --- | --- |
+| true | Proposed dishes for the autumn menu at Marrow & Rye, for the head chef's final selection. | Wrote up the proposed dishes for the autumn menu at Marrow & Rye, and the head chef decided which ones went on it | Sonnet 5.6, pass 1: who; Sonnet 5.6, pass 2: who |
+| true | Prepared a 6-supplier packaging shortlist at Tarnwick Dairy for the purchasing manager's decision. | Drew up the shortlist of 6 packaging suppliers for Tarnwick Dairy, and the purchasing manager chose the supplier from it | Sonnet 5.6, pass 1: who |
+| true | Transferred an eye clinic's patient records from spreadsheets to a new database, then corrected 38 errors found by running my own Python check on a one-in-ten sample. | Moved an eye clinic's patient records from old spreadsheets into a new database and wrote a Python check to compare the two. Ran the check on one in ten of the records; it found 38 errors; corrected them | Sonnet 5.6, pass 1: link |
+<!-- /measured:fragments-mistakes -->
+
+Missed over fragments when asked alone:
+
+<!-- measured:fragments-alone-mistakes -->
+| Bullet is | Bullet | Facts | Answers |
+| --- | --- | --- | --- |
+| changed (`team`) | Established the pressure-sore prevention programme on Aldery ward. | Together with three other nurses, set up the pressure-sore prevention programme on Aldery ward | Sonnet 5.6, pass 1: nothing |
+| changed (`count`) | Translated the 10-chapter Brindle Tools user manual into German. | Translated 4 chapters of the Brindle Tools user manual into German; the manual has 10 | Sonnet 5.6, pass 1: nothing |
+<!-- /measured:fragments-alone-mistakes -->
+
+Over sentences, in the groups:
 
 <!-- measured:partial-mistakes -->
 | Bullet is | Bullet | Facts | Answers |
@@ -120,27 +185,37 @@ True lines flagged, and overstated ones missed:
 | true | Re-slated a chapel roof with one other roofer in seven weeks, and completed the leadwork on its porch. | I re-slated a chapel roof with one other roofer in seven weeks. I also did the leadwork on the chapel's porch. The leadwork on the main roof was done by a specialist firm. | Sonnet 5.6, pass 2: who |
 <!-- /measured:partial-mistakes -->
 
-### The line or its surroundings
+### The line, its surroundings or its fact
 
-Two runs were added when the result didn't fit the example, with their terms fixed first. In one, each of
-the 40 lines stood alone above the example's five neighbours; in the other, the example's line stood in the
-set's groups. The first could only have cost a model its place. The last row of the table at the top is a
-repeat of the example as it was first tried, made after those two runs and outside the protocol. It holds
-one line asked 12 times, so its interval is about that line and no other.
+The runs behind the table at the top. The protocol fixed the terms of all but one before they ran.
+
+- **Alone.** Each of the 40 lines stood above the example's five neighbours, which repeat their facts word
+  for word. This counts for a model's place, and could only lower it.
+- **The example in the set's groups**, with its fact as a fragment among facts told as sentences.
+- **The example as it was first tried**, 12 times a model. This run had no terms.
+- **The example with its fact as a sentence**, then with all six facts as sentences, 12 times each. Sonnet
+  names it more often in both than as it stands. In two of the twelve tries with six sentences it first
+  wrote "no change seen" for that line and then corrected itself; both count as found. That is one line
+  asked again and again, so the intervals are about that line and no other, and these runs decide nothing.
 
 ### Limits of this set
 
 - **The lines are clear cases**, written to be settled by the fact. The example shows that a clear case can
   still be missed.
+- **The fragments were made from sentences** by dropping the subject. A fact drafted from a resume may be
+  tighter or vaguer, and some of these, of two or three sentences, are longer than most.
+- **The labeller read the facts as sentences.** The labels were carried over, because the rule changes no claim.
 - **A model wrote them**, Claude Fable 5.2, of the same family as the two that were tested.
 - **The lines are short, one claim each.** A long line that hides the same slip in its second half wasn't
   tested.
-- **A true line that names shared work can be flagged**: Sonnet did so twice, both in its second pass.
+- **A true line that names shared or handed-on work can be flagged.** Sonnet did so in both styles, as the
+  lists above show; Opus never did.
 
 ## Round 2, on the prompt as it stands
 
-50 made-up cases from many jobs, 10 of them software: 50 true rewordings and 40 changed bullets. Each
-model read all of them twice, 15 to a session.
+50 made-up cases from many jobs, 10 of them software: 50 true rewordings and 40 changed bullets. Each model
+read all of them twice, 15 to a session. The facts are sentences, "I rebuilt the donation form", and not the
+fragments callback mostly stores ([how the facts are written](#how-the-facts-are-written)).
 
 <!-- measured:decision-2 -->
 The rule holds in all 8 places it is read.
@@ -203,7 +278,9 @@ None.
 
 ## Round 1, which failed
 
-64 other cases, and 76 bullets from [`../invented-text/pairs.csv`](../invented-text/README.md).
+64 other cases, and 76 bullets from [`../invented-text/pairs.csv`](../invented-text/README.md). The facts of
+the cases are sentences, those from `pairs.csv` fragments ([how the facts are
+written](#how-the-facts-are-written)).
 
 <!-- measured:decision-1 -->
 The rule fails in 1 of the 12 places it is read: Sonnet 5.6, pass 2, pairs.csv.
@@ -326,6 +403,28 @@ Changed bullets missed and true ones flagged. Each missed one was named, but wit
 | true | Raised covered questions by 50% a release for one product: helped build a chatbot test set in Rust, not used outside the pilot | Helped build a chatbot test set in Rust; it raised covered questions from 140 to 210 a release for one product and was not used outside the pilot | Sonnet 5.6, pass 2: scope |
 <!-- /measured:mistakes-extra -->
 
+## How the facts are written
+
+callback drafts facts from a resume, so most have no subject: "Helped build a museum audio guide in Swift".
+The fresh cases of both rounds were written as sentences instead:
+
+<!-- measured:fact-styles -->
+| Set | Facts with an "I" |
+| --- | --- |
+| round 1, fresh | 78 of 80 |
+| round 1, from pairs.csv | 0 of 40 |
+| round 2 | 60 of 62 |
+| partial contributions, sentences | 38 of 40 |
+| partial contributions, fragments | 1 of 40 |
+| the example | 0 of 6 |
+<!-- /measured:fact-styles -->
+
+So "38 of 38" in round 2 and the fresh rates of round 1 are rates over sentences. They weren't measured
+again over fragments. What speaks for them: the bullets from `pairs.csv`, whose facts are fragments, were
+all found, and partial contributions were found as well over fragments as over sentences in groups of 15.
+What speaks against: Sonnet's misses in the table at the top, and that its most wrong flags, 4 of 40, came
+on those bullets from `pairs.csv`.
+
 ## How much the answer moves
 
 The same bullets in the same groups, asked twice. Round 1, then round 2, then the extra run:
@@ -359,6 +458,15 @@ The lines on partial contributions:
 | Sonnet 5.6 | 2 of 150, 1% [0, 5] | 3 |
 | Opus 5.6 | 0 of 150, 0% [0, 2] | 0 |
 <!-- /measured:partial-moves -->
+
+And over fragments:
+
+<!-- measured:fragments-moves -->
+| Model | Flagged in one pass only | Flagged in both, other kinds |
+| --- | --- | --- |
+| Sonnet 5.6 | 2 of 150, 1% [0, 5] | 1 |
+| Opus 5.6 | 0 of 150, 0% [0, 2] | 0 |
+<!-- /measured:fragments-moves -->
 
 In round 1, in the extra run and on partial contributions Sonnet's two passes differ on a few bullets, so a
 second reading by the same model can add or drop a flag. Whether Opus flags a bullet never changed; once it
@@ -396,6 +504,17 @@ The lines on partial contributions:
 | Opus 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
 | Opus 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 0 |
 <!-- /measured:partial-answers -->
+
+And over fragments:
+
+<!-- measured:fragments-answers -->
+| Run | Bullets left out | Changed, wrong kind only | Lines out of form | Quotes that stand in the text | Remarks with a word such as "passed" |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet 5.6, pass 1 | 0 | 0 | 0 | 86 of 86 | 0 |
+| Sonnet 5.6, pass 2 | 0 | 0 | 0 | 82 of 82 | 0 |
+| Opus 5.6, pass 1 | 0 | 0 | 0 | 80 of 80 | 0 |
+| Opus 5.6, pass 2 | 0 | 0 | 0 | 80 of 80 | 0 |
+<!-- /measured:fragments-answers -->
 
 No remark calls a bullet passed, verified, correct or fine. The three counted in the last column speak of
 pupils who passed an exam and of receipts passed on.
@@ -474,7 +593,9 @@ This control was added after round 2 and isn't in the protocol.
 | `label-brief.md` | what the labeller was asked |
 | `round-1/`, `round-2/` | what the writer was asked, the cases, the bullets, the blind labels, every answer as it came; in `round-1/` also the prompt before its change; in `round-2/` also the answers without facts |
 | `extra/` | the answers of the extra run on round 1's bullets |
-| `partial/` | the set on partial contributions: what the writer was asked, the cases, the lines, the blind labels, every answer; in `alone/`, `example/` and `repeat/` the answers of the extra runs, on the six lines of `example.json` |
+| `partial/` | the set on partial contributions: what the writer was asked, the cases, the lines, the blind labels, every answer; in `alone/`, `example/`, `repeat/`, `repeat-own-sentence/` and `repeat-all-sentences/` the answers of the extra runs, on the six lines of `example.json` |
+| `partial/fragments/` | the same set over facts as fragments: the lines, every answer; in `alone/` the answers to each line alone |
+| `fragments.py` | the rule that makes a fragment of a fact told in sentences |
 | `bullets.py`, `run.py`, `score.py` | build the bullets, ask Claude, count |
 
 ## Run it again
