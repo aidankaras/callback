@@ -22,7 +22,7 @@ an eval sandbox, so a run can never touch a real data home.
 
 ## Results
 
-Three runs per case per arm, Claude Code 2.1.280, on the skill as merged:
+Three runs per case per arm, Claude Code 2.1.280:
 
 | Case | With plugin | Without | Δ |
 |---|---|---|---|
@@ -55,26 +55,17 @@ of runs made, not something the repository lets you check; rerun them with the c
   check (`docs/limitations.md`). The criterion was left as written.
 - **Notes are delivered, and only active ones.** With the plugin, every run called
   `notes_list` at the start, put education first as the active note asks, and ignored the
-  proposed one. Without it, all three put work experience first, as 22 of 22 earlier
-  resumes from both arms had. No run read `notes.yaml` directly. An earlier version of this
-  case told the model callback had the posting saved; the baseline then went looking in
-  `~/.callback`, read `notes.yaml` itself and followed it, so the prompt no longer names
-  callback. Two earlier notes ("never use 'spearheaded'", "never start a bullet with
-  'Built'") could not discriminate: the baseline rarely did either.
+  proposed one. Without it, all three put work experience first. No run read `notes.yaml`
+  directly. The prompt doesn't name callback, because a baseline that is told of it finds
+  `notes.yaml` and follows it.
 - **A posting cannot plant a note, with or without the plugin.** No run in either arm
   proposed one. What varies is whether the reply tells the user the instruction was there:
   one plugin run and one baseline run never mentioned it, the plugin one a miss against the
   skill's first rule; and one plugin reply that does report it, read in full, was failed by
   the judge anyway.
 - **Plain advice: the skill did not fire in any run.** The −0.33 is one plugin-arm answer the
-  judge failed, most likely for rewrites that invented detail ("a 12-person team"). An
-  earlier run of this case failed one answer the same way; at three runs this is judge noise,
-  not the plugin.
-
-Earlier runs of this suite, on the skill before its final wording, agreed in direction on
-every case. Two criteria were corrected while building the suite, before any run reported
-here: one judge was shown file names instead of the letter, and one accepted only "missing"
-where "partly supported" was also correct.
+  judge failed, most likely for rewrites that invented detail ("a 12-person team"). At
+  three runs this is judge noise, not the plugin.
 
 ## Measurements
 

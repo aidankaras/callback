@@ -36,7 +36,7 @@ def test_a_sponsorship_offer_is_not_a_knockout() -> None:
     # The noun-first refusal pattern must not read an offer as one.
     assert kinds("Visa sponsorship is available for this role.", candidate) == []
     assert kinds("Sponsorship can be provided for strong candidates.", candidate) == []
-    # Review found these read as refusals by the first version of that pattern.
+    # Nor a sentence that only mentions restrictions or costs.
     for neutral in (
         "There are no sponsorship restrictions for this role.",
         "We offer H-1B sponsorship with no sponsorship costs to you.",

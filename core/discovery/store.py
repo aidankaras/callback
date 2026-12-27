@@ -1,25 +1,18 @@
 """Targets, criteria and discovered postings, kept under the data home.
 
-- `targets.yaml` -- the companies to watch, each by its applicant-tracking
+- `targets.yaml`: the companies to watch, each by its applicant-tracking
   system and board name.
-- `criteria.yaml` -- which titles are worth seeing: terms to include and to
-  exclude. Required before a watch runs; with none, a watch would store
-  every posting on every board.
-- `postings.json` -- every matching posting found, with when it was first
-  seen. That date matters: applying in a posting's first days is one of the
-  strongest predictors of hearing back, and a watch run on a schedule is
-  what makes it knowable.
+- `criteria.yaml`: which titles are worth seeing. Required before a watch runs;
+  with none, a watch would store every posting on every board.
+- `postings.json`: every matching posting found, with when it was first seen,
+  which the ranking reads as its age.
 
 `take` copies a posting's own text into `inbox/<job>.md`, headed
-`# <title> - <company>` -- the posting a resume and cover letter are then
-checked against, straight from the employer rather than retyped.
+`# <title> - <company>`. A resume and cover letter are then checked against it.
 
-Every function here raises `DiscoveryError` for a source it could not read,
-and `resolve_inside` may additionally raise `OutsideHomeError` for a name
-that escapes the data home. That pair, with pydantic's `ValidationError` and
-`OSError`, is what a caller must catch; `core.cli._discovery_errors` names
-exactly that union, rather than this module flattening everything into one
-type the way `core.profile.store` does.
+A source that cannot be read raises `DiscoveryError`. A caller must also catch
+`OutsideHomeError`, for a name that escapes the data home, pydantic's
+`ValidationError` and `OSError`; `core.cli._discovery_errors` lists the four.
 """
 
 from __future__ import annotations
@@ -77,12 +70,11 @@ class Criteria(BaseModel):
     any are given, and no `exclude` term: `include=["intern", "internship"]`
     with `require=["data", "ml"]` is "intern AND (data OR ML)".
 
-    Terms are case-insensitive whole words -- "intern" matches "ML Intern"
-    but not "International", and "ml" does not match "HTML" -- and a trailing
-    `*` makes a term a prefix of a word: "data scien*" matches "Data
-    Science" and "Data Scientist". A prefix matches every word that starts
-    that way, so "intern*" matches "International" as well as "Internship";
-    list "intern" and "internship" instead.
+    Terms are whole words in any case: "intern" matches "ML Intern" but not
+    "International", and "ml" does not match "HTML". A trailing `*` makes a term
+    a prefix: "data scien*" matches "Data Science" and "Data Scientist", and
+    "intern*" matches "International" too, so list "intern" and "internship"
+    instead.
     """
 
     model_config = {"extra": "forbid"}
@@ -195,7 +187,7 @@ def watch(fetcher: Fetcher, *, now: datetime) -> WatchResult:
     """Poll every target and store the matching postings not seen before.
 
     A board that cannot be read is recorded in `errors` and the rest are
-    still polled: one company's outage must not hide another's openings.
+    still polled.
     """
     criteria = load_criteria()
     stored = load_postings()
@@ -253,9 +245,8 @@ def same_company(wanted: str, stated: str) -> bool:
 def resolve_page(url: str, company: str, pages: PageSource, *, now: datetime) -> Found:
     """Read the `schema.org/JobPosting` data on an employer's careers page and store it.
 
-    The page must name `company` as the hiring organisation (see
-    `same_company`): a page naming someone else is not the posting the
-    candidate meant. The page's own name for the employer is what is stored.
+    A page that names another employer than `company` (see `same_company`) is
+    refused. The page's own name for the employer is what is stored.
     """
     from core.discovery.page import posting_at
 
@@ -295,11 +286,10 @@ def parse_deadline(value: str) -> datetime:
     """A deadline as a person types it: `YYYY-MM-DD` is 23:59 that day, and an
     ISO date and time without an offset is read, in this machine's timezone.
 
-    The zone is the one in force on that date, not today's: a deadline set in
-    October for 30 November in New York is -05:00, not October's -04:00.
-    `astimezone()` resolves the offset per instant: a time skipped by a
-    spring-forward change moves an hour later, and a repeated time takes the
-    first, daylight-saving offset. The result is a fixed offset, not a named
+    The offset is the one in force on that date, not today's: a deadline set in
+    October for 30 November in New York is -05:00, not -04:00. A time skipped by
+    a spring-forward change moves an hour later, and a repeated time takes the
+    first, daylight-saving offset. The result has a fixed offset, not a named
     zone."""
     text = value.strip()
     try:
@@ -346,19 +336,19 @@ def add_manual(
     now: datetime,
     location: str = "",
 ) -> Found:
-    """Store a posting no watch can read -- a research programme, a careers page
-    with no structured data -- from the text the candidate saw on it.
+    """Store a posting no watch can read (a research programme, a careers page
+    with no structured data) from the text the candidate saw on it.
 
     Its id is `manual:<company slug>:<8 hex of the URL's sha256>`. The URL is
     what identifies it: adding the same URL again, under any spelling of the
-    company, replaces the text and keeps the id and `first_seen`, and keeps the
-    location unless a new one is given. It keeps the deadline too, unless a new one is given or
-    the old one has passed by `now`: a programme that reuses its URL each year would otherwise
-    carry last cycle's deadline and drop off the agenda. `location` is what a city
-    tier reads, since a hand-added posting has no other. No watch fetches it,
-    and a watch only ever adds to the store, so it stays, provided no watch is
-    running at the same moment: a watch saves the store it loaded, so a posting
-    added while one runs is lost."""
+    company, replaces the text and keeps the id and `first_seen`. The location
+    and the deadline are kept too unless new ones are given, except a deadline
+    that has passed by `now`: a programme that reuses its URL each year would
+    carry last cycle's and drop off the agenda. `location` is what a city tier
+    reads.
+
+    A posting added while a watch runs is lost: the watch saves the store it
+    loaded."""
     if not (company.strip() and title.strip() and text.strip()):
         raise DiscoveryError("a posting needs a company, a title and its text")
     url = _normal_url(url)

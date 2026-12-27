@@ -112,40 +112,24 @@ def test_bullet_blocks_count_their_own_lines(pdf: Path) -> None:
 
 @pytest.mark.slow
 def test_last_line_words_support_widow_detection(pdf: Path) -> None:
-    """The long bullet's wrapped second line reads "separate teams and their
-    release calendars" against the current render — six words — so the
-    exact count is asserted rather than a `>= 1` bound: a bound that
-    loose would pass just as well if `last_line_words` indexed the
-    wrong line. Mutation: indexing `self.lines[0]` (the 18-word first
-    line) instead of `self.lines[-1]` fails this exact-value assertion,
-    where it would not have failed a `>= 1` check.
+    """The long bullet's second line reads "separate teams and their release calendars", six words.
+    The exact count is asserted because `>= 1` would also pass on the wrong line. Mutation: index
+    `self.lines[0]` (18 words) -- this fails.
 
-    This 6 is a measured golden, not an invariant. Re-baseline it only after
-    inspecting the rendered PDF and confirming the new wrap point is
-    correct — never by loosening it back toward a bound, which would restore
-    exactly the unfalsifiable check this replaced.
-    """
+    6 is measured, not an invariant. Change it only after looking at the rendered PDF, and never to
+    a bound."""
     blocks = bullet_blocks(extract_lines(pdf))
     assert blocks[1].last_line_words == 6
 
 
 @pytest.mark.slow
 def test_page_fill_is_a_fraction(pdf: Path) -> None:
-    """A loose `0 < fill < 1` bound would pass even if `usable` were
-    computed from the full page height instead of the margin-trimmed
-    one: on this fixture that wrong denominator gives 0.1571, still
-    inside `(0, 1)`. Measuring the real render puts the correct fraction
-    at 0.1711 (`(bottom - top) / (792 - 64.8)` in Typst points for a
-    US-letter page with the template's 0.45in y-margins), and a stale
-    0.5in margin gives 0.1728, so the interval below separates all three.
-    Mutation: dropping the margin subtraction in `page_fill`, or setting
-    `TEMPLATE_Y_MARGIN` back to 36.0, lands outside this range.
+    """The right fraction on this fixture is 0.1711: `(bottom - top) / (792 - 64.8)` points, a
+    US-letter page less the template's 0.45in margins. The full page height gives 0.1571 and a 0.5in
+    margin 0.1728, and `0 < fill < 1` would pass all three. Mutation: drop the margin in
+    `page_fill`, or set `TEMPLATE_Y_MARGIN` to 36.0 -- this fails.
 
-    This interval is a measured golden, not an invariant. Re-baseline it
-    only after inspecting the rendered PDF and confirming the new fill is
-    correct — never by widening it back toward `(0, 1)`, which would restore
-    exactly the unfalsifiable check this replaced.
-    """
+    The interval is measured, not an invariant. Change it only after looking at the rendered PDF."""
     fills = page_fill(pdf)
     assert len(fills) == 1
     assert 0.170 < fills[0] < 0.172
@@ -162,20 +146,9 @@ def test_page_fill_margin_matches_the_template() -> None:
 
 @pytest.mark.slow
 def test_bullet_marker_is_literal_text(pdf: Path) -> None:
-    """`bullet_blocks` finds a bullet's start by looking for the marker
-    glyph as an extracted word. That only works because the template
-    emits it as real text in its own grid cell, not a drawn path — if a
-    future template change switched to drawing the marker (a `circle()`
-    or a vector shape), `extract_words` would simply stop reporting it
-    and `bullet_blocks` would silently return zero blocks with no error.
-    This test checks the assumption directly, independent of
-    `bullet_blocks`'s own logic, so that failure mode is caught here
-    rather than as a mysteriously empty block list downstream.
-
-    Mutation: matching on the wrong glyph (e.g. `"◦"`) reliably fails
-    this test against the real fixture, since the template's marker is
-    `•`.
-    """
+    """`bullet_blocks` finds a bullet by its marker as an extracted word, which works only while the
+    template prints the marker as text. If it were drawn as a shape, `bullet_blocks` would return no
+    blocks and no error. Mutation: match another glyph, such as "◦" -- this fails."""
     lines = extract_lines(pdf)
     markers = [w.text for ln in lines for w in ln.words if w.text == "•"]
     assert len(markers) == 2, "bullet marker glyph not found as extractable text"
@@ -183,26 +156,12 @@ def test_bullet_marker_is_literal_text(pdf: Path) -> None:
 
 @pytest.mark.slow
 def test_geometry_snapshot_is_stable(pdf: Path) -> None:
-    """A Typst upgrade, a font substitution, or a template layout change
-    that alters line breaking must fail here, loudly, rather than
-    silently changing what every downstream layout verdict counts as a
-    bullet's length.
+    """A Typst upgrade, another font or a template change that moves a line break must fail here,
+    since every layout verdict counts lines.
 
-    These numbers are measured against the exact fixture defined above
-    (`LONG`, ending "...their release calendars"), not assumed from an
-    earlier draft: rendering it and inspecting the extracted lines shows
-    the first bullet holds at one line and the long bullet wraps to
-    exactly two — "...across three separate" is the wrap point, with
-    "teams and their release calendars" as the second line. Re-baseline
-    only after inspecting the rendered PDF again, never to make this
-    assertion merely pass.
-
-    Mutation: perturbing `tolerance_ratio` enough to merge two real lines
-    (or split one) changes `observed` and fails this exact-list
-    comparison — unlike the `>= 2` bound in
-    `test_bullet_blocks_count_their_own_lines`, an off-by-one anywhere in
-    the block has nowhere to hide.
-    """
+    Measured on `LONG`: the first bullet is one line, and the long one breaks after "across three
+    separate". Change the numbers only after looking at the rendered PDF. Mutation: a
+    `tolerance_ratio` that merges or splits a line -- this fails."""
     blocks = bullet_blocks(extract_lines(pdf))
     observed = [b.line_count for b in blocks]
     assert observed == [1, 2], (
@@ -237,21 +196,10 @@ def _synthetic_bullet_lines(*continuation_x0: float) -> list[Line]:
 
 
 def test_continuation_slack_bounds_attachment_in_both_directions() -> None:
-    """A wrapped line's left edge can sit a fraction of a point off the first
-    body line's, so the column match is a tolerance rather than an equality.
-    `continuation_slack` is the width of that tolerance, and both of its
-    directions matter: too narrow drops real continuations and undercounts a
-    bullet's length, too wide swallows the next heading and overcounts it.
-
-    A line 0.5pt off the body column attaches at the 1.0pt default; one 2.0pt
-    off does not, and closes the block. Raising the slack to 3.0pt attaches
-    both. The 2.0pt case stands in for a heading at a nearby indent, which is
-    what the default's margin exists to exclude.
-
-    Mutation: hardcoding `1.0` in place of `continuation_slack` in the
-    comparison leaves the default cases passing and fails the 3.0pt case,
-    which reports 2 lines instead of 3.
-    """
+    """`continuation_slack` is how far a wrapped line's left edge may sit from the first body
+    line's. Too narrow drops real continuations; too wide swallows the next heading. A line 0.5pt
+    off attaches at the 1.0pt default, one 2.0pt off (a heading at a nearby indent) does not, and
+    3.0pt attaches both. Mutation: hardcode `1.0` in the comparison -- the 3.0pt case fails."""
     lines = _synthetic_bullet_lines(46.5, 48.0)
 
     default = bullet_blocks(lines)

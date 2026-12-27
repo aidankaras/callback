@@ -67,7 +67,7 @@ are often subtler. The numbers, a failed first round included, are in [`evals/me
 | Property | Mechanism |
 |---|---|
 | Only facts the candidate confirmed can back a document | `callback facts confirm` reads its answers from the controlling terminal, not from input a program can pipe in; a write-guard hook refuses an assistant's edits to the fact store through the Write, Edit, Bash and PowerShell tools, and its attempts to run confirm through a wrapper that fakes a terminal. This stops accidents and a model steered by a posting; it is not a boundary against a program built to get round it (`docs/limitations.md`) |
-| Every number, date, recognised technology, mid-sentence name and listed claim word in a bullet appears in its cited facts | numbers match at their printed precision, within 0.5%, or through a declared derivation (a percentage recomputed from two cited figures); a count cannot rest on a percentage, nor a percentage on a count with a unit. Meaning is not compared: the [README](../README.md) says how much gets through |
+| Every number, date, recognised technology, mid-sentence name and listed claim word in a bullet appears in its cited facts | numbers match at their printed precision, within 0.5%, or through a derivation the fact declares (a percentage recomputed from two of its figures; without that declaration it is refused); a count cannot rest on a percentage, nor a percentage on a count with a unit. Meaning is not compared: the [README](../README.md) says how much gets through |
 | Entry headers match a fact | every header field an entry prints (employer, title, location, dates) must equal the same cited fact's; a bullet may cite only its own entry's facts |
 | Nothing is added around the content | the identity block must match a confirmed contact fact; section titles come from a fixed list; every listed skill needs confirmed backing |
 | A naive parser can read the PDF | the rendered PDF is re-extracted with a deliberately naive, position-based parser, and every critical field must be recovered in its own entry's region of the page, in order. This claims no compatibility with any real applicant-tracking system |
@@ -80,21 +80,21 @@ are often subtler. The numbers, a failed first round included, are in [`evals/me
 
 ## The worked example
 
-A synthetic candidate, Dana Vex, has seven confirmed facts (`evals/persona/home/facts.yaml`). The
-posting asks for Kubernetes and "measurable impact". This draft gives it both, with one invented
-bullet:
+A made-up person, Dana Vex, has confirmed the facts in [`docs/example/facts.yaml`](example/facts.yaml). The
+[posting](example/posting.md) asks for Kubernetes and "measurable impact". This draft gives it both, with one invented
+bullet, the third:
 
 ```yaml
     bullets:
+    - {text: "Migrated 14 reporting jobs from cron to Airflow", sources: [airflow]}
     - {text: Cut the review queue to 300 items using Python, sources: [queue]}
-    - {text: Built nightly ETL jobs in Python and SQL feeding the finance dashboards, sources: [etl]}
-    - {text: Cut model-serving latency 40% by migrating the ETL jobs to Kubernetes, sources: [etl]}
+    - {text: Cut reporting costs 40% by moving the jobs to Kubernetes, sources: [airflow]}
 ```
 
-`callback build` renders it, runs every gate, and refuses it:
+`callback build` renders it ([the whole file](example/resume.yaml)), runs every gate, and refuses it:
 
 ```text
-$ callback build docs/example/resume.yaml --job acme-ml
+$ callback build resume.yaml --job acme-ml
 FAIL  ~/.callback/outputs/acme-ml/draft/resume.pdf
   grounding  fail
   claims     fail
@@ -118,22 +118,37 @@ and the report it names opens with what to fix:
 
 The PDF still exists in `draft/`, stamped across its top edge as a draft that did not pass its
 gates: the document is always written, and only a draft that fails is stamped; one that passes
-with warnings is not. The gates judge the unstamped render; the stamp is added afterwards. With the
-invented bullet and skill removed, the same facts build to the page below with nothing flagged.
-`scripts/demo.py` runs both builds, and a third whose false bullet gets through, in a temporary copy of the persona, printed as `~/.callback`
-and deleted afterwards (`--keep` keeps it and prints where it is); CI runs it on Linux and
-Windows. `scripts/demo_svg.py` draws the terminal picture in the README from that script's output.
+with warnings is not. The gates judge the unstamped render; the stamp is added afterwards.
 
-![The passing one-page resume for the synthetic candidate Dana Vex](images/example-resume.png)
+With the invented bullet and skill removed, nothing is flagged. The first bullet still says more than its fact, "Helped
+with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself", and no gate can see
+that. The second reader can. Its answer here is a real one from Claude Opus 5.6, saved in
+[`docs/example/read-again.json`](example/read-again.json):
 
-*The page the gates passed, built from the synthetic persona's seven confirmed facts after the
-invented bullet and skill were removed.*
+```text
+LINES TO READ AGAIN
+Claude Opus read each line beside its fact.
+These may say something else than the fact does. The list can be wrong, and it can
+miss changes:
+  - Northwind Analytics, line 1: who did the work, or how large your part was
+```
+
+Not every model sees this. Asked again and again about the same lines, Opus 5.6 named the bullet in 10 of 10 tries and
+Sonnet 5.6 in 2 of 11; [every answer](example/read-again-tries.json) is saved. So the skill asks for Opus, and the
+report names the model.
+
+With the bullet put back to what the fact says, the facts build to this page:
+
+![The finished one-page resume of the made-up Dana Vex](images/example-resume.png)
+
+`scripts/demo.py` runs all of this in a temporary folder, printed as `~/.callback` and deleted afterwards (`--keep` keeps
+it and prints where it is). CI runs it on Linux, Windows and macOS. `scripts/demo_svg.py` draws the recording in the README
+and the page above from that run.
 
 ## Design notes
 
 `docs/lessons/01-adversarial-extraction.md` is the best single read: why the parseability gate uses
 a deliberately bad extractor (a good one reconstructs reading order that a real parser loses, so
 it measures agreement with the renderer). On its two-column test fixture the naive reader puts 9
-of 20 headings out of order. The other lessons record how gate results got their shape, the open
-findings, and the network policy. `CLAUDE.md` holds the repository's non-negotiables and the
-defects it has actually shipped.
+of 20 headings out of order. The other notes say why each gate has its own result type, what is found and
+not yet fixed, and what callback may fetch. [`CLAUDE.md`](../CLAUDE.md) has the rules the code holds to.

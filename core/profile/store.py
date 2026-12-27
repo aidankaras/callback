@@ -1,12 +1,7 @@
-"""Persistence and admission control for candidate facts.
+"""Reading and writing the candidate's facts, and what may be stored.
 
-Two invariants are enforced here rather than by convention:
-facts that would record a legally sensitive attribute are refused, and an
-identifier is never silently overwritten. Every way `add_fact` and
-`load_facts` can fail -- an escape outside the data home, a missing or
-unreadable file, invalid YAML, a malformed fact, a duplicate id, a sensitive
-field -- surfaces as `StoreError`, so a caller can catch one type and know it
-has seen every failure; see `StoreError` for the full list this closes.
+A fact that would record a legally sensitive attribute is refused, and an id is
+never silently overwritten. Failures are raised as `StoreError`.
 """
 
 from __future__ import annotations
@@ -26,17 +21,12 @@ from core.profile.models import Dates, Derivation, Fact, Provenance, Quantity, T
 
 FACTS_FILE = "facts.yaml"
 
-# Every pattern here targets self-attribution or an explicit field label (e.g.
-# "date of birth:", "I am married"), never a bare topic word. callback is not a
-# classifier that infers intent from a topic; it is a refusal of a candidate
-# recording their own protected attributes. A bare word like "race", "married",
-# "disabled" or "religious" collides constantly with ordinary technical and
-# academic vocabulary ("race condition", "married two datasets", "disabled
-# legacy flow", "Religious Studies") — refusing those teaches the user the tool
-# is broken, which is worse than not screening at all. Equally, a label must
-# not promise more than its pattern delivers: "salary history" previously
-# matched only "current/previous/prior salary" and let the literal phrase
-# "salary history" straight through.
+# Each pattern looks for a statement about oneself or an explicit field label
+# ("I am married", "date of birth"), never a bare topic word. "race", "married",
+# "disabled" and "religious" also stand in ordinary technical and academic text
+# ("race condition", "married two datasets", "disabled legacy flow", "Religious
+# Studies"), which must not be refused. An attribute stated in other words is
+# therefore not caught.
 SENSITIVE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("date of birth", re.compile(r"\b(date of birth|d\.?o\.?b\.?)\b", re.I)),
     (
@@ -81,16 +71,12 @@ SENSITIVE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 
 class StoreError(Exception):
-    """The only exception type `add_fact` and `load_facts` let escape.
+    """The fact store, or a fact offered to it, could not be used.
 
-    Both functions cross a filesystem and a parsing boundary: `resolve_inside`
-    can raise `OutsideHomeError`, reading and parsing the facts file can raise
-    `OSError` or `yaml.YAMLError`, a malformed fact can raise pydantic's
-    `ValidationError`, and writing can raise `OSError` again. None of those
-    types is declared by this module, so every one of those paths is caught
-    and re-raised as `StoreError`, with the original preserved as `__cause__`
-    rather than swallowed. `core.checks.derive.DerivationError` is the model
-    this follows.
+    `add_fact`, `load_facts` and `save_facts` raise it in place of
+    `OutsideHomeError`, `OSError`, `yaml.YAMLError` and pydantic's
+    `ValidationError`, with the original as `__cause__`, so that a caller can
+    catch one type.
     """
 
 
@@ -122,10 +108,9 @@ def screen_sensitive(text: str, field: str) -> None:
 def _free_text_fields(fact: Fact) -> Iterator[tuple[str, str]]:
     """Yield every free-text string on `fact` that must be screened, with its field path.
 
-    `Provenance.source` is deliberately excluded: it names where a fact came from
-    (a filename or URL), not content the candidate wrote, so screening it would
-    reject an import over its own filename rather than over anything sensitive.
-    `Dates` is excluded because it never carries free text.
+    `Provenance.source` is left out: it names where a fact came from (a filename
+    or URL), and an import must not be refused over its filename. `Dates` is not
+    free text.
     """
     yield "text", fact.text
     for name in ("organization", "title", "location"):
@@ -142,8 +127,7 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     """`yaml.SafeLoader` that refuses a mapping holding one key twice.
 
     Plain YAML loading keeps the last of two equal keys, so a fact id stored
-    twice would load as one fact with the second body, and the duplicate this
-    module promises to refuse would pass unseen.
+    twice would load as one fact with the second body.
     """
 
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Hashable, Any]:
@@ -165,12 +149,10 @@ class _UniqueKeyLoader(yaml.SafeLoader):
 def load_facts() -> dict[str, Fact]:
     """Load every stored fact, keyed by id. Returns an empty dict if none exist yet.
 
-    Raises `StoreError` -- and only `StoreError` -- for every way this can
-    fail: the data home cannot be resolved, the file cannot be read, its
-    content is not valid YAML, its top level is not a mapping of id to fact
-    body (a plausible-looking value, such as an empty list, is a corrupt
-    store, not an empty one, so it is rejected rather than coerced into
-    `{}`), or a stored body no longer validates as a `Fact`.
+    Raises `StoreError` when the data home cannot be resolved, the file cannot
+    be read or is not valid YAML, its top level is not a mapping of id to fact
+    body (an empty list is a corrupt store, not an empty one), or a stored body
+    no longer validates as a `Fact`.
     """
     try:
         path = resolve_inside(FACTS_FILE)
@@ -195,17 +177,13 @@ def load_facts() -> dict[str, Fact]:
         raise StoreError(
             f"{path} must contain a mapping of fact id to fact body, found {type(parsed).__name__}"
         )
-    # `yaml.safe_load` returns `Any`, and `isinstance(parsed, dict)` above only
-    # narrows pyright to the parameterless `dict[Unknown, Unknown]` -- the cast
-    # is the documented boundary where this module starts trusting the file's
-    # shape; `Fact.model_validate` is what actually checks it, just below.
+    # The boundary where this starts trusting the file's shape;
+    # `Fact.model_validate` below is what checks each entry.
     raw = cast("dict[str, dict[str, object]]", parsed)
     facts: dict[str, Fact] = {}
     for fid, body in raw.items():
-        # `body | {"id": fid}` raises a bare `TypeError` when a fact's own
-        # body isn't a mapping either (e.g. a bare string under its id) --
-        # the top-level check above only establishes that `raw` itself is a
-        # mapping, not that every value in it is.
+        # `body | {"id": fid}` raises `TypeError` when a fact's own body isn't a
+        # mapping (a bare string under its id).
         try:
             facts[fid] = Fact.model_validate(body | {"id": fid})
         except ValidationError as exc:
@@ -240,20 +218,18 @@ def facts_sha256() -> str | None:
     """The hash of the fact store as it stands on disk, or None when there is none.
 
     A report records it, and anything that acts on the report compares it: a
-    document that passed is only known to pass against the facts it was judged
-    with, and a fact confirmed, replaced or retired since changes them.
+    document is known to pass only against the facts it was judged with.
     """
     path = resolve_inside(FACTS_FILE)
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
 def load_facts_judged() -> tuple[dict[str, Fact], str | None]:
-    """The facts, and the hash a report records for them, taken first.
+    """The facts, and the hash a report records for them.
 
-    Hashed before loading, an edit landing between the two makes the recorded
-    hash older than the facts graded, so the report reads as stale and is
-    rebuilt. Hashed after, as a report used to be, an edit made while the
-    gates ran was recorded as graded.
+    The hash is taken first, so an edit landing between the two makes the
+    report read as stale. Taken after loading, it could be the hash of facts
+    that were never judged.
     """
     judged = facts_sha256()
     return load_facts(), judged
@@ -262,12 +238,10 @@ def load_facts_judged() -> tuple[dict[str, Fact], str | None]:
 def save_facts(facts: dict[str, Fact]) -> None:
     """Write every fact to disk, keyed by id, in the order they were added.
 
-    That is the order the candidate's resume reads in when the facts were
-    drafted from one, and the review shows them in it. A replaced fact keeps
-    its place.
+    The review shows them in that order, which is the resume's own when they
+    were drafted from one. A replaced fact keeps its place.
 
-    Raises `StoreError` -- and only `StoreError` -- if the data home cannot
-    be resolved or the write itself fails.
+    Raises `StoreError` if the data home cannot be resolved or the write fails.
     """
     try:
         path = resolve_inside(FACTS_FILE)

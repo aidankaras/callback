@@ -100,18 +100,10 @@ Visible line of the document.
 #text(fill: white, stroke: 0.5pt + black)[OUTLINED HEADING]
 """
 
-# A payload this module still misses, documented rather than silently left
-# unmentioned: a fill (black) that contrasts perfectly well on its own, and
-# an explicit stroke (white) that does not -- but the stroke is 3pt wide on
-# 10pt text, six times the width of the glyphs' own strokes, so painted on
-# top of the fill it covers nearly all of it. Rendered directly to an
-# image, the payload text is entirely blank but for a single stray mark.
-# `check_hidden` still reports this document as clean, because
-# `_invisible_fill` takes the better of the fill's and the stroke's own
-# contrast, and the fill's contrast alone is fine -- see the module
-# docstring's "Documented, not implemented" section for why the fix in
-# this round could not close this specific shape without also reopening a
-# different one.
+# Text the gate misses: black, under a white stroke wide enough (3pt on 10pt
+# text) to cover nearly all of it. `_invisible_fill` takes the better of the
+# two contrasts, and the fill's is fine. "Documented, not implemented" in
+# `core/checks/hidden.py` says why.
 THICK_WHITE_STROKE = """
 #set page(paper: "us-letter", margin: 0.5in)
 #set text(font: "Libertinus Serif", size: 10pt)

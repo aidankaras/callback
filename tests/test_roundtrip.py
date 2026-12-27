@@ -40,17 +40,9 @@ def test_clean_document_recovers_every_critical_field(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_date_span_is_recovered_as_written(tmp_path: Path) -> None:
-    """Checked against this project's own render: a single '-' in a date span
-    ("Jun 2024 - Aug 2025") comes back from `extract_words` as a literal
-    hyphen-minus, not an en dash -- Typst's typographic substitution only
-    fires on '--'/'---', which this template never emits. So the character
-    that must be absorbed here isn't produced by this specific render, and
-    `core.checks.naive_extract.normalize`'s dash-folding table is exercised
-    directly (with an actual en dash) by `test_naive_extract.py` instead.
-    What this test guards is the integration path: that `check_roundtrip`
-    recovers a dates field at all through whatever glyph a date range
-    renders as, not the specific glyph substitution.
-    """
+    """`check_roundtrip` recovers a dates field through whatever glyph a range prints as. Here that
+    is a plain hyphen: Typst turns only "--" and "---" into dashes, and the template has neither.
+    `test_naive_extract.py` covers folding an en dash."""
     out = tmp_path / "dash.pdf"
     render(DOC, out)
     dates = [f for f in check_roundtrip(DOC, out).critical if f.field.startswith("dates")]
@@ -137,22 +129,11 @@ def test_char_ratio_falls_when_declared_content_is_absent(tmp_path: Path) -> Non
 
 @pytest.mark.slow
 def test_two_column_document_fails_on_order_not_recovery(tmp_path: Path) -> None:
-    """The document this gate exists to reject. Every declared entry heading is
-    recoverable by substring search, so a presence-only gate passes it; 9 of
-    20 are unreachable in declared order, so this one must not. The final
-    assertion is the point of the test: it proves the weaker check would have
-    passed, so a future change back to presence-only fails here rather than
-    quietly widening what the gate accepts.
+    """The document this gate exists to reject. Every heading can be found, so a presence-only gate
+    passes it, but 9 of 20 can't be reached in the declared order. The last assertion proves that
+    the weaker check would have passed.
 
-    `entries=20`, not a rounder or larger number, is load-bearing: past
-    roughly 22 entries on this fixture, per-entry recovery scoping (see
-    `core.checks.roundtrip`) picks up a secondary, genuine recovery miss
-    from one entry's rows interleaving into a different entry's own span --
-    a real consequence of the fix, not a bug, but not what this test is
-    about either. `build_two_column_resume`'s own docstring has the measured
-    numbers for that case; this test stays at the largest count that still
-    isolates order cleanly.
-    """
+    20 entries is the largest count that fails on order alone: see `build_two_column_resume`."""
     doc, out = build_two_column_resume(tmp_path / "scrambled.pdf", FONT_DIR, entries=20)
     result = check_roundtrip(doc, out)
 
@@ -192,36 +173,13 @@ def test_two_column_document_fails_on_order_not_recovery(tmp_path: Path) -> None
 
 @pytest.mark.slow
 def test_colliding_heading_reports_out_of_order(tmp_path: Path) -> None:
-    """A short heading that is itself a substring of a different entry's
-    heading can match that other entry's segment under bare containment,
-    pinning the order cursor there and letting a genuinely inverted
-    document read as perfectly ordered.
+    """A heading that is part of another entry's heading must not match inside it. The document
+    declares "Analytics" before "Northwind Analytics Group" and prints them the other way round.
+    With bare containment both lookups land on the longer heading's segment, and the order reads as
+    right.
 
-    The document below declares "Analytics" (Boston) first and "Northwind
-    Analytics Group" (NYC) second, but is physically rendered in the
-    opposite order -- "Northwind Analytics Group" first, "Analytics"
-    second -- by rendering a copy with the entries reversed. Under bare
-    substring containment, looking up "Analytics" matches wherever it
-    first appears in reading order, which is *inside* "Northwind Analytics
-    Group"'s own segment (since "analytics" is a substring of "northwind
-    analytics group"); the cursor then pins there, and the following
-    lookup for "Northwind Analytics Group" matches the same segment again
-    (a segment always contains itself), so the whole document reads as
-    ascending. No existing fixture in this module exercised this: every
-    heading in every other document here is unique and not a substring of
-    any other declared value, so a matcher that finds *a* segment
-    containing the right text, without checking whether a longer declared
-    value owns that segment instead, was never exercised against a
-    colliding pair -- which is how this shipped.
-
-    This test's own collision is heading-against-heading, so it would still
-    pass under a narrower fix that only ever blocked one heading with
-    another and left every other field type unprotected -- it never
-    exercises a non-heading blocker. `test_coincidental_substring_is_not_recovered`
-    is the test that holds that line: its blocker is a subheading, not a
-    heading, so a fix narrowed to headings only would pass this test while
-    failing that one.
-    """
+    The collision here is heading against heading. `test_coincidental_substring_is_not_recovered`
+    has a subheading in the way, and fails under a fix for headings only."""
     physical = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -303,27 +261,12 @@ def test_coincidental_substring_is_not_recovered(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_dropped_location_shared_with_another_entry_is_not_recovered(tmp_path: Path) -> None:
-    """Recovery must be scoped to the entry that declares a field, not the
-    whole document. Two jobs in the same city is ordinary; a location
-    genuinely missing from one of them must not be covered for by the
-    other entry's identical value landing somewhere else on the page.
+    """A field is recovered only in the region of the entry that declares it. Entry 0 is printed
+    without a location and declared with "Boston, MA", which entry 1 really has; a search of the
+    whole page would find that one.
 
-    Entry 0 ("Northwind") is rendered with no location at all -- the
-    content loss this gate exists to detect. Entry 1 ("Contoso") genuinely
-    has "Boston, MA". The document checked here fabricates entry 0's
-    location as "Boston, MA" too: a value that is real, just not real
-    *there*. Before per-entry scoping, a document-wide search for "Boston,
-    MA" found entry 1's genuine segment and reported entry 0's fabricated
-    claim as recovered, passing the whole document clean.
-
-    This test exercises `location` specifically and would not notice
-    `entry_index` going missing from a different field's declaration --
-    `dates`, say. `test_identical_headings_swapped_fields_are_not_recovered`
-    is the test that holds that line: it swaps title, location *and* dates
-    between two entries at once, so losing scoping on any one of those
-    three field kinds leaves at least one of its six expected misses absent
-    and fails it.
-    """
+    Only `location` is covered here. `test_identical_headings_swapped_fields_are_not_recovered`
+    covers title, location and dates together."""
     rendered = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -364,19 +307,10 @@ def test_dropped_location_shared_with_another_entry_is_not_recovered(tmp_path: P
 
 @pytest.mark.slow
 def test_identical_headings_swapped_fields_are_not_recovered(tmp_path: Path) -> None:
-    """Two entries can share one heading exactly (a title held twice, at two
-    different companies, is ordinary), which erases the order check's only
-    signal: heading-only order-checking cannot tell two identical headings
-    apart, so a document with their *other* fields physically swapped --
-    entry 0's real subheading, location and dates sitting where entry 1's
-    are declared, and the reverse -- still reads as perfectly in order.
-    `order_ok` is asserted `True` below specifically to make that visible,
-    not just skipped over: identical headings genuinely carry no order
-    signal, and the order check alone cannot be expected to catch a swap
-    like this one. What catches it instead is recovery, once fields are
-    scoped per entry: entry 0's own span runs from its own heading to entry
-    1's, and entry 1's real subheading/location/dates are not inside it.
-    """
+    """Two entries with the same heading give the order check nothing to tell them apart, so a
+    document with their other fields swapped still reads as in order; `order_ok` is asserted `True`
+    to show it. Recovery catches the swap, since entry 1's fields are not inside entry 0's
+    region."""
     physical = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -429,20 +363,9 @@ def test_identical_headings_swapped_fields_are_not_recovered(tmp_path: Path) -> 
 
 @pytest.mark.slow
 def test_entry_span_end_is_exclusive_of_the_next_anchor(tmp_path: Path) -> None:
-    """An entry's region runs up to, and does not include, the segment
-    where the next entry's own heading was found -- nothing in the suite
-    otherwise distinguishes that half-open `[start, end)` from an inclusive
-    `[start, end]` one segment wider, and a boundary with zero coverage is
-    not actually pinned down.
-
-    Entry 0 ("Northwind") has no location declared for rendering. Entry 1's
-    heading is "Contoso Analytics". The document checked here fabricates
-    entry 0's location as "Contoso Analytics" too -- equal to entry 1's
-    *heading*, specifically, because that heading's own segment is exactly
-    the one segment an off-by-one on the exclusive end would pull into
-    entry 0's region. A correct, exclusive end excludes it; entry 0's
-    region stops one segment short of entry 1's heading.
-    """
+    """An entry's region ends before the segment that holds the next entry's heading. Entry 0's
+    declared location is made equal to entry 1's heading, the one segment that a region one too wide
+    would take in."""
     rendered = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -483,19 +406,8 @@ def test_entry_span_end_is_exclusive_of_the_next_anchor(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_fabricated_name_matching_an_unrelated_employer_is_not_recovered(tmp_path: Path) -> None:
-    """Identity must be scoped to the header block for the same reason an
-    entry's fields are scoped to that entry's region: a document-wide
-    search for a fabricated name that happens to equal an unrelated entry's
-    employer name finds that entry's genuine segment and reports the
-    fabrication as recovered, passing a document whose declared identity is
-    entirely made up.
-
-    The rendered document's real name is "Dana Vex"; its one entry's
-    employer is "Foo Bar Ventures". The document checked against it claims
-    the candidate's name is "Foo Bar Ventures" -- a value that never
-    appears anywhere as a name, but is the genuine text of an unrelated
-    entry's heading.
-    """
+    """The name is looked for in the header only. The document claims the name "Foo Bar Ventures",
+    which the page has only as an entry's employer; its real name is "Dana Vex"."""
     rendered = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -570,22 +482,10 @@ def test_name_whose_surname_appears_inside_an_employer_name_still_passes(
 def test_fabricated_section_title_matching_an_employer_is_not_recovered(
     tmp_path: Path,
 ) -> None:
-    """A section's title must be scoped to its own section's region for the
-    same reason identity is scoped to the header: an unscoped search for a
-    fabricated title that happens to equal an entry's employer name finds
-    that entry's genuine segment, and reports a heading that was dropped
-    from the page as fully recovered. Section titles are `critical=False`,
-    so this shows up as a `char_ratio` drop rather than a critical miss --
-    but the realistic form is a renderer losing a "Skills" heading while
-    the word "skills" survives somewhere in a bullet, and the ratio must
-    not report full recovery of a heading that is not on the page.
-
-    The rendered document's real section title is "Experience"; its one
-    entry's employer is "Skills Matrix Group". The document checked
-    against it declares the section title as "Skills Matrix Group" too --
-    a value that never appears anywhere as a title, but is the genuine text
-    of that entry's own heading.
-    """
+    """A section title is looked for in its own section only. The document claims the title "Skills
+    Matrix Group", which the page has only as an employer; its real title is "Experience". Section
+    titles are `critical=False`, so this shows as a lower `char_ratio`, as when a "Skills" heading
+    is lost and the word stands in a bullet."""
     rendered = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -662,18 +562,9 @@ def test_two_sections_with_honest_titles_are_both_recovered(tmp_path: Path) -> N
 
 @pytest.mark.slow
 def test_unrecoverable_section_heading_is_a_critical_failure(tmp_path: Path) -> None:
-    """A section heading is critical because `char_ratio` alone is not a
-    reliable signal for one: it is length-weighted, and a heading is short
-    relative to the bullet text a real multi-entry resume accumulates, so
-    the same fully-missing heading that fails a small document stops
-    crossing the ratio threshold once there is enough other content to
-    dilute it. Twenty entries with substantive bullets is exactly that
-    document -- the ratio alone measures comfortably above the 0.98
-    threshold even with the heading completely gone, which is the whole
-    reason this became a critical field rather than staying a `char_ratio`
-    concern. The heading must be named in the critical-fields finding, not
-    left to whatever `char_ratio` happens to say.
-    """
+    """A section heading is critical because `char_ratio` is weighted by length: with twenty entries
+    of real bullets the ratio stays above 0.98 with the heading gone. The critical-fields finding
+    must name it."""
     doc = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
@@ -750,24 +641,12 @@ def test_missing_phone_is_a_failure(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_every_font_carries_a_tounicode_map(tmp_path: Path) -> None:
-    """Every embedded font must carry a `/ToUnicode` CMap, or copy-pasting
-    text out of the PDF -- which is what a naive parser does, and what
-    anyone pasting a resume's contents into a form does too -- can silently
-    produce the wrong characters even though the glyphs render correctly.
+    """Without a `/ToUnicode` map, text copied out of the PDF can come out as other characters
+    though it looks right.
 
-    Probed on this project's own render: every font here is Type0 with
-    Identity-H encoding (`/BaseFont` ending "-Identity-H"), and `/ToUnicode`
-    lives on the Type0 dictionary itself, not on its `/DescendantFonts`
-    entry -- the descendant carries `/Subtype /CIDFontType0` and no
-    `/ToUnicode` key at all. So the top-level dictionary is checked first,
-    and a descendant is only consulted as a fallback for a font structure
-    this project's own renderer does not currently produce. Likewise,
-    `/Resources` is set directly on every page produced here (confirmed by
-    checking the page's own dictionary against its `/Parent`), never
-    inherited from the page tree -- but a page lacking it directly is not
-    provably impossible in a PDF in general, so the walk up `/Parent` is
-    kept as a fallback rather than assumed away.
-    """
+    Every font rendered here is Type0 with the map on its top-level dictionary, and `/Resources`
+    stands on each page. The descendant font and the page's parents are looked at only as fallbacks
+    for a PDF built otherwise."""
     from pypdf import PdfReader
     from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject
 
@@ -841,18 +720,9 @@ def test_skills_with_substring_siblings_are_all_recovered(tmp_path: Path) -> Non
 
 @pytest.mark.slow
 def test_a_fabricated_skill_matching_no_delimited_item_is_not_recovered(tmp_path: Path) -> None:
-    """Guards the other direction: the delimited-item rule must still
-    reject a value that is a genuine substring of a rendered item but not
-    itself one of the run's items -- "SQ" inside the real "SQL" -- the same
-    way `_matches`'s ownership rule would have (for a different reason),
-    so replacing bare containment with delimited-item equality must not
-    also replace it with a looser containment check of its own.
-
-    Kept to a two-field document (no `Experience` section, no phone) so a
-    two-character miss is large enough, relative to the whole document's
-    declared characters, to cross `_CHAR_RATIO_THRESHOLD` rather than
-    disappearing into rounding.
-    """
+    """A skill must equal one item of the printed list: "SQ" is not recovered from "SQL". The
+    document has two fields only, so that a miss of two characters is enough to cross
+    `_CHAR_RATIO_THRESHOLD`."""
     rendered = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com"),
         sections=[Section(title="Skills", skills=["Python", "PostgreSQL", "SQL"])],

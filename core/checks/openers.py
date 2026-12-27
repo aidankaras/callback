@@ -6,11 +6,11 @@ verb. A summary opens with who the person is, so "Google engineer who ..."
 would put an employer nobody confirmed at the top of the page.
 
 No program can tell every name from every word, so there are three answers. A
-word the cited facts state is fine. One that is spelled as only a name is, that
-is on `KNOWN_NAMES`, or that another stored fact gives as a name, is refused.
-One on `ORDINARY` is passed. Every other capitalised word is reported for the person
-to read, never passed in silence: that is what `unsure` is for, and why both lists can
-stay short.
+word the cited facts state is fine. One that is spelled as only a name is, or that
+is on `KNOWN_NAMES`, is refused. One on `ORDINARY` is passed. Of the rest, one that
+another stored fact gives as a name is refused, and every other capitalised word is
+reported in `unsure` for the person to read, never passed in silence. That is why
+both lists can stay short.
 
 A small first letter settles less than it seems to: "eBay" and "ex-Google" start with
 one. So each hyphened part is judged by itself, and a capital inside a part marks a name

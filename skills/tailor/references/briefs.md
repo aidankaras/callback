@@ -14,7 +14,7 @@ Building a brief is research and judgement, so it happens here, not in
 
 - **`employer`**: material employers publish about how they hire: how-we-hire
   pages, published rubrics, intern-programme pages, from the companies and
-  programmes the user targets (`callback targets list`).
+  programmes the user names or watches.
 - **`career-centre`**: sample resumes and cover letters that university career
   offices publish for this field.
 
@@ -23,7 +23,7 @@ Rules every subagent is given:
 1. **No material about identifiable individuals**: no personal portfolios, no
    profiles, no one's own resume.
 2. **Never fetch LinkedIn, Indeed, Handshake, Workday or Glassdoor**, or a
-   copy of their pages. `callback brief check` fails a brief citing a URL on
+   copy of their pages. The check below fails a brief citing a URL on
    `linkedin.com`, `indeed.com`, `joinhandshake.com`, `myworkdayjobs.com` or
    `glassdoor.com`.
 3. **Cite and date every claim.** A claim no listed source states is dropped.
@@ -55,8 +55,9 @@ exemplars:
 phrases_to_avoid: ["rockstar"]             # added to the built-in list
 ```
 
-Then run `callback brief check <field>`. A brief it cannot read is refused
-before any check runs, with exit code 3: YAML that does not parse, a missing
+Then call the `brief` tool with the field: it runs the check, and refuses a brief that
+fails, with the reasons. No shell command is needed (`callback brief check <field>` is the
+same check). A brief it cannot read is refused before any check runs (exit code 3): YAML that does not parse, a missing
 or unexpected key, a timestamp without a UTC offset, a source URL that is not
 `https://` or has no plain host name, a `field` other than the name the file
 is stored under, or a file reached through a symlink leading out of
@@ -90,7 +91,8 @@ is used.
 
 `build` keeps the last version that passed or only warned, so edit `resume.yaml` itself.
 If the build after your edits fails and you can't fix it, call `put_back` with the job id
-(`callback build --last-passed --job <job-id>`): it puts that version back and builds it.
+(`callback build --last-passed --job <job-id>`): it puts that version back and builds it. The
+edits it replaces are kept in the file `edits_kept` names; say so if any were the user's.
 
 After a build passes or warns, and before the first `copy`, dispatch one subagent on the session's own
 model. Its persona is a hiring manager in that field, holding its claims. Give it the built document and the facts its bullets cite.

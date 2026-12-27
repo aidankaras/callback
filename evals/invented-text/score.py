@@ -6,7 +6,7 @@
 Needs no network and no text: `ragtruth-test.csv` holds ids, offsets and
 verdicts, `ragtruth-enhance.csv` what fuller marks on the same sentences change,
 `ragtruth-spans.csv` the places of the marked passages of both sets,
-`pairs.csv` the synthetic bullets. Every figure in the README stands
+`pairs.csv` the synthetic bullets. Every measured figure in both READMEs stands
 between `<!-- measured:NAME -->` markers and is compared with this output by
 `scripts/check.py`.
 """
@@ -29,8 +29,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 # The pages with measured numbers, and the blocks each must hold.
 PAGES = {
-    ROOT / "README.md": ("headline", "ragtruth", "seen", "rules", "model_line"),
+    ROOT / "README.md": ("headline",),
     HERE / "README.md": (
+        "ragtruth",
         "moved",
         "suited",
         "sentences",
@@ -40,10 +41,14 @@ PAGES = {
         "tasks",
         "parts",
         "implicit",
+        "seen",
+        "rules",
+        "declared",
         "changes",
         "true_forms",
         "wordings",
         "order",
+        "model_line",
         "entailment",
         "model_size",
         "model",
@@ -63,6 +68,13 @@ LIMIT_BOTH = (
     "many passages as the fuller ones. For the fuller ones a language model picked the 58% of "
     "answers that two of their authors reviewed; the rest kept the first marks, so some "
     "inventions are probably still unmarked."
+)
+
+# Ends the front page's block, which uses the fuller marks alone.
+LIMIT_FULLER = (
+    '**Limit:** "caught" counts only inventions that are marked. The first marks miss many. A '
+    "language model then picked 58% of the answers for two people to look at again; the others "
+    "keep the first marks, so some inventions are probably still unmarked."
 )
 
 # The share of new words above which the word-novelty baseline refuses. Chosen
@@ -279,8 +291,10 @@ def blocks(
             for name, text in texts.items()
         }
 
+    on_both = both_marks_blocks(rows, new, spans)
     return {
-        **ending(both_marks_blocks(rows, new, spans), LIMIT_BOTH),
+        **ending({"headline": on_both.pop("headline")}, LIMIT_FULLER),
+        **ending(on_both, LIMIT_BOTH),
         **ending(ragtruth_blocks(rows), LIMIT),
         **pair_blocks(pairs),
     }
@@ -354,10 +368,148 @@ def _suited(marks: dict[str, Sequence[Saved]], spans: Sequence[Saved]) -> str:
     )
 
 
+def _fits(holds: bool, words: str) -> str:
+    """`words`, which say in prose what the numbers beside them show; refused if they don't."""
+    if not holds:
+        raise ValueError(f"the saved verdicts no longer show this: {words}")
+    return words
+
+
+# callback's check on facts that don't declare a percentage (`derived`), as most don't: the skill
+# has Claude write that field rarely. Every fact of `pairs.py` declares one, so the column
+# "shipped" shows what happens when it is there. Nothing else differs between the two.
+ORDINARY = "no_derived"
+
+
+def _headline(rates: dict[str, dict[str, float]], sentences: int, lookup: str) -> str:
+    """The front page's one passage: in a sentence or two what the check is good for, then the
+    resume lines, then the text people marked, by the fuller marks alone.
+
+    The prose is held to the data as the numbers are: `_fits` refuses a claim they don't show."""
+    pairs, more = load(HERE / "pairs.csv"), load(HERE / "more.csv")
+
+    def tally(rows: Iterable[Saved]) -> dict[str, tuple[int, int]]:
+        """Of these lines, how many each detector refused. The two sets share some lines; each
+        counts once."""
+        by_line = {x["bullet"]: x for x in rows}
+        return {
+            d: (sum(int(x[d]) for x in by_line.values()), len(by_line))
+            for d in ("shipped", ORDINARY, "lookup")
+        }
+
+    def lines(
+        rows: Iterable[Saved], *kinds: str, true: bool = False, listed: bool = False
+    ) -> dict[str, tuple[int, int]]:
+        return tally(
+            x
+            for x in rows
+            if x["kind"] in kinds
+            and (x.get("supported", "0") == "1") == true
+            and (x.get("part") == "listed") == listed
+        )
+
+    numbers, tools = lines(pairs, "quantity"), lines(pairs, "tool")
+    phrases = lines(more, *MEANINGS, listed=True)
+    meaning = lines((*pairs, *more), *MEANINGS)
+    near = lines(more, "figure_off")
+    short = lines(pairs, "rounded", "short_name", true=True)
+    percent = lines(pairs, "percent", true=True)
+    misused = lines(more, "percent_direction", "percent_reused")
+    table = ["| The line | callback refused | Plain word lookup refused |", "|---|---|---|"]
+    for label, t in {
+        "**False:** a clearly wrong number": numbers,
+        "**False:** another tool": tools,
+        '**False:** a claim phrase on callback\'s list, such as "led a team"': phrases,
+        '**False:** other words changed who did it, the direction, a "not" or the scope': meaning,
+        "**False:** a number 0.4% off": near,
+        "**True:** a rounded number, or a tool's short name": short,
+        "**True:** a percentage worked out from the fact's two numbers": percent,
+    }.items():
+        cells = " | ".join(f"{t[d][0]} of {t[d][1]}" for d in (ORDINARY, "lookup"))
+        table.append(f"| {label} | {cells} |")
+
+    def refused(detector: str, *kinds: dict[str, tuple[int, int]]) -> float:
+        return sum(k[detector][0] for k in kinds) / sum(k[detector][1] for k in kinds)
+
+    here, there = (refused(d, numbers, tools) for d in (ORDINARY, "lookup"))
+    asked = load(HERE / "entailment.csv")
+    turned = [
+        int(x["entailment"]) for x in asked if x["kind"] in ("direction", "negation", "scope")
+    ]
+    percents = [int(x["entailment"]) for x in asked if x["kind"] == "percent"]
+    doer = [int(x["entailment"]) for x in asked if x["kind"] == "ownership"]
+    caught = {d: _pct(rates[d]["caught"]) for d in ("shipped", "lookup", "novelty")}
+    one = resume_bullets.load()[0]
+    let_in = misused["shipped"][1] - misused["shipped"][0]
+    return "\n".join(
+        [
+            _fits(
+                here > 0.95 and there >= here - 0.02,
+                "The check is good at clearly wrong numbers and swapped tools, and a plain word "
+                "lookup, which only asks whether a number or a capitalised word stands in the "
+                "facts, does as well there.",
+            )
+            + " "
+            + _fits(
+                refused("shipped", meaning) == 0,
+                "Beyond the phrases on its list, it noticed no change of meaning.",
+            ),
+            "",
+            f"**Made-up resume lines.** Templates turned {len(resume_bullets.load())} invented "
+            "facts into lines, some true, some with one thing changed:",
+            "",
+            *table,
+            "",
+            _fits(
+                refused(ORDINARY, phrases) == 1
+                and refused("lookup", phrases) == 0
+                and refused(ORDINARY, short) < 0.1
+                and refused("lookup", short) > 0.9,
+                "callback adds two things to the lookup: it refuses the claim phrases on its "
+                "list, and it lets through most true lines with a rounded number or a tool's "
+                "short name.",
+            )
+            + " "
+            + _fits(
+                refused(ORDINARY, near) == 0 and refused("lookup", near) == 1,
+                "In return it misses a number that is slightly off.",
+            )
+            + " "
+            + _fits(
+                refused(ORDINARY, percent) > 0.9 and refused("shipped", percent) == 0,
+                f'Say your fact has "from {one.a} to {one.b}" and Claude writes "by '
+                f'{round(100 * abs(one.b - one.a) / one.a)}%". callback refuses that, though it is '
+                "right, unless the fact itself allows the percentage to be worked out, and Claude "
+                "is told to write that rarely.",
+            )
+            + f" Where every fact allowed it, callback refused {percent['shipped'][0]} of "
+            f"{percent['shipped'][1]} such true lines, but let through {let_in} of "
+            f"{misused['shipped'][1]} false ones, which gave the right percentage for something "
+            "else or swapped rise and fall.",
+            "",
+            "For comparison, a small open language model, no part of callback, refused "
+            f"{sum(turned)} of {len(turned)} lines with a "
+            f'changed direction, "not" or scope, {sum(doer)} of {len(doer)} where only who did it '
+            f"changed, and {sum(percents)} of {len(percents)} true percentages.",
+            "",
+            f"**Other text.** {sentences:,} sentences that language models wrote for web answers, "
+            "news summaries and business descriptions, not resumes, in which people marked what "
+            f"was invented. Of the sentences with an invention, callback caught "
+            f"**{caught['shipped']}**, the plain lookup {caught['lookup']}, and "
+            f"a rule that only counts new words {caught['novelty']}. "
+            + _fits(
+                lookup == "no better",
+                "With the wrong refusals counted too, callback did no better than the lookup.",
+            ),
+        ]
+    )
+
+
 def both_marks_blocks(
     rows: Sequence[Saved], new: Sequence[Saved], spans: Sequence[Saved]
 ) -> dict[str, str]:
-    """The passages that set the first marks beside the fuller ones, before their limit."""
+    """The passages that use the fuller marks, the front page's alone and the others beside the
+    first ones, before their limit."""
     marks: dict[str, Sequence[Saved]] = {"first": rows, "fuller": remarked(rows, new)}
     by_source = {
         m: {d: answers.by_source(part, d, verdict) for d in COMPARED} for m, part in marks.items()
@@ -386,22 +538,12 @@ def both_marks_blocks(
             lines.append(f"| {label} | " + " | ".join(cells) + " |")
         return "\n".join(lines)
 
-    first, fuller = (sums[m]["shipped"] for m in marks)
-    a, b = (rates[m]["shipped"] for m in marks)
-    chance = [_pct(rates[m][answers.AT_RANDOM]["held"]) for m in marks]
+    lookup = [
+        answers.reading(gap["caught"], gap["unmarked_refused"])
+        for gap in (bounds[m]["shipped-lookup"] for m in marks)
+    ]
     out = {
-        "headline": (
-            f"On {first.sentences:,} sentences written by language models, the check caught "
-            f"**{_pct(a['caught'])}** of the {first.marked:,} in which people had marked an "
-            f"invention, and **{_pct(b['caught'])}** of the {fuller.marked:,} with one after the "
-            f"same answers were marked again, more fully. The others went through. Counting only "
-            f"refusals for a word inside the marked ones, it caught {_pct(a['caught_inside'])} by "
-            f"the first marks and **{_pct(b['caught_inside'])}** by the fuller ones. Of the "
-            f"{first.flags:,} sentences it refused, **{_pct(a['held'])}** held a marked invention "
-            f"by the first marks and **{_pct(b['held'])}** by the fuller ones; as many refusals "
-            f"placed at random in the same answers would have held one {chance[0]} and "
-            f"{chance[1]} of the time."
-        ),
+        "headline": _headline(rates["fuller"], sums["fuller"]["shipped"].sentences, lookup[1]),
         "moved": _moved(rows, marks["fuller"]),
         "suited": _suited(marks, spans),
         "ragtruth": table({"caught": "Caught", "held": "Refusals that held one"}),
@@ -441,14 +583,10 @@ def both_marks_blocks(
                 for k in ("caught", "held", "unmarked_refused")
             ]
             lines.append(f"| {label} | {m} | " + " | ".join(cells) + " |")
-    words = [
-        answers.reading(gap["caught"], gap["unmarked_refused"])
-        for gap in (bounds[m]["shipped-lookup"] for m in marks)
-    ]
     lines += [
         "",
-        f"Against the plain lookup, by the rule set beforehand: {words[0]} on the first marks, "
-        f"{words[1]} on the fuller ones.",
+        f"Against the plain lookup, by the rule set beforehand: {lookup[0]} on the first marks, "
+        f"{lookup[1]} on the fuller ones.",
     ]
     out["differences"] = "\n".join(lines)
     return out
@@ -622,6 +760,8 @@ MEANINGS = {
 
 def more_blocks(pairs: Sequence[Saved], more: Sequence[Saved]) -> dict[str, str]:
     """What the check sees in every wording tried, and what its extra rules save and let in."""
+    saved_by_a_rule = {kind for kind, _, _ in RULES}
+    forms = [x for x in pairs if x["supported"] == "1" and x["kind"] in saved_by_a_rule]
 
     def tally(rows: Iterable[Saved], detector: str) -> str:
         # The two sets share some bullets; each counts once.
@@ -675,6 +815,12 @@ def more_blocks(pairs: Sequence[Saved], more: Sequence[Saved]) -> dict[str, str]
         "seen": "\n".join(seen),
         "wordings": "\n".join(words),
         "rules": "\n".join(rules),
+        "declared": (
+            "Of the true bullets with a worked-out percentage, a rounded figure or a short name, "
+            f"callback refuses {tally(forms, 'shipped')} when each fact declares its percentage, "
+            f"and {tally(forms, ORDINARY)} when none does. The lookup refuses "
+            f"{tally(forms, 'lookup')}."
+        ),
     }
 
 

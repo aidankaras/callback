@@ -39,7 +39,7 @@ from core.copyout import (
 from core.draftcheck import CONTACT, left_out, refusals
 from core.factscmd import add_from_file, confirm
 from core.gates import run_gates
-from core.paths import ensure_home
+from core.paths import ensure_home, write_private_bytes
 from core.profile.models import Fact, FactKind, Provenance, Trust
 from core.profile.store import load_facts
 from core.render.typst import render
@@ -1151,10 +1151,14 @@ def test_the_last_version_that_passed_is_kept_and_put_back(
     ):
         assert main(["build", str(_document(home, doc)), "--job", JOB]) == 2
         assert (draft.parent / "passed.yaml").read_bytes() == second
-        assert (draft / "resume.yaml").read_bytes() != second
+        failed = (draft / "resume.yaml").read_bytes()
+        assert failed != second
         assert back()
         assert (draft / "resume.yaml").read_bytes() == second
         assert copy_out(JOB, built).pdf.is_file()
+    # Both times the same failed edits: one copy.
+    assert [p.read_bytes() for p in draft.parent.glob("replaced*")] == [failed]
+    assert "the version this replaced is kept in" in capsys.readouterr().out
     # A template put over the draft is another document: there is nothing of it to go back to.
     assert main(["template", "save", JOB, "--name", "mine"]) == 0
     assert main(["template", "use", "mine", "--job", JOB, "--overwrite"]) == 0
@@ -1162,6 +1166,82 @@ def test_the_last_version_that_passed_is_kept_and_put_back(
     capsys.readouterr()
     assert main(["build", "--last-passed", "--job", "other"]) == 3
     assert "no version of 'other' has passed yet" in capsys.readouterr().err
+
+
+@pytest.mark.slow
+def test_putting_a_version_back_loses_no_edit(
+    built: Path,
+    home: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Mutations: write over an earlier copy, drop the copy, take it before the build runs,
+    replace the document before the build is known to run, keep nothing when another file is
+    built, or keep a copy of that file's own last version -- each fails."""
+    from core.mcp_server import ToolError, put_back
+    from core.mcp_server import build as mcp_build
+    from core.profile.store import load_facts, save_facts
+
+    job = home / "outputs" / JOB
+    document, good = job / "draft" / "resume.yaml", (job / "passed.yaml").read_bytes()
+    assert put_back(JOB)["edits_kept"] is None
+    for n, edit in ((1, b"not: built yet\n"), (2, b"never: built either\n")):
+        document.write_bytes(edit)
+        kept = Path(cast("str", put_back(JOB)["edits_kept"]))
+        assert kept.name == ("replaced.yaml" if n == 1 else "replaced-2.yaml")
+        assert (kept.read_bytes(), document.read_bytes()) == (edit, good)
+    assert (job / "replaced.yaml").read_bytes() == b"not: built yet\n"
+
+    # An edit saved while the build runs is kept too, and a late failure says where.
+    from core import buildcmd
+
+    def saves_meanwhile(*args: Any, **kwargs: Any) -> Any:
+        document.write_bytes(b"saved: during the build\n")
+        return run_gates(*args, **kwargs)
+
+    full: list[Path] = []
+
+    def full_disk(path: Path, data: bytes) -> None:
+        if path in full:
+            raise OSError("no space left")
+        write_private_bytes(path, data)
+
+    monkeypatch.setattr(buildcmd, "run_gates", saves_meanwhile)
+    kept = Path(cast("str", put_back(JOB)["edits_kept"]))
+    assert (kept.name, kept.read_bytes()) == ("replaced-3.yaml", b"saved: during the build\n")
+    monkeypatch.setattr(buildcmd, "write_private_bytes", full_disk)
+    for path in (document, job / "passed.yaml"):
+        full[:] = [path]
+        document.write_bytes(b"saved: during the build\n")
+        with pytest.raises(ToolError, match=r"version being replaced is kept in .*replaced-3\."):
+            put_back(JOB)
+    monkeypatch.undo()
+    monkeypatch.setenv("CALLBACK_HOME", str(home))
+
+    # Another file built in the draft's place is no different.
+    document.write_bytes(b"fourth: edit\n")
+    elsewhere = tmp_path / "mine.yaml"
+    for n, said in ((1, "replaced-4.yaml"), (2, "")):
+        elsewhere.write_bytes(good + b"\n" * n)
+        assert main(["build", str(elsewhere), "--job", JOB]) == 0
+        out = capsys.readouterr().out
+        # The second time the draft is only the copy of the file the person changed.
+        assert ("the version this replaced is kept in" in out) == bool(said) and said in out
+    assert (job / "replaced-4.yaml").read_bytes() == b"fourth: edit\n"
+    assert not (job / "replaced-5.yaml").exists()
+    document.write_bytes(b"fifth: edit\n")
+    assert Path(cast("str", mcp_build(str(elsewhere), JOB)["edits_kept"])).name == "replaced-5.yaml"
+
+    # With no confirmed fact left nothing can be built, so nothing is replaced.
+    document.write_bytes(b"third: edit\n")
+    before = {p: p.read_bytes() for p in job.rglob("*") if p.is_file()}
+    save_facts(
+        {k: f.model_copy(update={"retired_on": date(2026, 1, 1)}) for k, f in load_facts().items()}
+    )
+    with pytest.raises(ToolError):
+        put_back(JOB)
+    assert {p: p.read_bytes() for p in job.rglob("*") if p.is_file()} == before
 
 
 @pytest.mark.slow
@@ -1312,6 +1392,7 @@ def test_every_step_of_the_guided_path_has_a_tool() -> None:
         "profile --pages": "page_limit",
         "brief show": "brief",
         "brief list": "brief",
+        "brief check": "brief",
         "template list": "template_list",
         "template use": "template_use",
         "template save": "template_save",
@@ -1320,13 +1401,13 @@ def test_every_step_of_the_guided_path_has_a_tool() -> None:
         "copy": "copy",
     }
     typed_by_the_person = ("facts confirm", "facts retire", "delete-all")
-    # The brief's own check is for writing a brief, and enriching facts comes later.
-    off_the_path = ("brief check", "facts github")
+    # Enriching facts from GitHub comes later.
+    off_the_path = ("facts github",)
     for name in ("SKILL.md", "references/first-run.md", "references/read-again.md",
                  "references/reusing.md", "references/briefs.md"):  # fmt: skip
         page = " ".join((folder / name).read_text(encoding="utf-8").split())
         for said in re.findall(r"`callback ([a-z][^`]*)`", page):
-            if said.startswith((*typed_by_the_person, *off_the_path, "targets")):
+            if said.startswith((*typed_by_the_person, *off_the_path)):
                 continue
             tool = next((t for c, t in tools.items() if said.startswith(c)), None)
             assert tool and f"`{tool}`" in page, (name, said)

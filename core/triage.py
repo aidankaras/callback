@@ -1,42 +1,37 @@
 """Whether a posting is worth applying to, before any tailoring is done.
 
-**Eligibility** reads the posting's own words for the requirements that
-silently end an application -- a refusal to sponsor, a citizenship or
-clearance requirement, a graduation window -- and compares each with the
-candidate's `Profile`. Every finding quotes the sentence it came from, and
-has one of three levels:
+**Eligibility** reads the posting's own words for requirements that can rule
+the candidate out (sponsorship, citizenship, clearance, graduation date, degree,
+term, length, experience) and compares each with their `Profile`. Every finding
+quotes the words it came from, and has one of three levels:
 
-- `knockout` -- the posting excludes this candidate as stated.
-- `unknown` -- it states a requirement the profile says nothing about, so
-  it is a question for the candidate, never a guess.
-- `stretch` -- a graduate degree or several years of experience asked for;
-  reachable, and worth knowing before spending effort.
+- `knockout`: the posting excludes this candidate as stated.
+- `unknown`: the posting and the profile don't settle it, so it is a question
+  for the candidate, never a guess.
+- `stretch`: it may still be reachable, such as a graduate degree or several
+  years of experience asked for.
+
+This is advice; nothing here gates a document. A knockout sinks a posting to the
+end of the list, so a mention, a refusal or a preference must not be read as a
+requirement: "we do sponsor visas" is not a refusal to sponsor.
 
 A degree sentence that names the candidate's own level among others
 ("pursuing a BS, MS or PhD", "juniors, seniors or PhD students") admits
 them, and clears any degree finding from another sentence: postings also
 mention degrees in passing ("join our team of PhD students"). One naming
-only higher levels is a stretch, with its own reason when it is about
-current students of them ("PhD candidates"). It is a knockout only when it
-also states a requirement ("must", "required", "only") with no negation and
-no hedge ("Open to current PhD students only"): a knockout hides a posting,
-so a mention, a refusal ("not open to PhD students") or a preference must
-never be read as one.
-
-The rules read negation: "we do sponsor visas" is not a refusal, and on a
-live board it was the only sponsorship sentence present. This is advice.
-Nothing here gates a document.
+only higher levels is a stretch. It is a knockout only when it is about current
+students of them and states a requirement ("must", "required", "only") with no
+negation and no hedge: "Open to current PhD students only", but not "not open to
+PhD students".
 
 **Ranking** orders stored postings by how much of what they ask for the
 candidate can evidence, and by how fresh they are, with knockouts last.
 Coverage counts only technologies the alias table recognises in the
 posting, backed by the candidate's confirmed facts, so it is a signal, not a
-judgement of fit; the skill weighs the rest. For ranking it is shrunk
-toward zero by `COVERAGE_PRIOR` phantom technologies the candidate lacks:
-most postings name zero to two recognised technologies, so a plain ratio put
-every posting that named one the candidate has at a perfect score, and on a
-real board most of the list tied at the top. Shrunk, "4 of 4" (0.67)
-outranks "1 of 1" (0.33).
+judgement of fit. For ranking it is shrunk toward zero, by adding
+`COVERAGE_PRIOR` technologies the candidate lacks to those asked for. As a plain
+ratio, a posting that names one technology the candidate has would score as high
+as one that names four. Shrunk, "4 of 4" (0.67) outranks "1 of 1" (0.33).
 """
 
 from __future__ import annotations
@@ -123,18 +118,17 @@ _BETWEEN = re.compile(r"\bbetween\b", re.IGNORECASE)
 _LATEST = re.compile(r"\b(?:by|before|no later than|prior to|on or before)\b", re.IGNORECASE)
 _EARLIEST = re.compile(r"\b(?:after|on or after|from|starting|since)\b", re.IGNORECASE)
 _YEAR = re.compile(r"\b(20\d\d)\b")
-# Year-of-study and college words count as undergraduate only in a list
-# ("juniors, seniors or PhD students", "a four-year university or PhD
-# program"): an admitting match clears every degree finding in the posting,
-# so "a PhD program at an accredited university" or "senior engineers" must
-# not count. A singular year word is often an adjective ("junior or senior
-# engineers"), so a list of them followed by a colleague noun does not count.
-# The test is that denylist rather than an allowlist ending in "student"
-# because the two errors cost differently: a false admission leaves a posting
-# on the list, while a missed one can make a knockout of "a rising junior or
-# senior, or a current PhD student" and hide a posting the candidate qualifies
-# for. Several colleague words are also adjectives ("software engineering
-# majors"), so one followed by a student noun in the same clause does not count.
+# Which words name an undergraduate. An admitting match clears every degree
+# finding in the posting, so "a PhD program at an accredited university" and
+# "senior engineers" must not match: a bare year of study counts only in a list
+# ("juniors, seniors or PhD students"). A singular year word is often an
+# adjective ("junior or senior engineers"), so a list of them followed by a
+# colleague noun doesn't count, unless a student noun follows in the same clause
+# ("software engineering majors").
+# Colleague nouns are listed, rather than "student" required, because the two
+# errors cost differently: a false admission leaves a posting where it is, while
+# a missed one can make a knockout of "a rising junior or senior, or a current PhD
+# student", which the candidate qualifies for.
 _LIST_SEP = r"\s*(?:,\s*(?:or\b|and\b)?|/|or\b|and\b)\s*"
 _RANK_WORD = r"(?:juniors?|seniors?|sophomores?|staff|principal|lead|mid-level)"
 _COLLEAGUE = (
@@ -189,10 +183,9 @@ _SEASON_WORD = r"(?:summer|fall|autumn|winter|spring)"
 _SEASON_GROUP = re.compile(
     rf"\b{_SEASON_WORD}(?:\s*(?:/|,|&|\bor\b|\band\b|[-\u2013])\s*{_SEASON_WORD})*\b", re.I
 )
-# A season word names a term only beside something that makes it one -- a
-# year, a term word, or a bracket holding nothing else -- so "Fall Risk
-# Analytics", "Spring Street", "(Spring Boot)" and "(Java/Spring)" do not,
-# while "Winter/Spring 2027" and "(Summer or Winter)" do.
+# A season word names a term only beside a year or a term word, or alone in a
+# bracket: "Winter/Spring 2027" and "(Summer or Winter)" do; "Fall Risk
+# Analytics", "Spring Street", "(Spring Boot)" and "(Java/Spring)" do not.
 _TERM_AFTER = re.compile(
     r"\s*(?:20\d\d\b|'\d\d\b|semesters?\b|terms?\b|sessions?\b|cycles?\b|cohorts?\b"
     r"|intern\w*|co-?ops?\b|placements?\b|analysts?\b)",
@@ -208,18 +201,17 @@ _DURATION = re.compile(
     r"[\s-]*(?P<unit>weeks?|months?)\b",
     re.I,
 )
-# A length is the role's only when the sentence attributes it to the role, not
-# when it merely sits near a role word: "a 24-week internship" and "the
-# internship runs 6 months" state one; "6 months of Python experience", "a
-# 1-week orientation program" and "a 24-month master's program" do not. This
-# reading decides a knockout only; the downgrade a fitting length gives reads
-# far more loosely (`_fitting_length`), because the two errors cost differently.
+# A length can raise a finding only when the sentence attributes it to the role:
+# "a 24-week internship" and "the internship runs 6 months" do; "6 months of
+# Python experience", "a 1-week orientation program" and "a 24-month master's
+# program" do not. `_fitting_length`, which can only soften a finding, reads far
+# more loosely.
 _ROLE_NOUN = r"(?:internships?|co-?ops?|placements?|fellowships?)"
 _PROGRAM = r"(?:programmes?|programs?)"
-# The length names the role: "a 24-week internship", "a six-month-long
-# internship", "a 6-month full-time paid internship". The words between are
-# modifiers, so a preposition, article or pronoun there ends it ("6 months of
-# internship experience", "2 weeks before internship start"). A role word
+# The first form: the length stands before the role ("a 24-week internship", "a
+# six-month-long internship", "a 6-month full-time paid internship"). The words
+# between are modifiers, so a preposition, article or pronoun there ends it ("6
+# months of internship experience", "2 weeks before internship start"). A role word
 # followed by one of `_ADJUNCT` modifies that noun instead ("6 months
 # internship experience"). "intern" counts only in "intern program", so "a
 # 1-week intern bootcamp" is not the role. "program" alone counts only straight
@@ -244,13 +236,13 @@ _LENGTH_NAMES_ROLE = re.compile(
     re.I,
 )
 _HEDGE_WORDS = r"up to|typically|usually|approximately|about|around|roughly|between"
-# The role is the subject and the length its predicate: "the internship will
-# be 10 weeks", "internships are offered for 6 months", "the internship lasts a
-# minimum of 6 months", "Internship (6 months)", "Duration of internship - 24
-# weeks", or a line opening "Duration:". Only the words in `_LINK_WORDS` may
-# come between, and a hedge among them makes the length a stretch. "interns"
-# is never the subject: "the notice period for interns is 2 weeks" and "our
-# interns are 6 months from graduation" are lengths of something else.
+# The second form: the role or a label stands before the length ("the internship
+# will be 10 weeks", "the internship lasts a minimum of 6 months", "Internship (6
+# months)", "Duration of internship - 24 weeks", "Duration: 10 weeks"). Only the
+# words in `_LINK_WORDS` may come between, and a hedge among them makes the length
+# a stretch. "interns" is never the subject: "the notice period for interns is 2
+# weeks" and "our interns are 6 months from graduation" are lengths of something
+# else.
 _LINK_WORDS = (
     rf"{_HEDGE_WORDS}|at least|will|would|can|may|be|is|are|runs?|running|lasts?|lasting"
     r"|spans?|spanning|takes?|place|scheduled|offered|for|over|of|from|a|the|full|minimum"
@@ -310,27 +302,25 @@ class Tier(BaseModel):
 
     A posting belongs to the first tier whose `criteria` match
     `"<company> | <title> | <location>"`, so a tier can name a city as well as
-    a kind of role. The line includes the company, so a short include term can
-    place a posting through its company name ("AI Corp | Accountant" lands in
-    an `ai` tier); a tier `exclude` is the remedy. `prefer` uses the same term
-    syntax and orders postings inside the tier, ahead of the score."""
+    a kind of role. A short include term can also match the company's name ("AI
+    Corp | Accountant" lands in an `ai` tier); a tier `exclude` is the remedy.
+    `prefer` uses the same term syntax and orders postings inside the tier, ahead
+    of the score."""
 
     model_config = {"extra": "forbid", "frozen": True}
 
-    # Stripped before the reserved-name and uniqueness checks see it, so " other "
-    # and "ai " are the names they look like.
+    # Stripped before the reserved-name and uniqueness checks see it.
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     criteria: Criteria
     prefer: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _terms_can_match(self) -> Tier:
-        """A term with no word character cannot do what it says, so it is refused.
-        A blank or `*` term is skipped by `Criteria` and matches nothing, which
-        leaves an `include` or `require` of only such terms matching no posting;
-        punctuation such as `|` matches the " | " separators every tier line
-        holds, so it matches every posting, and as an `exclude` it empties the
-        tier. Either way the tier's postings land somewhere else silently."""
+        """Refuse a term with no letter or digit, which would move postings to
+        another tier silently. `Criteria` skips a blank or `*` term, so an `include`
+        of only such terms matches no posting. `|` matches the separators in every
+        tier line, so it matches every posting, and as an `exclude` empties the
+        tier."""
         if self.name.casefold() == OTHER_TIER:
             raise ValueError(f"tier name {OTHER_TIER!r} is reserved for postings in no tier")
         for where, terms in (
@@ -352,13 +342,11 @@ OTHER_TIER = "other"
 
 class Profile(BaseModel):
     """What is known about the candidate apart from their facts: what
-    eligibility is judged against, each field of which may be unknown, and how
-    many pages their resume may run to.
+    eligibility is judged against, each field of which may be unknown, their
+    ranking tiers, and how many pages their resume may run to.
 
     One page is the default because it is the convention for a student or a
-    candidate early in a career, who are most of the people writing a resume
-    for the first time; someone with more roles than a page holds sets it
-    themselves."""
+    candidate early in a career."""
 
     model_config = {"extra": "forbid", "frozen": True}
 
@@ -407,7 +395,7 @@ class Eligibility:
 
 
 class ProfileError(ValueError):
-    """The eligibility profile cannot be read; a `ValueError`, as callers expect."""
+    """The profile cannot be read."""
 
 
 def load_profile() -> Profile:
@@ -432,7 +420,7 @@ def _is_citizen(auth: str) -> bool:
 
 
 def _unsure_citizen(auth: str) -> bool:
-    """A bare "citizen" says whose citizenship nowhere, so it is a question."""
+    """A bare "citizen" doesn't say of which country, so it is a question."""
     return " ".join(auth.casefold().strip(" .").split()) in {"citizen", "citizenship"}
 
 
@@ -440,16 +428,13 @@ def _grad_bounds(sentence: str) -> tuple[str | None, str | None] | None:
     r"""The graduation window a sentence allows, as `(earliest, latest)` months,
     either of which is None when that side is open.
 
-    Direction decides the shape. "graduating by June 2027" and "must graduate
-    no later than December 2026" bound only the late side: a candidate who
-    finishes sooner qualifies, and reading those as a closed window at the
-    stated month knocked them out. "after May 2026" bounds only the early
-    side. Two dates, or none of these words, is a closed window.
+    "graduating by June 2027" bounds only the late side: a candidate who
+    finishes sooner qualifies. "after May 2026" bounds only the early side. Two
+    dates, or none of these words, is a closed window.
 
-    A bare year counts only where it belongs to the graduation itself --
-    "class of 2027", "graduating in 2027" -- because any `20\d\d` in a
-    sentence that merely mentions graduates is not a requirement: "we have
-    hired new graduates every year since 2015" bounded everyone out of a role.
+    A bare year counts only where it belongs to the graduation itself ("class
+    of 2027", "graduating in 2027"). "We have hired new graduates every year
+    since 2015" states no requirement.
     """
     months = iso_month_dates(sentence)
     if months:
@@ -479,9 +464,9 @@ def _candidate_grad(graduation: str) -> str | None:
 
 def _refuses(sentence: str) -> bool:
     """Whether `sentence` refuses sponsorship somewhere an offer does not cover.
-    Judged by span, not by sentence: in a posting with no sentence breaks the
-    whole text is one sentence, and "we sponsor some roles" early on must not
-    erase "we cannot sponsor this one" later."""
+    Judged by span, not by sentence: a posting with no sentence breaks is one
+    sentence, where "we sponsor some roles" must not erase "we cannot sponsor
+    this one"."""
     offers = [m.span() for m in _OFFERS_SPONSORSHIP.finditer(sentence)]
     return any(
         not any(a < end and start < b for a, b in offers)
@@ -575,19 +560,16 @@ def _fitting_length(sentence: str, max_weeks: int) -> str | None:
     label opens; None when there is none.
 
     Deliberately loose. A false fitting length only turns a duration knockout
-    into a stretch whose reason quotes this clause, so the posting stays
-    visible and the reader can see what was read; a missed one leaves the
-    knockout standing and hides the posting. So none of `_role_lengths`'
+    into a stretch whose reason quotes this clause, so the reader can see what was
+    read; a missed one leaves the knockout standing. So none of `_role_lengths`'
     attribution checks apply: "Interns receive 2 weeks of paid time off" counts
-    as fitting, as does "Duration: 10 weeks starting June". The role word must
-    sit inside the quoted clause, so tag-stripped HTML that reads as one long
-    sentence does not let a role word anywhere vouch for a length anywhere.
+    as fitting. The role word must sit inside the quoted clause, because HTML
+    without its tags can read as one long sentence, where a role word would
+    otherwise vouch for any length.
 
-    Every fitting length `_role_lengths` reads counts too, quoted from its role
-    word: a role word more than `_QUOTE_REACH` characters before its length
-    ("The internship is typically offered for a period of about 10 weeks") is
-    outside the clause quoted here, and a reader looser than the knockout
-    reader must not miss what the knockout reader sees."""
+    A fitting length that `_role_lengths` reads counts too, quoted from its role
+    word, which may stand more than `_QUOTE_REACH` characters before the length
+    ("The internship is typically offered for a period of about 10 weeks")."""
     for m in _DURATION.finditer(sentence):
         if _weeks(m.group("hi") or m.group("lo"), m.group("unit")) > max_weeks:
             continue
@@ -641,8 +623,7 @@ def check_eligibility(text: str, profile: Profile, *, title: str | None = None) 
     allowed = set(profile.seasons)
     title = _title_of(text) if title is None else title
     # The title is the employer's own statement of the term, so it alone can
-    # knock a posting out; the body only raises a stretch. A knockout hides a
-    # posting, so it needs a season stated as one, not a word that might be one.
+    # knock a posting out; a season in the body only raises a stretch.
     if allowed:
         named = frozenset[str]().union(*(term for _, term in _season_terms(title)))
         if named - allowed or _OFF_CYCLE.search(title):
@@ -713,11 +694,9 @@ def check_eligibility(text: str, profile: Profile, *, title: str | None = None) 
                 add(
                     "degree", "stretch", sentence, who if students else "asks for a graduate degree"
                 )
-        # A graduation date names seasons too ("graduating in Fall 2027 or
-        # Spring 2028"); those inside one are the graduation rule's to judge,
-        # not a term. Only those: "graduate students for our Fall 2027 cohort"
-        # names a term, and a list joined by tags reads as one sentence, so
-        # "Fall 2027 internship" can sit beside "graduate degree" in it.
+        # A season inside a graduation date ("graduating in Fall 2027 or Spring
+        # 2028") is not a term. One elsewhere in the sentence is: "graduate
+        # students for our Fall 2027 cohort".
         dates = [m.span() for m in _GRAD_DATE.finditer(sentence)]
         terms = [
             term for at, term in _season_terms(sentence) if not any(a <= at < b for a, b in dates)
@@ -769,11 +748,8 @@ def rank(
 ) -> list[Ranked]:
     """`postings`, best first: knockouts last, then by the profile's tiers in
     order, then a tier's preferred postings, then by evidenced coverage and
-    freshness.
-
-    The order is lexicographic, not a weighted sum: a tier is a strict
-    preference, and a weight would let a strong posting in a later tier
-    outrank a weak one in an earlier tier."""
+    freshness. A tier is a strict preference: no score lifts a posting above one
+    in an earlier tier."""
     evidenced = {canonicalize(e) for f in facts.values() if f.selectable() for e in f.entities}
     preferred = [Criteria(include=list(t.prefer)) if t.prefer else None for t in profile.tiers]
     ranked: list[tuple[tuple[bool, int, bool, float], Ranked]] = []
@@ -821,9 +797,8 @@ def fit(text: str, profile: Profile, facts: Mapping[str, Fact]) -> Fit:
     that confirmed facts back.
 
     Each evidenced technology carries the ids of the facts that state it, which
-    are the facts a bullet about it may cite. A technology the alias table does
-    not know is not counted either way: the same rule the ranking uses, so a
-    posting's prose cannot inflate or dilute its own coverage.
+    are the facts a bullet about it may cite. As in the ranking, a technology the
+    alias table does not know is not counted either way.
     """
     backing: dict[str, list[str]] = {}
     for fid, entry in sorted(facts.items()):
@@ -844,8 +819,7 @@ def gaps(
     postings: Sequence[Found], profile: Profile, facts: Mapping[str, Fact]
 ) -> list[tuple[str, int]]:
     """Technologies the eligible postings name that confirmed facts do not back,
-    most frequent first. A posting the candidate is excluded from is left out:
-    what only it asks for is not worth learning for this search."""
+    most frequent first. A posting the candidate is excluded from is left out."""
     evidenced = {canonicalize(e) for f in facts.values() if f.selectable() for e in f.entities}
     counts: dict[str, int] = {}
     for posting in postings:

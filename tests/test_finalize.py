@@ -170,8 +170,8 @@ def _cut_last_entry(home: Path) -> None:
 
 
 def test_a_write_after_the_ledger_was_cut_short_is_refused(home: Path) -> None:
-    """Appending used to rebuild the head from the shortened file, so the next
-    apply, refresh or void erased the evidence of the cut. Mutation: skip the
+    """Appending rebuilds the head, which on a shortened file would erase the evidence of
+    the cut. Mutation: skip the
     check before appending -- the second `record_event` succeeds and
     `verify_ledger` reads as intact."""
     _built(home, "a")

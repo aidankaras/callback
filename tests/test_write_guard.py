@@ -979,7 +979,7 @@ def test_an_acting_find_or_a_recursive_copy_above_the_home_is_refused(
         "rm -rf {parent}/project",
         "cp notes.md {parent}/project/",
         "du -sh {parent}",
-        # Review found these refused by the first version of the parent rule.
+        # Commands that read a folder above, or put a file into it.
         "find {parent} -name '*.md'",
         "cp notes.txt {parent}",
         "mv build.log {parent}/",

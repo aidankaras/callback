@@ -1,34 +1,19 @@
-"""Typst rendering with the determinism guarantees the gates depend on.
+"""Rendering a resume to PDF with Typst, the same bytes for the same input.
 
-Every layout gate planned after this one measures the produced PDF, so the
-same input must produce the same bytes on any machine that runs it. Three
-things are pinned here because each one, left unpinned, was observed to
-break that guarantee in practice rather than merely in theory:
+The gates measure the PDF, so it must not depend on the machine or the time:
 
-- System fonts are ignored (`ignore_system_fonts=True`) and the vendored
-  family in `templates/fonts/` is passed explicitly via `font_paths`. A
-  requested font that isn't found otherwise falls back to whatever the
-  compiling machine happens to have installed under a similar name, which
-  changes glyph widths and therefore line breaks with no error raised at
-  all — this shifted content 6.7pt in one observed case.
-- Every compiler warning is treated as a hard failure (`compile_with_warnings`,
-  not `compile`). A font substitution is reported as a warning, not an
-  error, so treating warnings as advisory would let the exact failure mode
-  above back in silently. There is no warning this renderer considers safe
-  to ignore, because every one of them means the compiler did something
-  other than what the template asked for.
-- The document's embedded timestamp is fixed (`timestamp=0`) rather than
-  left to wall-clock time. Typst's default embeds `CreationDate` at
-  one-second resolution, so two renders of byte-identical input made a
-  second apart otherwise hash differently — a guarantee this module exists
-  to provide, not an incidental nice-to-have.
+- System fonts are ignored and the family in `templates/fonts/` is passed by
+  path. Otherwise a font that isn't found falls back to one the machine has,
+  which changes glyph widths and line breaks.
+- Any compiler warning is a failure. Typst reports a font substitution as a
+  warning, not an error.
+- The embedded timestamp is fixed (`timestamp=0`). Typst's default is the current
+  time in whole seconds, so two renders a second apart would differ.
 
-`hyphenate: false` is set in `templates/resume.typ` itself, not here: a
-justified, hyphenated line break ("infra-" / "structure") can silently split
-a keyword a downstream text match depends on, so `render` also verifies no
-extracted line ends in a hyphen is left to the caller's tests rather than
-enforced unconditionally here, since a legitimate compound word ending a
-line at the page margin is not itself a defect in the renderer.
+Hyphenation is off in `templates/resume.typ`: a break such as "infra-" /
+"structure" would split a keyword that a text match depends on. `render` doesn't
+check for a line ending in a hyphen, since a compound word can end one;
+`tests/test_render.py` checks it on a sample.
 """
 
 from __future__ import annotations
@@ -51,20 +36,14 @@ DEFAULT_FONT = "Libertinus Serif"
 
 
 class RenderError(RuntimeError):
-    """Raised when rendering is not provably deterministic.
-
-    Covers both a fatal compiler warning (most often an unresolved font,
-    hence callers matching on `"font"`) and a compiled PDF whose embedded
-    font doesn't actually match what was requested.
-    """
+    """Raised when Typst warned about anything, or the PDF doesn't embed the font
+    that was asked for."""
 
 
 @dataclass(frozen=True)
 class RenderResult:
-    """A successful render: the bytes, the source that produced them, and
-    the font families actually embedded — the last of which is how a
-    silent font substitution gets caught even if the compiler emitted no
-    warning for it."""
+    """A successful render: the bytes, the source that produced them, and the
+    names of the fonts embedded."""
 
     pdf_bytes: bytes
     typst_source: str
@@ -82,9 +61,8 @@ def _contact_line(doc: ResumeDoc) -> str:
 
 
 def _dates(start: str | None, end: str | None) -> str:
-    # An en dash, the typographic range mark. The round-trip gate still
-    # declares the span with a hyphen: its extractor folds every dash to one
-    # (`core.checks.naive_extract._DASHES`) before comparing.
+    # An en dash. The round-trip gate declares the span with a hyphen, and its
+    # extractor folds every dash to one (`core.checks.naive_extract._DASHES`).
     if start and end:
         return f"{start} \u2013 {end}"
     return start or end or ""
@@ -123,26 +101,17 @@ def _payload(doc: ResumeDoc) -> dict[str, object]:
 def build_source(doc: ResumeDoc, *, font_family: str = DEFAULT_FONT) -> str:
     """Render the document's data into a standalone Typst source file.
 
-    The template is imported by a root-relative path (`/templates/...`) —
-    Typst's own path syntax, where a leading `/` means "from the project
-    root" and is unrelated to an OS-absolute path — so the source compiles
-    correctly regardless of where its bytes are handed to the compiler from.
-    `render` passes this source directly as bytes rather than writing it to
-    a file first, precisely so the caller's output path (which may be
-    anywhere, e.g. a pytest temp directory) never has to sit inside that
-    project root itself; only the source and the vendored fonts do. The
-    data is passed through as a JSON literal decoded at compile time rather
-    than interpolated field-by-field, so a value containing a quote or a
-    Typst markup character can't break the generated source.
+    In the import path, Typst reads a leading `/` as "from the project root".
+    The source is handed to the compiler as bytes, so neither it nor the output
+    has to lie inside that root. The data goes in as one JSON literal, decoded at
+    compile time, so a quote or a Typst markup character in a value can't break
+    the source.
     """
     data = json.dumps(_payload(doc), ensure_ascii=False)
     return (
         '#import "/templates/resume.typ": resume\n'
-        # `json(bytes(...))`, not `json.decode(...)`: the pinned typst
-        # 0.15.0 removed `json.decode` — `json` is a plain function there,
-        # and calling it on a `bytes` value is how a string is parsed
-        # in-place rather than read from a file. Don't "simplify" this back
-        # to `.decode`; it doesn't exist in this version and never ran.
+        # `json` parses `bytes` and would read a string as a file's path.
+        # `json.decode` does not exist in the pinned typst 0.15.0.
         f"#let data = json(bytes({json.dumps(data)}))\n"
         "#resume(identity: data.identity, summary: data.summary, sections: data.sections, "
         f'font: "{font_family}")\n'
@@ -152,16 +121,7 @@ def build_source(doc: ResumeDoc, *, font_family: str = DEFAULT_FONT) -> str:
 def render(doc: ResumeDoc, out_pdf: Path, *, font_family: str = DEFAULT_FONT) -> RenderResult:
     """Render `doc` to `out_pdf` and return the bytes, source, and embedded fonts.
 
-    Raises `RenderError` if the compiler reported any warning, or if the
-    embedded font family doesn't match `font_family` — see the module
-    docstring for why both checks exist independently of each other. The
-    embedded-family check is a name match, not an identity check: a
-    different font that happens to share the family name would pass it too.
-    `ignore_system_fonts=True` is what actually rules that out, by making
-    the vendored copy the only file that name can resolve to in the first
-    place; this check exists to catch a substitution *despite* that, not to
-    verify provenance on its own.
-    """
+    Raises `RenderError` as `compile_source` does."""
     return compile_source(
         build_source(doc, font_family=font_family), out_pdf, font_family=font_family
     )
@@ -170,17 +130,12 @@ def render(doc: ResumeDoc, out_pdf: Path, *, font_family: str = DEFAULT_FONT) ->
 def compile_source(source: str, out_pdf: Path, *, font_family: str = DEFAULT_FONT) -> RenderResult:
     """Compile a Typst `source` that imports a template from `templates/` to `out_pdf`.
 
-    Every document this project renders goes through here, so each gets the
-    same guarantees: vendored fonts only, any compiler warning fatal, and the
-    embedded font family checked after writing.
+    Uses the fonts in `templates/fonts/` only. Raises `RenderError` on any
+    compiler warning, or if the embedded fonts don't match `font_family`; that is
+    checked after `out_pdf` is written.
     """
-    # A `Compiler` instance, not the free `typst.compile_with_warnings`
-    # function, because the free function's stub binds `root` to the same
-    # type variable as `input`: passing `input` as bytes (the source text)
-    # would then require `root` to also be bytes rather than the filesystem
-    # path it actually is. The `Compiler` constructor types `root`
-    # independently, so fonts and root are set here and the source is
-    # compiled below.
+    # A `Compiler`, not the function `typst.compile_with_warnings`: that one's
+    # type stub wants `root` to have the type of `input`, which is bytes here.
     compiler = typst.Compiler(font_paths=[str(FONT_DIR)], ignore_system_fonts=True)
     compiled, warnings = compiler.compile_with_warnings(
         source.encode("utf-8"), root=str(REPO_ROOT), timestamp=0
@@ -188,9 +143,7 @@ def compile_source(source: str, out_pdf: Path, *, font_family: str = DEFAULT_FON
     if warnings:
         raise RenderError(f"typst reported warnings, refusing output: {warnings}")
     if not isinstance(compiled, bytes):
-        # Only possible if `input` were a glob or `output` were set to a
-        # multi-page format, neither of which this call does; a single
-        # `.typ` source with no `output` always compiles to one PDF's bytes.
+        # Narrows the type: one source with no `output` compiles to one PDF's bytes.
         raise RenderError(f"expected a single PDF, got {type(compiled).__name__}")
     pdf_bytes = compiled
     out_pdf.write_bytes(pdf_bytes)
@@ -198,14 +151,9 @@ def compile_source(source: str, out_pdf: Path, *, font_family: str = DEFAULT_FON
     # Every embedded font's name must contain the requested family's first
     # word ("Libertinus"). That is a name check: another Libertinus family
     # (Sans, Math), or a Libertinus Serif from anywhere other than
-    # templates/fonts/, would pass it. System fonts are ignored above, which
-    # is what keeps those cases out; this check catches a fallback to a font
-    # whose name lacks the word.
-    # `all`, not `any`: `any` would only catch a *total* substitution — it
-    # passes as soon as one weight (say, Regular) is the vendored font, even
-    # if another weight (Bold, Italic) silently fell back to something else
-    # entirely. A partial substitution is exactly as undetectable to a
-    # reader as a total one, so it gets exactly the same hard failure here.
+    # templates/fonts/, would pass it. Ignoring system fonts, above, is what keeps
+    # those out. `all`, not `any`: one weight (Bold, Italic) can fall back while
+    # another doesn't.
     if not families or not all(font_family.split()[0] in family for family in families):
         raise RenderError(f"requested font {font_family!r} is not embedded; PDF reports {families}")
     return RenderResult(pdf_bytes=pdf_bytes, typst_source=source, font_families=families)
@@ -221,10 +169,8 @@ def _resolve(obj: DictionaryObject | IndirectObject) -> DictionaryObject:
 def _embedded_families(pdf_path: Path) -> list[str]:
     """Every `/BaseFont` name embedded in `pdf_path`, with subset tags stripped.
 
-    A subsetted font's `/BaseFont` is prefixed with a 6-letter uppercase tag
-    plus `+` (e.g. `XWPWRT+LibertinusSerif-Regular`); the tag is an
-    arbitrary per-subset identifier, not part of the family name, so
-    comparing it against the requested family would never match.
+    A subsetted font's `/BaseFont` starts with an arbitrary tag of six capitals
+    and a `+` (`XWPWRT+LibertinusSerif-Regular`).
     """
     reader = PdfReader(str(pdf_path))
     names: set[str] = set()
@@ -255,11 +201,9 @@ DRAFT_STAMP = "DRAFT: did not pass its gates (see the report beside this file)"
 def stamp_draft(pdf_path: Path, *, label: str = DRAFT_STAMP) -> bytes:
     """Overlay `label` across the top edge of every page of `pdf_path`; return the bytes.
 
-    Applied only after the gates have judged the unstamped bytes, so the
-    hidden-content and round-trip gates never see the stamp, and a document
-    that failed them cannot be mistaken for one that passed. The stamp is
-    compiled through `compile_source`, so it gets the same vendored font and
-    fixed timestamp as the document itself.
+    It marks a document that did not pass. Applied only after the gates have
+    judged the unstamped bytes, so the hidden-content and round-trip gates never
+    see the stamp.
     """
     reader = PdfReader(pdf_path)
     first = reader.pages[0].mediabox

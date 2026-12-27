@@ -149,10 +149,7 @@ def test_bullet_with_no_sources_fails() -> None:
     verdict, findings = check_bullet("Did something impressive", [])
     assert verdict is Verdict.FAIL
     assert findings[0].kind == "missing_source"
-    # `Finding.kind` is a `FindingKind` member, not a bare string; StrEnum
-    # equality with its string form is what keeps the assertion above (and
-    # every other `== "some_string"` comparison in this file) working
-    # unchanged now that the field is enum-typed.
+    # `FindingKind` is a StrEnum, so a kind equals its string form.
     assert findings[0].kind is FindingKind.MISSING_SOURCE
 
 
@@ -171,9 +168,7 @@ def test_unconfirmed_import_cannot_back_a_bullet() -> None:
 
 
 def test_web_sourced_fact_cannot_back_a_bullet() -> None:
-    """No test previously drove `check_bullet` with a `trust=web` fact, so a
-    regression letting web-sourced content back generated text would have
-    passed every other test in this file."""
+    """Text from the web backs nothing, whatever it says."""
     f = Fact.model_validate(
         {
             "id": "web1",
@@ -244,7 +239,7 @@ def test_false_positive_rate_on_the_measured_seven() -> None:
     assert verdict is Verdict.FAIL
 
 
-# --- Ruling 1: the entity rule ----------------------------------------------
+# --- the entity rule ----------------------------------------------
 
 
 def test_entities_known_technologies_are_checked_case_insensitively() -> None:
@@ -261,16 +256,8 @@ def test_entities_known_technologies_are_checked_case_insensitively() -> None:
 
 
 def test_p99_is_not_flagged_as_an_entity_but_cpp_is() -> None:
-    """The uppercase requirement in the identifier-shape rule is load-bearing.
-
-    Omitting it would flag 'p99' as an entity and fail a truthful latency
-    bullet; only the capitalised, identifier-shaped 'C++' is checkable here.
-    Both assertions check the overall verdict, not just a finding slice: an
-    earlier version of this test only checked for the absence/presence of
-    `unknown_entity` findings and passed even while the bullet failed
-    end-to-end on an unrelated `unresolved_number` finding for '99' — a
-    defect in `parse_numbers`, since fixed, not in this gate.
-    """
+    """Only a capitalised, identifier-shaped token is checked: "p99" in a true line about latency
+    is no tool. The whole verdict is asserted, so a finding of another kind fails too."""
     uncited = fact("s3", entities=[])
     verdict, findings = check_bullet("Improved p99 latency on the C++ service", [uncited])
     assert verdict is Verdict.FAIL
@@ -314,12 +301,8 @@ def test_shipped_s3_and_greet_are_both_checked() -> None:
 
 
 def test_hyphenated_compound_with_a_cited_component_passes() -> None:
-    """'S3-backed' tokenises as one word — the alias table needs hyphens kept
-    intact for 'scikit-learn' — so a whole-token match against the cited
-    entities fails even though 'S3' itself is cited. 'backed' is not itself
-    checkable (no digit, not all-caps, not in the alias table), so 'S3' is
-    the only component that has to match, and it does.
-    """
+    """The table needs hyphens kept for "scikit-learn", so "S3-backed" is one token. "backed" can't
+    be checked, so only "S3" has to be cited."""
     f = fact("s8b", entities=["S3"])
     verdict, findings = check_bullet("Built an S3-backed store", [f])
     assert verdict is Verdict.PASS
@@ -327,16 +310,8 @@ def test_hyphenated_compound_with_a_cited_component_passes() -> None:
 
 
 def test_hyphen_does_not_hide_an_uncited_checkable_component() -> None:
-    """A hyphen must not let one checkable component vouch for another.
-
-    Both 'S3' and 'H100' are identifier-shaped on their own, so writing them
-    joined by a hyphen must not be more permissive than writing them apart:
-    'Deployed on S3 H100 nodes' would fail on the uncited 'H100', and so
-    must the hyphenated form. Accepting on any single component match
-    (an earlier version of this rule) let a hyphen hide an uncited
-    technology sitting next to a cited one — this is the case that defect
-    would have let through silently.
-    """
+    """Both parts are identifier-shaped, so the hyphen must allow no more than a space would:
+    "S3 H100" fails on the uncited "H100". Mutation: accept a match of any one part."""
     f = fact("s8c", entities=["S3"])
     verdict, findings = check_bullet("Deployed on S3-H100 nodes", [f])
     assert verdict is Verdict.FAIL
@@ -414,7 +389,7 @@ def test_wrote_python_312_tooling_checks_only_python() -> None:
     assert findings == []
 
 
-# --- Ruling 2: percentages compared as magnitudes ---------------------------
+# --- percentages compared as magnitudes ---------------------------
 
 
 def test_derived_percentage_reduction_direction_passes() -> None:
@@ -447,7 +422,7 @@ def test_derived_percentage_increase_direction_passes() -> None:
     assert findings == []
 
 
-# --- Ruling 3: years compared as integers -----------------------------------
+# --- years compared as integers -----------------------------------
 
 
 def test_bare_year_passes_against_a_month_precision_hull_end() -> None:
@@ -464,15 +439,10 @@ def test_bare_year_outside_the_hull_fails() -> None:
     assert findings[0].kind == "unresolved_number"
 
 
-# --- Ruling 4: a bare year needs surrounding date context, not just hull
-# membership -------------------------------------------------------------
+# --- A bare year needs date words around it ----------------------------------
 #
-# Before this ruling, any 1900-2100 integer inside the hull was accepted as a
-# year regardless of what surrounded it, which let a plain dollar amount,
-# unit or count that happened to fall in a plausible year range slip through
-# ungrounded ("Cut the $2020 licensing cost" against a fact dated
-# 2018-2024). Accepting/rejecting is decided from the text immediately
-# around the number, not from the number's value alone.
+# Lying inside the cited dates is not enough: "Cut the $2020 licensing cost" states an amount,
+# also against a fact dated 2018-2024.
 
 
 def test_from_to_range_accepts_both_endpoints_as_years() -> None:
@@ -567,12 +537,8 @@ def test_count_last_quarter_that_looks_like_a_year_is_not_accepted() -> None:
 
 
 def test_to_preposition_before_a_rate_is_not_accepted_as_a_year() -> None:
-    """A bare 'to' must not be treated as a year-range preposition: it is
-    also the ordinary preposition in "improved X to Y units", which would
-    otherwise wrongly exempt Y from being sourced. The hull deliberately
-    contains 1999 so this fails on missing context, not on being outside
-    the hull.
-    """
+    """ "to" is also the word in "improved X to Y units", so alone it makes no year. The cited dates
+    contain 1999, so the line fails on its words and not on the dates."""
     f = fact("y13", dates=Dates(start="1995", end="2005"))
     verdict, findings = check_bullet("Improved throughput to 1999 requests per second", [f])
     assert verdict is Verdict.FAIL
@@ -602,11 +568,8 @@ def test_plain_count_that_looks_like_a_year_is_not_accepted() -> None:
 
 
 def test_a_stored_zero_grounds_a_claimed_reduction_to_zero() -> None:
-    """`values_match` falls back to an absolute check when `source == 0`,
-    since the relative-tolerance formula divides by it. No grounding-level
-    fixture previously drove a fact with a zero-valued number through
-    `check_bullet`, so a regression in that branch would only have been
-    caught by the unit test, not by the gate that actually depends on it."""
+    """`values_match` compares with zero by an absolute margin, since the relative one divides by
+    the source. This drives that branch through the gate."""
     f = fact("z1", numbers={"errors": Quantity(value=0)})
     verdict, findings = check_bullet("Cut the error count to 0", [f])
     assert verdict is Verdict.PASS
@@ -1189,7 +1152,9 @@ def test_a_number_outside_a_listed_name_is_still_a_quantity(
     verdict, findings = check_bullet(bullet, [f])
 
     assert verdict is Verdict.FAIL
-    assert [x.detail for x in findings if x.kind is FindingKind.UNRESOLVED_NUMBER] == [
+    # What to do about it may follow, after a semicolon.
+    unresolved = [x for x in findings if x.kind is FindingKind.UNRESOLVED_NUMBER]
+    assert [x.detail.split("; ")[0] for x in unresolved] == [
         f"'{number}' is not derivable from the cited facts"
     ], findings
 
@@ -1388,6 +1353,21 @@ def test_a_listed_ampersand_name_excuses_digits_only_where_the_text_holds_it(
     invented = fact("d", text="Ran the team's budget", entities=[listed], organization=listed)
     assert check_bullet(line, [invented])[0] is Verdict.FAIL
     assert check_bullet(line, [fact("d", text=f"{line} in a year", entities=[listed])])[1] == []
+
+
+def test_a_listed_name_that_no_fact_says_gets_told_so() -> None:
+    """Mutation: name it whether or not the digits are the name's own -- the last fails."""
+    for name in ("S&P 500", "R&D 100", "Form 4"):
+        listed = fact("d", text="Ranked index returns", entities=[name])
+        found = check_bullet(f"Ranked {name} returns", [listed])[1]
+        assert any(
+            f"{name!r} is listed in a cited fact, but the fact's text doesn't say it: write the "
+            "line without the name" in x.detail
+            for x in found
+        ), (name, found)
+    listed = fact("d", text="Ranked index returns", entities=["S&P 500"])
+    (other,) = check_bullet("Ranked 500 returns", [listed])[1]
+    assert "listed in a cited fact" not in other.detail
 
 
 @pytest.mark.parametrize("sign", [*"$£€¥₩₹₽₺₿¢", "\uff04", "\U0001e2ff"])

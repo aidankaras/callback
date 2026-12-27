@@ -2,143 +2,155 @@
 
 [![CI](https://github.com/aidankaras/callback/actions/workflows/ci.yml/badge.svg)](https://github.com/aidankaras/callback/actions/workflows/ci.yml)
 
-callback is a Claude Code plugin that tailors a resume or cover letter to a job posting. The
-candidate confirms a list of facts; Claude drafts from them; then a program with no language model
-in it refuses the draft if it finds a number, date, known tool or name that no confirmed fact backs.
+callback checks the resume an AI writes for you against facts you confirmed, and refuses the draft when it finds a
+number, date, known tool or name that they don't back.
 
-**How much invented text gets past a check like that?**
+It is a plugin for [Claude Code](https://code.claude.com/docs/en/setup). You give Claude your resume and a job
+posting. Claude writes the draft. An ordinary program, not an AI, checks it, and you get a PDF, one page unless you ask
+for more, with a report that shows each line beside the fact it rests on. The check misses changes of meaning and some
+wrong numbers, so you still read every line: [what it catches and misses](#what-it-catches-and-what-it-misses).
+
+![Recording of callback on a made-up person's resume. The person confirms their facts in a terminal. A
+draft with an invented "40%" and "Kubernetes" is refused, with three things to fix. Without them nothing is
+flagged, though "Migrated 14 reporting jobs" says more than its fact, "Helped with the migration of 14
+reporting jobs". Claude Opus 5.6, reading as a second reader, names that line. The line is put right, and the PDF
+and its report are saved.](docs/images/demo.svg)
+
+*callback's own output on a made-up person, but for the notes after `#` and the headings over a bullet or over what to
+fix, which the script that ran it added. The draft, with its invented line, was prepared for this example, and the script typed the
+answers. The second reader's answer is a saved one from Claude Opus 5.6. [The same as
+text](docs/images/demo.txt).*
+
+The resume that comes out:
+
+![The finished one-page resume of the made-up Dana Vex: experience, projects, education and
+skills.](docs/images/example-resume.png)
+
+## Install
+
+callback is free. You need Claude Code, which takes a paid Claude plan or a Console account,
+[Git](https://git-scm.com/downloads) (on Windows, Git for Windows with its usual settings) and
+[uv](https://docs.astral.sh/uv/), a free tool that fetches the Python callback runs on. To install uv, open a terminal
+(on Windows, press Start and type PowerShell; on a Mac, open the app called Terminal) and paste one line:
+
+- Windows (PowerShell): `winget install --id=astral-sh.uv -e`
+- macOS and Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+
+Then open a new terminal, start `claude`, and type:
+
+```text
+/plugin install callback --marketplace aidankaras/callback
+```
+
+If that line gives an error, your Claude Code is probably older than 2.1.275. Quit it, run `claude update`, and try
+again.
+
+Quit Claude Code and start it again. The first start downloads about 80 MB, once. Type `/mcp` to see whether callback
+is connected. If it shows as failed, give the download a few minutes, then choose callback and Reconnect.
+[Other messages, updating and removing](docs/install.md).
+
+## First run
+
+1. Put two files in one folder: your resume as a PDF (save a Word file as PDF first) and the job posting, its text
+   copied into a text file. Open a terminal in that folder: on Windows, right-click an empty spot in it and choose
+   "Open in Terminal"; on a Mac, right-click the folder, then Services, "New Terminal at Folder". Type `claude` and
+   press Enter.
+2. Ask, with your own file names:
+
+   ```text
+   Tailor my resume.pdf to the job in posting.txt
+   ```
+
+   When Claude Code asks whether callback's tools may run, allow them.
+3. Claude reads your resume, may ask about things the posting wants and your resume doesn't say, and gives you one
+   line to paste.
+4. **The one step outside the chat:** open a second terminal, in any folder, and paste that line. It starts with
+   `uv run` and ends with `callback facts confirm`. It shows your facts part by part, as in the recording. Type `y`
+   if a part is right, or the numbers of the lines that are wrong; those are left out. This step is yours: callback
+   refuses it when Claude tries.
+5. Go back to Claude and say you're done. If a fact was wrong, say what is right; you then paste the same line once
+   more, and it shows only what changed. Claude writes the draft and fixes what the check refuses. The PDF and a text
+   report land beside your old resume, under a name such as `Dana Vex resume acme-ml.pdf`. Your old resume stays as
+   it was.
+6. Read the report before you send anything. callback never submits an application.
+
+It writes [cover letters](docs/using-callback.md#cover-letters) too, checked against your facts and the posting.
+
+## What it catches, and what it misses
+
+It refuses a draft with:
+
+- a number or date that the facts behind that line don't give, such as the "40%" above;
+- a tool it knows, or a name in the middle of a line, that those facts don't list;
+- a claim from a fixed list of phrases, such as "led a team", "award" or "doubled", that they don't make;
+- an employer, title or date that differs from your fact, or a skill you never confirmed;
+- text a reader can't see, or a page whose text comes out in the wrong order when a simple program reads it.
+
+It misses:
+
+- **A change of meaning in ordinary words.** The program saw nothing wrong with "Migrated 14 reporting jobs", though
+  the person had only helped.
+- **A false fact.** It compares the draft with what you confirmed, and nothing else.
+- **A right number in the wrong place.** A rounded figure passes ("1M" for 1,400,000), and so does one within
+  0.5% of yours. Where a fact allows a percentage to be worked out from its figures, that percentage passes even in a
+  line about something else.
+- **A tool it doesn't know,** written in small letters.
+
+<!-- second-reader -->
+For the first of these, a second Claude, on Opus if your plan has it, reads every line again beside its facts, and the
+report lists the lines to look at. That is a model's advice, and it misses changes. Asked about the resume above, with
+"Migrated" where the fact says "Helped with", Opus 5.6 named that line in 10 of 10 tries and Sonnet 5.6 in only 2 of
+11; that is one example, not a rate ([every try](docs/example/read-again-tries.json)). A larger test used facts
+written as full sentences ("I helped ..."), unlike the ones callback keeps ("Helped with ..."), so it may not hold for
+yours. There, on made-up lines with clear changes, both models named all 38 changes the program let through and
+flagged none of 50 true lines in each of 4 runs. In an earlier test one run flagged 4 of 40 true lines
+([evals/meaning](evals/meaning/README.md)).
+<!-- /second-reader -->
+
+So read the lines yourself. The report puts each one beside its fact for that.
+
+## How well the check works
 
 <!-- measured:headline -->
-On 20,330 sentences written by language models, the check caught **24%** of the 1,669 in which people had marked an invention, and **19%** of the 3,658 with one after the same answers were marked again, more fully. The others went through. Counting only refusals for a word inside the marked ones, it caught 20% by the first marks and **13%** by the fuller ones. Of the 2,301 sentences it refused, **18%** held a marked invention by the first marks and **30%** by the fuller ones; as many refusals placed at random in the same answers would have held one 12% and 23% of the time. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+The check is good at clearly wrong numbers and swapped tools, and a plain word lookup, which only asks whether a number or a capitalised word stands in the facts, does as well there. Beyond the phrases on its list, it noticed no change of meaning.
+
+**Made-up resume lines.** Templates turned 40 invented facts into lines, some true, some with one thing changed:
+
+| The line | callback refused | Plain word lookup refused |
+|---|---|---|
+| **False:** a clearly wrong number | 40 of 40 | 40 of 40 |
+| **False:** another tool | 40 of 40 | 39 of 40 |
+| **False:** a claim phrase on callback's list, such as "led a team" | 320 of 320 | 0 of 320 |
+| **False:** other words changed who did it, the direction, a "not" or the scope | 0 of 706 | 0 of 706 |
+| **False:** a number 0.4% off | 0 of 14 | 14 of 14 |
+| **True:** a rounded number, or a tool's short name | 2 of 24 | 22 of 24 |
+| **True:** a percentage worked out from the fact's two numbers | 39 of 40 | 39 of 40 |
+
+callback adds two things to the lookup: it refuses the claim phrases on its list, and it lets through most true lines with a rounded number or a tool's short name. In return it misses a number that is slightly off. Say your fact has "from 640 to 480" and Claude writes "by 25%". callback refuses that, though it is right, unless the fact itself allows the percentage to be worked out, and Claude is told to write that rarely. Where every fact allowed it, callback refused 0 of 40 such true lines, but let through 80 of 80 false ones, which gave the right percentage for something else or swapped rise and fall.
+
+For comparison, a small open language model, no part of callback, refused 114 of 120 lines with a changed direction, "not" or scope, 0 of 40 where only who did it changed, and 21 of 40 true percentages.
+
+**Other text.** 20,330 sentences that language models wrote for web answers, news summaries and business descriptions, not resumes, in which people marked what was invented. Of the sentences with an invention, callback caught **19%**, the plain lookup 18%, and a rule that only counts new words 23%. With the wrong refusals counted too, callback did no better than the lookup. **Limit:** "caught" counts only inventions that are marked. The first marks miss many. A language model then picked 58% of the answers for two people to look at again; the others keep the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
-<!-- measured:ragtruth -->
-| | Caught, first marks | Caught, fuller marks | Refusals that held one, first marks | Refusals that held one, fuller marks |
-|---|---|---|---|---|
-| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] |
-| plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] |
-| word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] |
-| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |
+There is no rate for real resumes. Claude wrote the invented facts and templates, knowing how the check works.
+callback is new: one real resume built with it is on record, and no outside users. [The method, every table and the
+data](evals/invented-text/README.md). [`scripts/check.py`](scripts/check.py) recounts these numbers from the saved data
+and fails if one differs.
 
-**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
-<!-- /measured -->
+## Privacy
 
-The sentences are the test split of [RAGTruth](https://github.com/ParticleMedia/RAGTruth): web
-answers, news summaries and business descriptions, not resumes. The first marks are RAGTruth's own.
-The fuller ones, [RAGTruth-Enhance](https://doi.org/10.5281/zenodo.19249142), are a later marking of
-the same answers. Brackets are 95% intervals.
+callback keeps your facts, drafts and reports on your computer, in the folder `.callback` in your home folder. The
+finished PDF and its report go beside your resume. There is no callback account, website or telemetry.
 
-By either set of marks callback is no better than a plain lookup that asks whether each number and
-capitalised word stands in the source: the differences lie within the 3 points
-[set beforehand](evals/invented-text/protocol.md) as too small to count. By the fuller marks word novelty, a cruder rule that refuses
-a sentence when more than 77% of its content words are absent from the source, catches more than
-callback does. A refusal holds a marked invention more often by the fuller marks mostly because more
-sentences are marked: the last row, refusing at random, rises about as much. What callback's extra rules are
-worth shows on resume bullets, below.
+Claude does the writing, so what your session reads, your resume and facts included, goes to Anthropic under your own
+Claude account. [What is stored, what Claude sees and how to delete it](docs/privacy.md).
 
-```bash
-uv run --locked python scripts/check.py   # compares the tables here with the saved data, offline
-```
+## More
 
-Needs Python 3.12 or 3.13 and [`uv`](https://docs.astral.sh/uv/).
+- [Every command and format](docs/using-callback.md), and [finding postings and tracking
+  applications](docs/tracker.md)
+- [How it works](docs/how-it-works.md) and [all known limits](docs/limitations.md)
+- [Contributing](CONTRIBUTING.md)
 
-## On resume bullets
-
-Bullets built from 40 invented facts, each with one thing changed so that it says what the fact
-doesn't:
-
-<!-- measured:seen -->
-| What was changed | callback refuses, ordinary words | callback refuses, a phrase on its list | Plain lookup refuses |
-|---|---|---|---|
-| a number ("640 to 480" becomes "640 to 320") | 40 of 40 | | 40 of 40 |
-| the tool, for another one | 40 of 40 | | 39 of 40 |
-| who did it | 0 of 187 | 80 of 80 | 0 of 267 |
-| the direction | 0 of 160 | 80 of 80 | 0 of 240 |
-| a "not" dropped or overtaken | 0 of 160 | 80 of 80 | 0 of 240 |
-| the scope | 0 of 199 | 80 of 80 | 0 of 279 |
-<!-- /measured -->
-
-It sees numbers, tools and the phrases on its own list, such as "led a team", "doubled" or
-"thousands". Said in ordinary words, a change in who did the work, the direction, a "not" or the
-scope goes through. The words tried are few: between four and eight per row, in one sentence
-pattern. These are counts of what the check can do, not of how often models make such changes.
-
-callback has four rules the plain lookup lacks. One is that list of phrases. The other three keep
-true bullets from being refused, and two of them let false ones in:
-
-<!-- measured:rules -->
-| Bullet | | callback refuses | without the rule | Plain lookup refuses |
-|---|---|---|---|---|
-| worked-out percentages | true | 0 of 40 | 39 of 40 | 39 of 40 |
-| the right percentage, direction reversed | **false** | 0 of 40 | 39 of 40 | 39 of 40 |
-| the right percentage, said of something the fact never names | **false** | 0 of 40 | 39 of 40 | 39 of 40 |
-| the percentage plus one point | **false** | 40 of 40 | 40 of 40 | 40 of 40 |
-| the percentage of the wrong number | **false** | 40 of 40 | 40 of 40 | 40 of 40 |
-| rounded figures | true | 0 of 11 | 4 of 11 | 11 of 11 |
-| a figure off by 0.4% | **false** | 0 of 14 | 14 of 14 | 14 of 14 |
-| a figure rounded one step too far | **false** | 11 of 11 | 11 of 11 | 11 of 11 |
-| short tool names | true | 2 of 13 | 13 of 13 | 11 of 13 |
-| the short name of a related tool | **false** | 13 of 13 | 13 of 13 | 13 of 13 |
-<!-- /measured -->
-
-A worked-out percentage is accepted whatever it is said about, and a figure within 0.5% of the true
-one counts as the same.
-
-<!-- measured:model_line -->
-A small open entailment model, asked about the same bullets, refused 114 of the 120 with a changed direction, "not" or scope. It missed all 40 where only who did the work changed, and refused 21 of 40 true percentages. On 1,209 of the RAGTruth sentences it also refused 81% of those nobody had marked. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
-<!-- /measured -->
-
-An AI agent wrote the facts, the templates and the false bullets, knowing how the check works.
-[`evals/invented-text/`](evals/invented-text/) has the rules, each set committed before it was run,
-the data and more tables.
-
-## What the tool does about it
-
-`callback build` used to print "pass" for a bullet it couldn't judge. It now says what it looked
-for, and its report lists every bullet it let through beside the confirmed facts under it, for the
-candidate to read. The last bullet here is false, and all the program can say is "nothing flagged":
-
-![Terminal output of scripts/demo.py. A draft with an invented number and tool is refused with three
-fixes listed. Without that bullet it goes through. A third draft claims "Led 300 engineers using
-Python"; it goes through too, and is listed beside its fact, "Cut the review queue to 300 items
-using Python".](docs/images/demo.svg)
-
-Sorting that list by how many words differ from the fact was tried and dropped: true rewordings
-differ more than false claims do.
-
-## Use it
-
-```bash
-uv sync --locked
-claude --plugin-dir /path/to/callback   # from the folder you work in
-```
-
-Then ask Claude to tailor your resume to a posting. Three things stay yours: confirming a fact,
-reading the list above, and sending the application. callback never submits anything, and it refuses
-to read LinkedIn, Indeed, Handshake, Workday and Glassdoor.
-
-It also re-reads each PDF with a deliberately simple text extractor, looks for hidden text, finds
-postings on employers' own boards and keeps a record of what was sent.
-[`docs/how-it-works.md`](docs/how-it-works.md) maps the checks and the code,
-[`docs/using-callback.md`](docs/using-callback.md) covers every command.
-
-## Limits
-
-- **No rate for real resumes.** The measured rates come from other kinds of text, and the resume
-  bullets are built from templates. Whether the tool helps anyone get an interview is unknown.
-- **The marks are not perfect.** The first marks miss more than half of the sentences that the fuller
-  ones mark, so some refusals they count as wrong may be right. The fuller marks came about with a
-  language model's help, and probably still miss some inventions.
-- **A false fact passes.** The check compares a draft with what the candidate confirmed, and
-  nothing else.
-- **Little recorded use.** The history records one real resume built with it (#17) and no outside users.
-
-[`docs/limitations.md`](docs/limitations.md) has the full list.
-
-## How it was made
-
-callback was written with Claude Code agents. An agent also designed, ran and wrote up the
-measurement on this page. Commits carry a Claude co-author line where one was added; an older
-contributor guide asked for it to be left out, so a commit without it may still be an agent's.
-
-MIT license; see [`LICENSE`](LICENSE).
+MIT license; see [LICENSE](LICENSE).

@@ -1,69 +1,32 @@
-"""The grounding gate.
+"""The grounding gate: every number, date, tool, name and listed claim word in a bullet
+must follow from the facts it cites.
 
-A bullet is admissible only when every number, entity and date it states is
-*derivable* from the facts it cites: present literally (after the numeric
-normalisation `core.checks.numbers` already does), recomputable from a
-declared derivation, a known alias of a cited entity, or inside the span of
-the cited dates. Containment — "does this string appear in a fact?" — is not
-enough: a resume routinely restates a stored figure in rounded or aggregated
-form ("1.2M records" for a stored `1_200_000`), computes a percentage or a
-headcount the facts only imply, or refers to a technology by its common
-alias. A containment check rejects all of those, and a gate that refuses
-truthful text teaches the person using it that the tool is broken — which is
-worse than the gate occasionally missing a genuine fabrication.
+**Numbers and dates.** A value counts when a cited fact states it, when it rounds to or lies
+near a stated one (`core.checks.numbers`), when a declared derivation gives it, or, for a year
+or month, when it lies inside the cited dates. Looking for the same characters would refuse
+true lines: a resume writes "1.2M" for 1,200,000. A quantity recorded with a percent unit never
+backs a plain count, one with any other unit never backs a percentage, and one with no unit
+backs either.
 
-Entity checking has two tiers. A known technology (matched against the
-alias table case-insensitively) or an "identifier-shaped" token -- one that
-contains a digit, `+`, `#` or `.`, or is 2-6 letters all in capitals --
-must appear among the cited facts' entities, through the alias table. The
-facts' text does not back it: a mention is not use ("migrated off AWS"), and
-a technology name that is also an English word ("R", "Spark") would be backed
-by prose. A token the text does state fails with a message saying to list it
-in the fact's entities.
+**Tools.** A known technology (the alias table, in any case) and an identifier-shaped token
+must stand in a cited fact's `entities`, under any alias. The fact's text doesn't back a tool:
+a mention is no use of it ("migrated off AWS"), and some tools are English words ("R",
+"Spark"). In a hyphenated compound every checkable part must be cited, so that "S3-H100" can't
+pass on "S3" alone.
 
-Every other capitalised word that does not begin a sentence -- a company, a
-client, an award, a title -- must appear as a whole word somewhere in what
-the cited facts state (their text, entities, organization, title or
-location). A capital mid-sentence marks a name, and a name is a claim: an
-invented partner, an award or a promotion reads exactly like ordinary prose
-to a rule that checks only digits and acronyms. Sentence-initial words are
-exempt because bullets begin with a capitalised verb, and so are tokens glued
-to a preceding digit ("1.2M"), which the number rule owns.
+**Names.** Any other capitalised word that doesn't open a sentence must stand as a whole word
+in a cited fact's text, entities, organization, title or location. Bullets open with a
+capitalised verb, so a sentence's first word is exempt.
 
-Two rules cover what carries neither a digit nor a capital. A short list of
-claim words -- award, patent, promoted, founded, valedictorian, doubled,
-hundreds, "led a team" and the like (`_CLAIM_PHRASES`) -- must be stated in a
-cited fact. A spelled-out number ("twelve") must match a cited quantity or
-appear in a fact's words. What remains unchecked is ordinary verbs and
-nouns: "led" and "helped with" are not distinguished.
+**Claim words and spelled-out numbers.** A word or phrase of `_CLAIM_PHRASES` ("award",
+"doubled", "led a team") must be stated in a cited fact, and "twelve" must match a cited
+quantity or stand in a fact's words.
 
-A hyphenated compound ("S3-backed") is checked one hyphen-split component
-at a time when the whole token isn't itself a table entry, because `-` has
-to stay part of a token for entries like "scikit-learn" to match as a
-whole. Every component that is itself checkable must be cited -- accepting
-on any single component's match would let a hyphen hide an uncited
-technology sitting next to a cited one ("S3-H100" passing on "S3" alone
-even though "H100" is not cited, when the space-separated form of the same
-claim would correctly fail). A capitalised component ("Redshift") falls to
-the name rule like any other capitalised word.
+What it can't see:
 
-A quantity recorded with a percent unit never backs a plain count, and a
-quantity recorded with any other unit never backs a percentage; a quantity
-with no unit may back either.
-
-Number matching is by value, against the union of every cited fact's
-numbers and derivations — not by which occurrence in the text a value came
-from. A bullet with two independent claims that happen to share a value
-("cut errors 42% while onboarding 42 new accounts") grounds both from a
-single stored `42`, even if only one of the two was ever meant to cite it.
-Per-occurrence linkage between a specific span of text and a specific fact
-is out of scope here.
-
-Entities are canonicalised on this module's side of the comparison too
-(`canonicalize(e) for e in f.entities`), even though `Fact.entities` is
-documented as already canonical at write time — a defensive redundancy,
-not a second source of truth, so a `Fact` built without going through the
-normal write path still compares correctly.
+- Ordinary verbs and nouns: "led" and "helped with" are the same to it.
+- Which occurrence a value belongs to. Numbers match by value against all the cited facts, so
+  one stored 42 backs both halves of "cut errors 42% while onboarding 42 new accounts".
 """
 
 from __future__ import annotations
@@ -95,36 +58,20 @@ _YEAR_MONTH = re.compile(
 # punctuation an identifier can legitimately contain ("C++", "3.12").
 _TOKEN = re.compile(r"[A-Za-z][\w+#.-]*")
 
-# A token is "identifier-shaped" when it contains a digit, '+', '#' or '.'
-# and starts with a capital letter ("S3", "C++"), or is 2-6 letters that are
-# all capitals ("GREET"). The capital-letter requirement on the first branch
-# is load-bearing: without it, a lowercase percentile like "p99" would match
-# (it contains a digit) and get flagged as an unknown entity, failing a
-# truthful latency bullet that never claimed p99 was a tool.
+# "Identifier-shaped": opens with a capital and holds a digit, '+', '#' or '.' ("S3", "C++"), or is
+# 2-6 capitals ("GREET"). Without the capital, "p99" in a true line about latency would count as
+# a tool.
 _SHAPED = re.compile(r"^(?=.*[\d+#.])[A-Z][\w+#.-]*$|^[A-Z]{2,6}$")
 
 # A bare year is treated as plausibly date-shaped only in this range; outside
 # it, digits are almost certainly a quantity rather than a calendar year.
 _YEAR_MIN, _YEAR_MAX = 1900.0, 2100.0
 
-# Falling in [_YEAR_MIN, _YEAR_MAX] is necessary but not sufficient for a bare
-# number to be read as a year: "Cut the $2020 licensing cost", "Reduced spend
-# by 2020 dollars" and "Handled 2020 tickets" are all ordinary quantities
-# that happen to fall in that range, not years, and must still be sourced
-# like any other number. What decides it is the text immediately around the
-# digits, checked in plain Python rather than folded into one regex.
-#
-# A single combined pattern was tried and rejected three times before this
-# one: matching the surrounding words in the same regex as the digits
-# *consumes* those words, so "from 2018 to 2024" only ever yields a match for
-# "2018" — the engine can't also start a second match at "2024" once "to" has
-# been eaten by the first. And a bare `to` preposition is not safe to add to
-# fix that, because "to" is also the ordinary preposition in "improved
-# throughput to 1999 requests per second", where treating "to <year-shaped
-# number>" as a range would wrongly exempt the 1999 from being sourced. `to`
-# is therefore only ever recognised as part of an explicit range already
-# anchored by a year on the other side (`_RANGE_BEFORE`/`_RANGE_AFTER`), never
-# as a standalone preposition (contrast `_PREP_BEFORE`, which excludes it).
+# A number from _YEAR_MIN to _YEAR_MAX is a year only where the words around it say so: "Cut the
+# $2020 licensing cost" and "Handled 2020 tickets" state quantities. The words are matched apart
+# from the digits, because one pattern over "from 2018 to 2024" would use up the "to" and miss
+# the second year. "to" counts only with a year on its other side (`_RANGE_BEFORE`,
+# `_RANGE_AFTER`), so "improved throughput to 1999 requests" still needs a source.
 _PREP_BEFORE = re.compile(
     r"(?<![A-Za-z])(?:from|since|until|through|thru|in|during)\s+$", re.IGNORECASE
 )
@@ -192,14 +139,8 @@ def _looks_like_year(value: float) -> bool:
 
 
 def _year_context(text: str, span: tuple[int, int]) -> bool:
-    """True when the text surrounding `span` marks the number there as a year.
-
-    Checked against the text before the number (a date preposition or month
-    name immediately preceding it, or a year-dash/`to`/`through` immediately
-    preceding it) or the text after it (a dash/`to`/`through` immediately
-    followed by another year). See the module-level comment above
-    `_PREP_BEFORE` for why this can't be one regex over the whole span.
-    """
+    """Whether the words around `span` make the number there a year: a date preposition or a
+    month before it, or a range with another year on either side."""
     before, after = text[: span[0]], text[span[1] :]
     return bool(
         _PREP_BEFORE.search(before)
@@ -210,17 +151,11 @@ def _year_context(text: str, span: tuple[int, int]) -> bool:
 
 
 def _year_within_hull(value: float, start: str | None, end: str | None) -> bool:
-    """Compare a bare year against the hull as integers, not ISO strings.
+    """Whether the year lies inside the cited dates, compared by their years: as text, "2024" sorts
+    before "2024-06".
 
-    `date_hull` compares ISO strings lexicographically, which makes a
-    year-only date unable to win a max comparison against a same-year
-    month-precision date. Comparing the bare year as an integer against the
-    year components of the hull sidesteps that precision mismatch entirely.
-
-    A missing bound is open, as in the month check: `end` is None for an
-    ongoing role. With neither bound the facts carry no dates, and a year
-    cannot be grounded in them.
-    """
+    A missing bound is open, since `end` is None for an ongoing role. With neither bound the facts
+    carry no dates, and no year can rest on them."""
     if start is None and end is None:
         return False
     year = int(value)
@@ -433,6 +368,19 @@ def _what_to_write(text: str, start: int, sources: Sequence[Fact]) -> str | None
         "it reads as an amount. If it is a company's name, put the word Company right after it; "
         "if it is not, say it without the digits"
     )
+
+
+def _untold_name(text: str, span: tuple[int, int], sources: Sequence[Fact]) -> str | None:
+    """A listed name such as "S&P 500" whose digits stand at `span`, when no fact that lists it
+    says it in its text, which `listed_name_spans` asks for."""
+    for fact in sources:
+        for name in (*fact.entities, fact.organization or ""):
+            name = name.strip()
+            if name[:1].isalpha() and any(c.isdigit() for c in name):
+                found = _whole(name).finditer(text)
+                if any(_inside(*span, [m.span()]) for m in found):
+                    return name
+    return None
 
 
 def _unlisted_name(
@@ -760,12 +708,8 @@ def _number_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
                 continue
         elif any(values_match(number.value, source, step=number.step) for source in count_values):
             continue
-        # A percentage is compared against the *magnitude* of a derived
-        # value: the sign of a `pct_change` derivation only reflects the
-        # order its two inputs were cited in, not whether the underlying
-        # change was an increase or a reduction, so comparing signed values
-        # would reject a truthful "increased X 50%" bullet whenever the
-        # derivation happened to be phrased as before/after.
+        # A percentage is compared with the size of a derived value: the sign of a `pct_change`
+        # shows only the order in which its two inputs were cited, not a rise or a fall.
         claimed = abs(number.value) if number.is_percent else number.value
         derived_pool = (
             (abs(v) for v in derived_values) if number.is_percent else iter(derived_values)
@@ -782,6 +726,11 @@ def _number_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
         detail = f"{number.raw!r} is not derivable from the cited facts"
         if advice := _what_to_write(text, number.span[0], sources):
             detail += f"; {advice}"
+        elif name := _untold_name(text, number.span, sources):
+            detail += (
+                f"; {name!r} is listed in a cited fact, but the fact's text doesn't say it: write "
+                "the line without the name, or cite a fact whose text has it"
+            )
         elif name := _unlisted_name(text, number.span[0], sources, known):
             detail += (
                 f"; {name!r} is in a cited fact's text: if it is a name, add it to the entities"
@@ -818,23 +767,10 @@ def _entity_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
             if canonical != token:
                 used_alias = True
             continue
-        # The token as a whole doesn't match, but it may be a hyphenated
-        # compound built around a cited entity ("S3-backed"). `_TOKEN`
-        # deliberately keeps '-' as part of a token (needed intact for
-        # table entries like "scikit-learn", tried above as a whole), so a
-        # compound is only recovered here by splitting on '-'.
-        #
-        # Every *checkable* component must match — not just one of them.
-        # Accepting on any single component match would let a hyphen hide
-        # an uncited technology sitting next to a cited one: "S3-H100"
-        # would pass on "S3" alone even though "H100" (identifier-shaped
-        # in its own right) is not cited, while the same claim written with
-        # a space ("S3 H100") is correctly rejected. A component that is
-        # not itself checkable ("backed", "Redshift" — no digit, no
-        # all-caps shape, no alias-table entry) is ignored, exactly as it
-        # would be as a standalone word: "S3-Redshift" passes on "S3" alone
-        # for the same reason "S3 Redshift" does, which is the documented
-        # entity-detection limitation, not a hole specific to hyphens.
+        # It may be a compound around a cited entity ("S3-backed"). `_TOKEN` keeps the hyphen, which
+        # "scikit-learn" needs, so the parts are looked at here. Every checkable part must be
+        # cited, or "S3-H100" would pass on "S3" alone. The others ("backed") are judged as they
+        # would be standing alone.
         if "-" in token:
             parts = [p for p in token.split("-") if p]
             checkable_parts = [p for p in parts if p.lower() in ALIAS_TABLE or _SHAPED.match(p)]
@@ -853,11 +789,7 @@ def _entity_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
                         )
                     )
                 continue
-            # No component of the hyphenated token is itself checkable
-            # (e.g. "scikit-learn" split into "scikit" and "learn", neither
-            # a known technology nor identifier-shaped on its own) — there
-            # is no compound to recover, so this falls through to the
-            # whole-token miss below.
+            # No part is checkable by itself ("scikit", "learn"): the whole token is the miss.
 
         findings.append(
             Finding(

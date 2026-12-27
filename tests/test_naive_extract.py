@@ -64,30 +64,12 @@ def test_wide_gap_becomes_a_segment_boundary(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_gap_threshold_holds_in_both_directions(tmp_path: Path) -> None:
-    """The gap threshold must split a real field boundary while leaving an
-    ordinary word gap alone, and one rendered row exercises both at once:
-    "Northwind Analytics" is a two-word heading immediately followed on the
-    same visual row by its right-aligned location, so the row contains a
-    within-heading word gap (measured 2.5pt) and a templated field gap
-    (measured 308.9pt) side by side.
+    """One rendered row holds both kinds of gap: 2.5pt between the words of "Northwind Analytics"
+    and 308.9pt before its right-aligned location. The first must not split and the second must.
 
-    Asserted through `naive_segments` rather than by recomputing the
-    threshold, deliberately. An arithmetic assertion would have to
-    reproduce `_space_advance`'s formula, and a copy of that formula in a
-    test cannot notice when the real one changes — it would keep passing
-    while the production threshold moved underneath it. Segmentation is the
-    behaviour that actually matters, so a change to how the threshold is
-    computed fails here exactly when it changes what gets split, and stays
-    silent when it does not.
-
-    Mutations: raising `gap_factor`'s default to 70.0 puts the threshold
-    above the 308.9pt field gap, merging the row into one segment and
-    failing the two-segment assertion; lowering it to 0.3 puts the
-    threshold below the 2.5pt word gap, splitting the heading into
-    "Northwind" and "Analytics" and failing the exact-heading assertion. A
-    template change that shrank body text far enough would break it the
-    same way, which is the realistic trigger.
-    """
+    Asserted through `naive_segments`: a copy of the threshold's formula here couldn't notice the
+    real one changing. Mutations: a `gap_factor` of 70.0 merges the row, one of 0.3 splits the
+    heading -- this fails."""
     from core.profile.models import Identity
     from core.render.typst import render
     from core.resume.models import Entry, ResumeDoc, Section
@@ -162,23 +144,10 @@ def test_two_column_layout_scrambles_under_the_naive_extractor(tmp_path: Path) -
 
 
 def test_space_advance_resists_a_single_outlier_token() -> None:
-    """One pathologically wide token must not move the threshold for every
-    other row on the page, which is the whole reason this is a median rather
-    than a mean. Nine ordinary words at 5.0pt/char alongside one token at
-    60.0pt/char must still report 5.0: the mean of the same list is 10.5,
-    which would more than double the segment threshold and start merging
-    fields that ought to split.
-
-    This cannot be observed through `naive_segments` on any document this
-    project renders -- the gap it would have to misclassify sits between
-    4.5pt and 308.9pt, so even a doubled threshold changes nothing -- which
-    is exactly why the statistic needs a unit test rather than a
-    behavioural one. Without it, switching to a mean passes the entire
-    suite.
-
-    Mutation: replacing the sort-and-index with `sum(widths) / len(widths)`
-    returns 10.5 and fails the first assertion.
-    """
+    """One very wide token must not move the threshold for the whole page, which is why this is a
+    median. Nine words at 5.0pt per character and one at 60.0 give 5.0; their mean is 10.5. No
+    document rendered here shows the difference through `naive_segments`, so the statistic is tested
+    by itself. Mutation: use the mean -- this fails."""
     ordinary = [{"text": "aaaa", "x0": 0.0, "x1": 20.0} for _ in range(9)]
     outlier = {"text": "W", "x0": 0.0, "x1": 60.0}
     words: list[dict[str, Any]] = [*ordinary, outlier]

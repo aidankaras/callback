@@ -2,8 +2,8 @@
 
 With facts on file, or no way to tell, everything is refused. With none, only a
 call whose text names callback, or could, is refused, so that someone who has
-just installed the plugin and has no uv can still work. It does not judge paths:
-an earlier version did, and a review got past it with a folder name ending in a dot.
+just installed the plugin and has no uv can still work. It does not judge paths,
+which can be spelled in too many ways (a folder name ending in a dot, for one).
 """
 
 from __future__ import annotations

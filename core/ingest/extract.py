@@ -1,52 +1,24 @@
 """Reading a document this project did not produce.
 
-An imported resume is untrusted twice over: it may have been written by
-another tool entirely, and a PDF can carry text that a reader never sees.
-`extract_document` never hands that text to a caller without first running
-it through `core.checks.hidden` and reporting whatever that gate finds,
-because a document built outside this project's own renderer can exercise
-every channel that gate documents (see its module docstring for the ones it
-checks and the ones it names as still open). The extracted text is returned
-*in full*, hidden content included: a finding names the channel and the page,
-not which part of `text` is affected, so a caller must treat a non-empty
-`suspicious` list as a reason not to trust `text` at all.
+An imported resume may come from any tool, and a PDF can carry text that a
+reader never sees. `extract_document` runs every file through
+`core.checks.hidden` and reports what it finds; that module's docstring lists the
+hidden channels it checks and those it doesn't. The text is returned in full,
+hidden content included. A finding names the channel and the page, not which part
+of `text` is affected, so a caller must take a non-empty `suspicious` list as a
+reason not to trust `text` at all.
 
-**Why a subprocess, given `core` never touches the network.** A subprocess
-is not a network call, so it does not violate that boundary — the reason to
-spawn one here is different: it is the only cheap way to make a hostile
-file's failure mode a *disposable* one. A PDF that is merely malformed makes
-the parser raise, which is easy to catch in-process; a PDF built to make the
-parser hang or to exhaust memory is not, because both failure modes can take
-the caller's own process down with it. Running the parse in a child process
-turns "hangs" into "times out" and "exhausts memory" into "the child dies,"
-at the cost of one process spawn per import — an entirely acceptable price
-on a path that runs once per document a person hands over, not in a hot
-loop.
+The file is parsed in a child process, so that one built to make the parser hang
+or crash doesn't take the caller with it. The child is killed at a timeout. It has
+no memory limit, so a file that exhausts memory is bounded only by the timeout and
+the machine.
 
-**Only `.pdf` is supported.** `.docx` import is deliberately not built:
-accepting a second container format would double the untrusted-parsing
-surface (a ZIP archive plus embedded XML, with its own history of entity-
-expansion and decompression-bomb attacks) for a format this project does
-not yet have a documented need to read. Handing it a `.docx` raises the
-same "unsupported file type" error as any other unrecognised extension,
-not a special case — see `test_docx_is_not_supported_yet` for the behaviour
-this pins down.
+Only `.pdf` is supported. A `.docx` is a ZIP archive with XML inside, a second kind
+of untrusted input with attacks of its own (entity expansion, decompression
+bombs). It is refused like any other unknown extension.
 
-**Why `path` is not resolved through `core.paths.resolve_inside`.** That
-function's job is turning a relative *name* into a path underneath this
-project's own private data directory, rejecting anything that would escape
-it — it protects this project's own storage tree from a traversal or
-symlink attack originating from inside the project. `path` here is the
-opposite kind of value: an absolute location the person importing a resume
-names themselves, pointing at a file that lives outside that data directory
-by design, since the whole point of importing is reading something this
-project did not put there. Routing it through `resolve_inside` would not
-add a security property; it would just make importing a file from anywhere
-other than the data directory impossible. If a caller later wants to retain
-a copy of an imported file inside the data directory, that copy's
-*destination* path is exactly the kind of value `resolve_inside` exists to
-guard — this module only ever reads from `path`, never writes to it or
-derives a stored path from it.
+`path` is where the person's own file lies, usually outside the data home, so it
+doesn't go through `core.paths.resolve_inside`. This module only reads it.
 """
 
 from __future__ import annotations
@@ -66,31 +38,18 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 MAGIC: dict[str, bytes] = {".pdf": b"%PDF"}
 
-# Deliberately weak, and deliberately advisory only -- see `gap_audit`'s own
-# docstring for why "starts with a number or one of these verbs" is not a
-# real signal for "the candidate produced an outcome" and must never gate
-# anything, only suggest a second look.
+# A weak signal, for advice only: see `gap_audit`.
 _ACTION = re.compile(r"\b\d|\b(?:reduced|cut|raised|grew|shipped|launched|saved|improved)\b", re.I)
 
-# A leading bullet, dash or asterisk marker followed by whitespace -- the
-# shape this project's own template emits (a literal bullet glyph in its
-# own grid cell; see `templates/resume.typ`) and the shape a resume built
-# elsewhere in Word or a plain list typically flattens to once extracted
-# as text. Written with explicit code points, not literal glyphs, so
-# nothing in this line is visually ambiguous in a diff: U+2022 bullet,
-# U+002A asterisk, U+002D hyphen-minus, U+2013 en dash, U+2014 em dash.
+# A bullet marker at the start of a line, followed by whitespace: a bullet, an
+# asterisk, a hyphen, an en dash (U+2013) or an em dash (U+2014). Code points,
+# because the dashes look alike in a diff.
 _BULLET_PREFIX = re.compile(r"^[\u2022*\-\u2013\u2014]\s+")
 
 MAX_GAPS = 20
 
-# Run in a child process: `pdfplumber.open` and `check_hidden` both parse a
-# file this project did not produce, and a file crafted to make that parsing
-# hang is killed at the timeout without taking the caller with it. There is
-# no memory limit on the child, so a file that exhausts memory is bounded
-# only by the timeout and the machine. `sys.executable` and `str(path)` are
-# the only two values that vary; the code runs through `python -c`, never a
-# shell (`sh -c` or `shell=True`), and nothing from `path`'s own bytes is
-# interpreted as part of the command line.
+# Run in the child process, as `python -c` with the path as an argument and never
+# through a shell, so nothing in the path is read as a command.
 _WORKER = """
 import json
 import sys
@@ -145,31 +104,20 @@ _SAVE_AGAIN = (
 
 
 class ExtractionError(ValueError):
-    """Raised for every way `extract_document` refuses or fails to read a file.
-
-    Kept as the one exception type this module raises -- including a worker
-    timeout, which `subprocess.TimeoutExpired` does not subclass -- so a
-    caller can catch a single type regardless of which stage failed: the
-    extension check, the magic-byte check, or the subprocess itself.
-    """
+    """Raised for every way `extract_document` refuses or fails to read a file,
+    a timeout included, so that a caller can catch one type."""
 
 
 @dataclass(frozen=True)
 class ExtractResult:
     """What came out of an imported document.
 
-    `findings` is exactly what `core.checks.hidden.check_hidden` reported
-    for this file (`suspicious` is the same list as `"kind: detail"` text,
-    and `unscreened` is the subset meaning a page could not be judged) -- an
-    empty list means that gate raised no finding, not that the document is
-    proven free of every hidden channel. That gate documents several blind
-    spots of its own (zero opacity, clipping, a horizontal-only squash, an
-    opaque box colour-matched to the text in front of it, and a biased
-    CMYK-to-RGB conversion), and it can also report `background_unknown`
-    when a page's background cannot be determined at all -- a realistic
-    outcome for an imported file with a gradient or patterned page fill,
-    not an exotic one, and it means invisible-text screening could not run
-    on that page rather than that the page passed it.
+    `findings` is what `core.checks.hidden.check_hidden` reported. An empty list
+    does not prove the document free of hidden content: that check doesn't see
+    zero opacity, clipping, a horizontal-only squash or an opaque box in the
+    colour of the text on it, and its CMYK conversion is biased. A finding can also
+    mean that a page could not be judged, such as `background_unknown` for a
+    gradient or patterned page fill; `unscreened` holds those.
     """
 
     text: str
@@ -189,14 +137,12 @@ class ExtractResult:
 
 
 def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
-    """Extract text from `path`, screening it for hidden content first.
+    """The text of `path`, with what the hidden-content check found in the file.
 
     Raises `ExtractionError` (a `ValueError`) if `path`'s extension is not
-    supported, if its first bytes do not match that extension, if the
-    worker process times out, if the file is locked with a password or holds
-    no text at all, or if the worker process fails for any other reason. Never
-    falls back to parsing in-process on any of those paths -- a file that
-    cannot be read safely in the sandboxed child is not read at all.
+    supported, if its first bytes do not match that extension, if the file is
+    locked with a password or holds no text at all, or if the worker process
+    times out or fails. Never falls back to parsing in this process.
     """
     suffix = path.suffix.lower()
     if suffix not in MAGIC:
@@ -204,10 +150,7 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
             f"unsupported file type {suffix!r}; only .pdf is supported: {_SAVE_AS_PDF}"
         )
 
-    # Bounded read: four bytes, not the whole file. A file chosen by someone
-    # else has not been validated at all yet at this point, so reading it in
-    # full just to inspect its header would let an oversized file cost
-    # memory before a single check has run.
+    # Four bytes, not the whole file: it is unchecked so far and may be huge.
     try:
         with path.open("rb") as handle:
             header = handle.read(len(MAGIC[suffix]))
@@ -221,15 +164,9 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         )
 
     try:
-        # `cwd` is pinned explicitly rather than left to whatever directory
-        # the calling process happens to be running in. On an editable
-        # install, `core` is already importable from anywhere -- the same
-        # interpreter's site-packages resolve it regardless of the child's
-        # working directory -- but that is a property of how the package
-        # happens to be installed, not a guarantee this function makes
-        # about itself. Pinning `cwd` removes the dependency on that detail
-        # entirely, at no cost. It is also why the file is named in full: a
-        # relative path means the caller's directory, not this one.
+        # `cwd` is set so that the child can import `core` however the package is
+        # installed. The file is therefore named in full: a relative path means
+        # the caller's directory, not this one.
         completed = subprocess.run(
             [sys.executable, "-c", _WORKER, str(path.absolute())],
             capture_output=True,
@@ -239,12 +176,6 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
             check=False,
         )
     except subprocess.TimeoutExpired as err:
-        # `TimeoutExpired` is not a `ValueError`, so left uncaught it would
-        # leave this module raising two unrelated exception types depending
-        # on which failure a hostile file triggered. Re-raised in this
-        # module's own vocabulary, with the timeout that was exceeded kept
-        # in the message so a caller knows whether retrying with a longer
-        # one is worth trying at all.
         raise ExtractionError(
             f"reading {path.name} timed out after {timeout_s}s: {_SAVE_AGAIN}"
         ) from err
@@ -269,15 +200,13 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
         findings = [
             HiddenFinding(HiddenKind(f["kind"]), str(f["detail"])) for f in payload["findings"]
         ]
-        # Every field the result is built from is read in here: the boundary
-        # this module declares is about what the function can raise, not about
-        # what today's worker happens to always send.
+        # Every field is read inside the `try`, so that a malformed payload
+        # raises `ExtractionError` too.
         result = ExtractResult(
             text=str(payload["text"]), findings=findings, pages=int(payload["pages"])
         )
     except (KeyError, TypeError, ValueError) as err:
-        # An unrecognised kind is a screen this module cannot interpret, so it
-        # is refused rather than dropped or passed through as plain text.
+        # An unknown kind of finding is refused, not dropped.
         raise ExtractionError(
             f"could not read {path.name}: unexpected worker output {err}"
         ) from err
@@ -292,26 +221,15 @@ def extract_document(path: Path, *, timeout_s: float = 20.0) -> ExtractResult:
 def gap_audit(text: str) -> list[str]:
     """Flag bullet lines that read like a duty rather than an outcome.
 
-    This is advice, never a verdict, and nothing in this project may gate on
-    it. The signal is deliberately weak -- "the bullet contains a digit or
-    one of a handful of outcome verbs" -- far too weak to compute a score
-    from, because a past-tense verb is not evidence the candidate did the
-    thing. Here that same weak signal only ever produces one line of
-    advice to the person who will edit their own bullet, and a false
-    positive costs them a single glance rather than a wrong number anywhere
-    downstream.
+    This is advice, and nothing may gate on it. A bullet passes if it holds a
+    digit or one of a few outcome verbs, which is no evidence that the candidate
+    did the thing.
 
-    A line with no recognised bullet marker (`•`, `-`, `*`, an en or em
-    dash, each followed by whitespace) is left uninterpreted rather than
-    guessed at: extracted text from an imported document runs headings,
-    a name, dates and contact details together with the actual bullets, and
-    treating all of it as if it were a duty statement would flag a person's
-    own name as "no outcome or figure" as readily as a real bullet.
+    A line without a bullet marker (`_BULLET_PREFIX`) is skipped: the extracted
+    text also holds headings, dates, contact details and the person's name.
 
-    Output is capped at `MAX_GAPS` lines with a trailing summary line if
-    more were found, because a resume with many bullets producing one flag
-    per bullet stops being advice and starts being noise the person tunes
-    out.
+    At most `MAX_GAPS` lines are returned, then one line that says how many more
+    there were.
     """
     flagged: list[str] = []
     for line in text.splitlines():

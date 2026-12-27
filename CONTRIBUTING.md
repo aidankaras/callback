@@ -1,21 +1,43 @@
 # Contributing
 
-`CLAUDE.md` is the contributor guide for people and agents alike: the
-non-negotiables, the ways a check here has passed without running, and the
-defects this codebase has actually shipped. Read it before changing a gate.
+Bug reports and small fixes are welcome. For a larger change, open an issue first.
 
-Before opening a pull request, all four gates pass, each run on its own:
+## Set up
+
+You need [uv](https://docs.astral.sh/uv/) and Git. On Windows, Git for Windows brings the `sh` that the write guard
+runs in.
 
 ```bash
-uv run pytest -q
+git clone https://github.com/aidankaras/callback
+cd callback
+uv sync --locked
+uv run callback --help
+```
+
+To try your copy in Claude Code, start it from another folder: `claude --plugin-dir <path to your copy>`.
+
+## Run the checks
+
+```bash
+uv run pytest -q                  # everything; -m "not slow" leaves out the tests that render PDFs
 uv run ruff check .
 uv run ruff format --check .
 uv run pyright
+uv run python scripts/check.py    # the measured numbers and the example in the README, offline
 ```
 
-A fix comes with a test that fails when the fix is reverted, and a change to a
-gate's behaviour is shown failing and passing on a fixture built for it. Test
-data is synthetic; a real resume never produces a committed file.
+On Windows the tests of one checkout share one temporary folder, so run one test session at a time in a checkout.
 
-Changes to the skill (`skills/tailor/`) are measured with the eval suite in
-`evals/`, which costs model usage to run; see `evals/README.md`.
+CI runs the same on Linux and the tests also on Windows and macOS.
+
+## A change
+
+- [CLAUDE.md](CLAUDE.md) has the rules the code holds to and what tends to go wrong. Read it before you change a check.
+- A fix comes with a test that fails without it.
+- Test data is made up. Never commit a real resume or anything from one.
+- If the example's output changes, run `uv run python scripts/demo_svg.py`, which draws the README's pictures again.
+- If a check's verdicts change, `scripts/check.py` and `scripts/probe_grounding.py --check` say which measured numbers
+  moved.
+- A change to the skill (`skills/tailor/`) is measured with the cases in [`evals/`](evals/README.md), which use your
+  Claude plan.
+- Commit subjects read `area: imperative summary`, such as `letter: refuse a second greeting`.

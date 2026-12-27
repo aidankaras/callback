@@ -1,18 +1,15 @@
 """Adding facts from a file, checking them, and the two decisions only the
 candidate can make about one: that it is true, and that it no longer is.
 
-A fact becomes usable as resume material only once its provenance says the
-candidate confirmed it (`Fact.selectable`). Everything else -- a fact drafted
-from an imported resume, or by an assistant from an answer -- starts
-unconfirmed, and `confirm` is the only way across that line. `retire` is the
-way back: a confirmed fact is never edited or deleted, because documents
-already sent cite it, so a fact that stopped being true is taken out of use and
-its correction added under a new id.
+A fact can back a resume only once its provenance says the candidate confirmed
+it (`Fact.selectable`). Every fact is added unconfirmed, and `confirm` is the
+only way to change that. A confirmed fact is never edited or deleted, because
+documents already sent cite it: one that stopped being true is taken out of use
+with `retire`, and its correction added under a new id.
 
-A draft is cheaper to fix than a confirmed fact, so two things happen before
-confirmation. `check_facts` grounds a fact's own text against the fact, which
-is what a bullet quoting it would face, and `add_from_file` can replace a
-draft that failed.
+A draft can still be changed, so its faults are looked for before confirmation:
+`check_facts` grounds a fact's own text against the fact, as a build would a
+bullet quoting it, and `add_from_file` can replace a draft that failed.
 
 `confirm` and `retire` read their answers from the candidate's own terminal;
 see `core.terminal` for what that does and does not guarantee.
@@ -128,11 +125,10 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
         try:
             fact = Fact.model_validate(body)
             if fact.was_confirmed():
-                # Only `confirm` makes a fact usable. Accepting one that arrives
-                # confirmed would let whoever wrote the file skip the candidate.
-                # Asked of the provenance, not of `selectable`: a fact arriving
-                # confirmed and retired backs nothing, and would still enter the
-                # store recording a confirmation nobody gave.
+                # Accepting it would let whoever wrote the file skip the candidate.
+                # Not `selectable()`, which is false for a fact that arrives
+                # confirmed and retired: that one would record a confirmation
+                # nobody gave.
                 rejected.append(
                     (
                         label,
@@ -206,9 +202,10 @@ def _no_such(ids: list[str]) -> str:
 
 
 # The kinds a line quotes: a detail of a role, a line of the summary, and a
-# project, whose text is its one-line description. A role or a degree reaches the page through its
-# header fields, which the claims check compares field by field; its text
-# restates them ("Boston, MA"), and would fail as prose on the state's initials.
+# project, whose text is its one-line description. A role or a degree reaches the
+# page through its header fields, which the claims check compares field by field;
+# its text restates them ("Boston, MA"), and would fail as prose on the state's
+# initials.
 _QUOTED_BY_BULLETS = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT, FactKind.SUMMARY})
 
 
@@ -216,10 +213,9 @@ _QUOTED_BY_BULLETS = frozenset({FactKind.EXPERIENCE_DETAIL, FactKind.PROJECT, Fa
 class FactsChecked:
     """What `check_facts` looked at, and what it found.
 
-    `problems` being empty says nothing by itself: it is what a check that
-    looked at no fact returns too. `checked` is what was looked at, and
-    `not_checked` gives the reason for each fact that was asked about by name
-    and is never checked, so "no findings" can be told from "not looked at".
+    An empty `problems` can also mean that no fact was looked at, so `checked`
+    lists those that were. `not_checked` gives the reason for each fact that was
+    asked about by name and is never checked.
     """
 
     problems: dict[str, list[str]]
@@ -243,10 +239,9 @@ def check_facts(ids: list[str]) -> FactsChecked:
     as `build` grounds a bullet that cites them, so a token the text states
     and `entities` omits is found while the fact is still a draft.
 
-    With no `ids`, every detail and project fact in use or still waiting for
-    an answer is checked, and the rest are passed over without comment:
-    nobody asked about them. A fact named in `ids` that is never checked is
-    reported in `not_checked` with the reason.
+    With no `ids`, every detail, project and summary fact in use or still
+    waiting for an answer is checked, and the rest are passed over without
+    comment.
 
     Facts are treated as confirmed for the comparison only. Nothing is saved.
     """
@@ -290,10 +285,10 @@ def confirm(
     answer that covers it. `y` calls the whole group right; a number names a
     fact that is wrong, which is recorded and not offered again, and leaves the
     others right; `q` stops, keeping the answers already given and offering
-    the rest next time. A
-    web-sourced fact is research about someone else and can never become a
-    claim about the candidate, and a retired fact is out of use for good.
-    `open_tty` defaults to the controlling terminal.
+    the rest next time.
+
+    Refuses a web-sourced fact, which is research about someone else, and a
+    retired one. `open_tty` defaults to the controlling terminal.
     """
     facts = load_facts()
     unknown = _unknown(ids, facts)
@@ -312,8 +307,8 @@ def confirm(
                 f"retired facts stay retired: {retired}; add the fact again under a new id"
             )
     else:
-        # Offering everything unconfirmed skips web facts rather than refusing:
-        # one stored piece of research must not block confirming everything else.
+        # Web facts are skipped here, not refused: they must not block
+        # confirming the rest.
         targets = [
             f
             for f in facts.values()
@@ -354,10 +349,10 @@ def confirm(
         tty.close()
     if not right and not declined:
         return []
-    # Re-read the store rather than saving the snapshot taken before the
-    # prompts, which would silently drop anything added meanwhile. A fact
-    # that changed or vanished since it was shown keeps no answer, yes or no:
-    # the candidate answered about what they saw.
+    # Read the store again: saving the copy read before the prompts would drop
+    # anything added meanwhile. A fact that changed or vanished since it was
+    # shown keeps no answer, yes or no: the candidate answered about what they
+    # saw.
     current = load_facts()
     confirmed = [fid for fid, f in right.items() if seen(f, current) == seen(f, facts)]
     refused = [fid for fid, f in declined.items() if current.get(fid) == f]
@@ -374,8 +369,7 @@ def retire(ids: list[str], *, open_tty: Callable[[], Terminal] | None = None) ->
 
     A retired fact backs nothing from then on and is never offered, confirmed
     or replaced. It stays in the store with its provenance, because a
-    document sent while it was in use still cites it. Facts must be named:
-    retiring is never the default for anything.
+    document sent while it was in use still cites it. Facts must be named.
     """
     if not ids:
         raise ConfirmError("name the fact(s) to retire")

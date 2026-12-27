@@ -1,47 +1,294 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1191" height="770" viewBox="0 0 1191 770" role="img" aria-labelledby="t">
-<title id="t">Output of scripts/demo.py on a synthetic candidate's resume draft. First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</title>
-<rect width="1191" height="770" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="854" height="464" viewBox="0 0 854 464" role="img" aria-labelledby="t">
+<title id="t">callback, run on a made-up person's resume</title>
+<style>
+text{white-space:pre}
+@keyframes s0{0.000%{opacity:1}20.906%{opacity:0}}
+.s0{animation:s0 50.32s step-end infinite}
+@keyframes s0l0{0.000%{opacity:1}20.906%{opacity:0}}
+.s0l0{animation:s0l0 50.32s step-end infinite}
+@keyframes s0l1{0.000%{opacity:0}0.238%{opacity:1}20.906%{opacity:0}}
+.s0l1{animation:s0l1 50.32s step-end infinite}
+@keyframes s0l2{0.000%{opacity:0}0.477%{opacity:1}20.906%{opacity:0}}
+.s0l2{animation:s0l2 50.32s step-end infinite}
+@keyframes s0l3{0.000%{opacity:0}0.715%{opacity:1}20.906%{opacity:0}}
+.s0l3{animation:s0l3 50.32s step-end infinite}
+@keyframes s0l4{0.000%{opacity:0}0.954%{opacity:1}20.906%{opacity:0}}
+.s0l4{animation:s0l4 50.32s step-end infinite}
+@keyframes s0l5{0.000%{opacity:0}1.192%{opacity:1}20.906%{opacity:0}}
+.s0l5{animation:s0l5 50.32s step-end infinite}
+@keyframes s0l6{0.000%{opacity:0}1.431%{opacity:1}20.906%{opacity:0}}
+.s0l6{animation:s0l6 50.32s step-end infinite}
+@keyframes s0l7{0.000%{opacity:0}1.669%{opacity:1}20.906%{opacity:0}}
+.s0l7{animation:s0l7 50.32s step-end infinite}
+@keyframes s0l8{0.000%{opacity:0}1.908%{opacity:1}20.906%{opacity:0}}
+.s0l8{animation:s0l8 50.32s step-end infinite}
+@keyframes s0l9{0.000%{opacity:0}2.146%{opacity:1}20.906%{opacity:0}}
+.s0l9{animation:s0l9 50.32s step-end infinite}
+@keyframes s0l10{0.000%{opacity:0}2.385%{opacity:1}20.906%{opacity:0}}
+.s0l10{animation:s0l10 50.32s step-end infinite}
+@keyframes s0l11{0.000%{opacity:0}2.623%{opacity:1}20.906%{opacity:0}}
+.s0l11{animation:s0l11 50.32s step-end infinite}
+@keyframes s0l12{0.000%{opacity:0}2.862%{opacity:1}20.906%{opacity:0}}
+.s0l12{animation:s0l12 50.32s step-end infinite}
+@keyframes s0l13{0.000%{opacity:0}3.100%{opacity:1}20.906%{opacity:0}}
+.s0l13{animation:s0l13 50.32s step-end infinite}
+@keyframes s0l14{0.000%{opacity:0}3.339%{opacity:1}20.906%{opacity:0}}
+.s0l14{animation:s0l14 50.32s step-end infinite}
+@keyframes s0l15{0.000%{opacity:0}3.577%{opacity:1}20.906%{opacity:0}}
+.s0l15{animation:s0l15 50.32s step-end infinite}
+@keyframes s0l16{0.000%{opacity:0}3.816%{opacity:1}20.906%{opacity:0}}
+.s0l16{animation:s0l16 50.32s step-end infinite}
+@keyframes s0l17{0.000%{opacity:0}4.054%{opacity:1}20.906%{opacity:0}}
+.s0l17{animation:s0l17 50.32s step-end infinite}
+@keyframes s0l18{0.000%{opacity:0}4.293%{opacity:1}20.906%{opacity:0}}
+.s0l18{animation:s0l18 50.32s step-end infinite}
+@keyframes s0l19{0.000%{opacity:0}4.531%{opacity:1}20.906%{opacity:0}}
+.s0l19{animation:s0l19 50.32s step-end infinite}
+@keyframes s0l20{0.000%{opacity:0}4.769%{opacity:1}20.906%{opacity:0}}
+.s0l20{animation:s0l20 50.32s step-end infinite}
+@keyframes s1{0.000%{opacity:0}20.906%{opacity:1}42.051%{opacity:0}}
+.s1{animation:s1 50.32s step-end infinite}
+@keyframes s1l0{0.000%{opacity:0}20.906%{opacity:1}42.051%{opacity:0}}
+.s1l0{animation:s1l0 50.32s step-end infinite}
+@keyframes s1l1{0.000%{opacity:0}21.145%{opacity:1}42.051%{opacity:0}}
+.s1l1{animation:s1l1 50.32s step-end infinite}
+@keyframes s1l2{0.000%{opacity:0}21.383%{opacity:1}42.051%{opacity:0}}
+.s1l2{animation:s1l2 50.32s step-end infinite}
+@keyframes s1l3{0.000%{opacity:0}21.622%{opacity:1}42.051%{opacity:0}}
+.s1l3{animation:s1l3 50.32s step-end infinite}
+@keyframes s1l4{0.000%{opacity:0}21.860%{opacity:1}42.051%{opacity:0}}
+.s1l4{animation:s1l4 50.32s step-end infinite}
+@keyframes s1l5{0.000%{opacity:0}22.099%{opacity:1}42.051%{opacity:0}}
+.s1l5{animation:s1l5 50.32s step-end infinite}
+@keyframes s1l6{0.000%{opacity:0}22.337%{opacity:1}42.051%{opacity:0}}
+.s1l6{animation:s1l6 50.32s step-end infinite}
+@keyframes s1l7{0.000%{opacity:0}22.576%{opacity:1}42.051%{opacity:0}}
+.s1l7{animation:s1l7 50.32s step-end infinite}
+@keyframes s1l8{0.000%{opacity:0}22.814%{opacity:1}42.051%{opacity:0}}
+.s1l8{animation:s1l8 50.32s step-end infinite}
+@keyframes s1l9{0.000%{opacity:0}23.052%{opacity:1}42.051%{opacity:0}}
+.s1l9{animation:s1l9 50.32s step-end infinite}
+@keyframes s1l10{0.000%{opacity:0}23.291%{opacity:1}42.051%{opacity:0}}
+.s1l10{animation:s1l10 50.32s step-end infinite}
+@keyframes s1l11{0.000%{opacity:0}23.529%{opacity:1}42.051%{opacity:0}}
+.s1l11{animation:s1l11 50.32s step-end infinite}
+@keyframes s1l12{0.000%{opacity:0}23.768%{opacity:1}42.051%{opacity:0}}
+.s1l12{animation:s1l12 50.32s step-end infinite}
+@keyframes s1l13{0.000%{opacity:0}24.006%{opacity:1}42.051%{opacity:0}}
+.s1l13{animation:s1l13 50.32s step-end infinite}
+@keyframes s1l14{0.000%{opacity:0}24.245%{opacity:1}42.051%{opacity:0}}
+.s1l14{animation:s1l14 50.32s step-end infinite}
+@keyframes s1l15{0.000%{opacity:0}24.483%{opacity:1}42.051%{opacity:0}}
+.s1l15{animation:s1l15 50.32s step-end infinite}
+@keyframes s1l16{0.000%{opacity:0}24.722%{opacity:1}42.051%{opacity:0}}
+.s1l16{animation:s1l16 50.32s step-end infinite}
+@keyframes s1l17{0.000%{opacity:0}24.960%{opacity:1}42.051%{opacity:0}}
+.s1l17{animation:s1l17 50.32s step-end infinite}
+@keyframes s1l18{0.000%{opacity:0}25.199%{opacity:1}42.051%{opacity:0}}
+.s1l18{animation:s1l18 50.32s step-end infinite}
+@keyframes s1l19{0.000%{opacity:0}25.437%{opacity:1}42.051%{opacity:0}}
+.s1l19{animation:s1l19 50.32s step-end infinite}
+@keyframes s1l20{0.000%{opacity:0}25.676%{opacity:1}42.051%{opacity:0}}
+.s1l20{animation:s1l20 50.32s step-end infinite}
+@keyframes s1l21{0.000%{opacity:0}25.914%{opacity:1}42.051%{opacity:0}}
+.s1l21{animation:s1l21 50.32s step-end infinite}
+@keyframes s2{0.000%{opacity:0}42.051%{opacity:1}61.765%{opacity:0}}
+.s2{animation:s2 50.32s step-end infinite}
+@keyframes s2l0{0.000%{opacity:0}42.051%{opacity:1}61.765%{opacity:0}}
+.s2l0{animation:s2l0 50.32s step-end infinite}
+@keyframes s2l1{0.000%{opacity:0}42.289%{opacity:1}61.765%{opacity:0}}
+.s2l1{animation:s2l1 50.32s step-end infinite}
+@keyframes s2l2{0.000%{opacity:0}42.528%{opacity:1}61.765%{opacity:0}}
+.s2l2{animation:s2l2 50.32s step-end infinite}
+@keyframes s2l3{0.000%{opacity:0}42.766%{opacity:1}61.765%{opacity:0}}
+.s2l3{animation:s2l3 50.32s step-end infinite}
+@keyframes s2l4{0.000%{opacity:0}43.005%{opacity:1}61.765%{opacity:0}}
+.s2l4{animation:s2l4 50.32s step-end infinite}
+@keyframes s2l5{0.000%{opacity:0}43.243%{opacity:1}61.765%{opacity:0}}
+.s2l5{animation:s2l5 50.32s step-end infinite}
+@keyframes s2l6{0.000%{opacity:0}43.482%{opacity:1}61.765%{opacity:0}}
+.s2l6{animation:s2l6 50.32s step-end infinite}
+@keyframes s2l7{0.000%{opacity:0}43.720%{opacity:1}61.765%{opacity:0}}
+.s2l7{animation:s2l7 50.32s step-end infinite}
+@keyframes s2l8{0.000%{opacity:0}43.959%{opacity:1}61.765%{opacity:0}}
+.s2l8{animation:s2l8 50.32s step-end infinite}
+@keyframes s2l9{0.000%{opacity:0}44.197%{opacity:1}61.765%{opacity:0}}
+.s2l9{animation:s2l9 50.32s step-end infinite}
+@keyframes s2l10{0.000%{opacity:0}44.436%{opacity:1}61.765%{opacity:0}}
+.s2l10{animation:s2l10 50.32s step-end infinite}
+@keyframes s2l11{0.000%{opacity:0}44.674%{opacity:1}61.765%{opacity:0}}
+.s2l11{animation:s2l11 50.32s step-end infinite}
+@keyframes s2l12{0.000%{opacity:0}44.913%{opacity:1}61.765%{opacity:0}}
+.s2l12{animation:s2l12 50.32s step-end infinite}
+@keyframes s2l13{0.000%{opacity:0}45.151%{opacity:1}61.765%{opacity:0}}
+.s2l13{animation:s2l13 50.32s step-end infinite}
+@keyframes s2l14{0.000%{opacity:0}45.390%{opacity:1}61.765%{opacity:0}}
+.s2l14{animation:s2l14 50.32s step-end infinite}
+@keyframes s2l15{0.000%{opacity:0}45.628%{opacity:1}61.765%{opacity:0}}
+.s2l15{animation:s2l15 50.32s step-end infinite}
+@keyframes s3{0.000%{opacity:0}61.765%{opacity:1}80.048%{opacity:0}}
+.s3{animation:s3 50.32s step-end infinite}
+@keyframes s3l0{0.000%{opacity:0}61.765%{opacity:1}80.048%{opacity:0}}
+.s3l0{animation:s3l0 50.32s step-end infinite}
+@keyframes s3l1{0.000%{opacity:0}62.003%{opacity:1}80.048%{opacity:0}}
+.s3l1{animation:s3l1 50.32s step-end infinite}
+@keyframes s3l2{0.000%{opacity:0}62.242%{opacity:1}80.048%{opacity:0}}
+.s3l2{animation:s3l2 50.32s step-end infinite}
+@keyframes s3l3{0.000%{opacity:0}62.480%{opacity:1}80.048%{opacity:0}}
+.s3l3{animation:s3l3 50.32s step-end infinite}
+@keyframes s3l4{0.000%{opacity:0}62.719%{opacity:1}80.048%{opacity:0}}
+.s3l4{animation:s3l4 50.32s step-end infinite}
+@keyframes s3l5{0.000%{opacity:0}62.957%{opacity:1}80.048%{opacity:0}}
+.s3l5{animation:s3l5 50.32s step-end infinite}
+@keyframes s3l6{0.000%{opacity:0}63.196%{opacity:1}80.048%{opacity:0}}
+.s3l6{animation:s3l6 50.32s step-end infinite}
+@keyframes s3l7{0.000%{opacity:0}63.434%{opacity:1}80.048%{opacity:0}}
+.s3l7{animation:s3l7 50.32s step-end infinite}
+@keyframes s3l8{0.000%{opacity:0}63.672%{opacity:1}80.048%{opacity:0}}
+.s3l8{animation:s3l8 50.32s step-end infinite}
+@keyframes s3l9{0.000%{opacity:0}63.911%{opacity:1}80.048%{opacity:0}}
+.s3l9{animation:s3l9 50.32s step-end infinite}
+@keyframes s4{0.000%{opacity:0}80.048%{opacity:1}100.000%{opacity:0}}
+.s4{animation:s4 50.32s step-end infinite}
+@keyframes s4l0{0.000%{opacity:0}80.048%{opacity:1}100.000%{opacity:0}}
+.s4l0{animation:s4l0 50.32s step-end infinite}
+@keyframes s4l1{0.000%{opacity:0}80.286%{opacity:1}100.000%{opacity:0}}
+.s4l1{animation:s4l1 50.32s step-end infinite}
+@keyframes s4l2{0.000%{opacity:0}80.525%{opacity:1}100.000%{opacity:0}}
+.s4l2{animation:s4l2 50.32s step-end infinite}
+@keyframes s4l3{0.000%{opacity:0}80.763%{opacity:1}100.000%{opacity:0}}
+.s4l3{animation:s4l3 50.32s step-end infinite}
+@keyframes s4l4{0.000%{opacity:0}81.002%{opacity:1}100.000%{opacity:0}}
+.s4l4{animation:s4l4 50.32s step-end infinite}
+@keyframes s4l5{0.000%{opacity:0}81.240%{opacity:1}100.000%{opacity:0}}
+.s4l5{animation:s4l5 50.32s step-end infinite}
+@keyframes s4l6{0.000%{opacity:0}81.479%{opacity:1}100.000%{opacity:0}}
+.s4l6{animation:s4l6 50.32s step-end infinite}
+@keyframes s4l7{0.000%{opacity:0}81.717%{opacity:1}100.000%{opacity:0}}
+.s4l7{animation:s4l7 50.32s step-end infinite}
+@keyframes s4l8{0.000%{opacity:0}81.955%{opacity:1}100.000%{opacity:0}}
+.s4l8{animation:s4l8 50.32s step-end infinite}
+@keyframes s4l9{0.000%{opacity:0}82.194%{opacity:1}100.000%{opacity:0}}
+.s4l9{animation:s4l9 50.32s step-end infinite}
+@keyframes s4l10{0.000%{opacity:0}82.432%{opacity:1}100.000%{opacity:0}}
+.s4l10{animation:s4l10 50.32s step-end infinite}
+@keyframes s4l11{0.000%{opacity:0}82.671%{opacity:1}100.000%{opacity:0}}
+.s4l11{animation:s4l11 50.32s step-end infinite}
+@keyframes s4l12{0.000%{opacity:0}82.909%{opacity:1}100.000%{opacity:0}}
+.s4l12{animation:s4l12 50.32s step-end infinite}
+@keyframes s4l13{0.000%{opacity:0}83.148%{opacity:1}100.000%{opacity:0}}
+.s4l13{animation:s4l13 50.32s step-end infinite}
+@keyframes s4l14{0.000%{opacity:0}83.386%{opacity:1}100.000%{opacity:0}}
+.s4l14{animation:s4l14 50.32s step-end infinite}
+@keyframes s4l15{0.000%{opacity:0}83.625%{opacity:1}100.000%{opacity:0}}
+.s4l15{animation:s4l15 50.32s step-end infinite}
+@keyframes s4l16{0.000%{opacity:0}83.863%{opacity:1}100.000%{opacity:0}}
+.s4l16{animation:s4l16 50.32s step-end infinite}
+@media (prefers-reduced-motion:reduce){g{animation:none!important}}
+</style>
+<rect width="854" height="464" rx="8" fill="#0d1117"/>
+<line x1="18" y1="42" x2="836" y2="42" stroke="#9da7b3" stroke-width="1"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e6edf3">
-<text class="title" x="18" y="30" fill="#9da7b3">Output of scripts/demo.py on a synthetic candidate's resume draft.</text>
-<text class="title" x="18" y="48" fill="#9da7b3">First build: one invented bullet. Second: without it. Third: a false bullet that no check here can see.</text>
-<line x1="18" y1="60" x2="1173" y2="60" stroke="#9da7b3" stroke-width="1"/>
-<text class="out" x="18" y="80"><tspan fill="#79c0ff">$ callback build docs/example/resume.yaml --job acme-ml</tspan></text>
-<text class="out" x="18" y="98"><tspan fill="#ff7b72" font-weight="bold">FAIL</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="116">  grounding  <tspan fill="#ff7b72">fail</tspan></text>
-<text class="out" x="18" y="134">  claims     <tspan fill="#ff7b72">fail</tspan></text>
-<text class="out" x="18" y="152">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="170">  hidden     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="188">  skills     <tspan fill="#e3b341">warn</tspan></text>
-<text class="out" x="18" y="206">  lints      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="224">  style      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="242">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
-<text class="out" x="18" y="260">NOT READY.</text>
-<text class="out" x="18" y="278"></text>
-<text class="out" x="18" y="296">Fix first:</text>
-<text class="out" x="18" y="314">- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable from the cited facts</text>
-<text class="out" x="18" y="332">- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical form 'Kubernetes') appears in no cited fact</text>
-<text class="out" x="18" y="350">- claims: skill 'Kubernetes' is backed by no confirmed fact</text>
-<text class="out" x="18" y="368"></text>
-<text class="out" x="18" y="386"><tspan fill="#79c0ff">$ callback build resume-clean.yaml --job acme-ml   # Kubernetes lines removed</tspan></text>
-<text class="out" x="18" y="404">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="422">  grounding  no unsupported number or name found; meaning not checked</text>
-<text class="out" x="18" y="440">  claims     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="458">  roundtrip  <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="476">  hidden     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="494">  skills     <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="512">  lints      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="530">  style      <tspan fill="#56d364">pass</tspan></text>
-<text class="out" x="18" y="548">report: ~/.callback/outputs/acme-ml/draft/report.md</text>
-<text class="out" x="18" y="566">READY TO READ. Nothing was flagged.</text>
-<text class="out" x="18" y="584"></text>
-<text class="out" x="18" y="602"><tspan fill="#79c0ff">$ callback build resume-slips.yaml --job acme-ml   # bullet 1 now claims something else</tspan></text>
-<text class="out" x="18" y="620">NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf</text>
-<text class="out" x="18" y="638">  grounding  no unsupported number or name found; meaning not checked</text>
-<text class="out" x="18" y="656"></text>
-<text class="out" x="18" y="674">Read these yourself:</text>
-<text class="out" x="18" y="692">- entry 1 (Northwind Analytics), bullet 1: Led 300 engineers using Python</text>
-<text class="out" x="18" y="710">  - fact: Cut the review queue to 300 items using Python</text>
-<text class="out" x="18" y="728"></text>
-<text class="out" x="18" y="746">as documented: one refused, one true one let through, one false one let through</text>
+<g opacity="0" class="s0">
+<text class="title" x="18" y="30" fill="#9da7b3">1 of 5: you confirm your facts, once, in your own terminal</text>
+<g class="s0l0"><text class="out" x="18" y="62"><tspan fill="#79c0ff">$ callback facts confirm</tspan></text></g>
+<g class="s0l1"><text class="out" x="18" y="80">Check your facts. A resume can use only what you call right here.</text></g>
+<g class="s0l2"><text class="out" x="18" y="98">Each part is shown as your resume reads, and one answer covers it.</text></g>
+<g class="s0l3"><text class="out" x="18" y="116"></text></g>
+<g class="s0l4"><text class="out" x="18" y="134">--- 2 of 6: Data Engineer, Northwind Analytics ---</text></g>
+<g class="s0l5"><text class="out" x="18" y="152">  1. The job: Data Engineer at Northwind Analytics</text></g>
+<g class="s0l6"><text class="out" x="18" y="170">       employer: Northwind Analytics | title: Data Engineer | place: Boston, MA | dates: Jun</text></g>
+<g class="s0l7"><text class="out" x="18" y="188">         2024 to Aug 2025</text></g>
+<g class="s0l8"><text class="out" x="18" y="206">       names as used: Northwind Analytics</text></g>
+<g class="s0l9"><text class="out" x="18" y="224">  2. Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them</text></g>
+<g class="s0l10"><text class="out" x="18" y="242">    myself</text></g>
+<g class="s0l11"><text class="out" x="18" y="260">       figures: jobs: 14; moved: 5</text></g>
+<g class="s0l12"><text class="out" x="18" y="278">       names as used: Apache Airflow</text></g>
+<g class="s0l13"><text class="out" x="18" y="296">  3. Cut the review queue to 300 items using Python</text></g>
+<g class="s0l14"><text class="out" x="18" y="314">       figures: queue: 300</text></g>
+<g class="s0l15"><text class="out" x="18" y="332">       names as used: Python</text></g>
+<g class="s0l16"><text class="out" x="18" y="350">All right? y = yes, all of it. If something is wrong, type its number (2, or 2,3). q = stop</text></g>
+<g class="s0l17"><text class="out" x="18" y="368">  here: <tspan fill="#79c0ff" font-weight="bold">y</tspan></text></g>
+<g class="s0l18"><text class="out" x="18" y="386"></text></g>
+<g class="s0l19"><text class="out" x="18" y="404">[...]</text></g>
+<g class="s0l20"><text class="out" x="18" y="422"></text></g>
+</g>
+<g opacity="1" class="s1">
+<text class="title" x="18" y="30" fill="#9da7b3">2 of 5: a draft with an invented number and tool is refused</text>
+<g class="s1l0"><text class="out" x="18" y="62"><tspan fill="#79c0ff">$ callback build resume.yaml --job acme-ml</tspan></text></g>
+<g class="s1l1"><text class="out" x="18" y="80"><tspan fill="#ff7b72" font-weight="bold">FAIL</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text></g>
+<g class="s1l2"><text class="out" x="18" y="98">  grounding  <tspan fill="#ff7b72">fail</tspan></text></g>
+<g class="s1l3"><text class="out" x="18" y="116">  claims     <tspan fill="#ff7b72">fail</tspan></text></g>
+<g class="s1l4"><text class="out" x="18" y="134">  roundtrip  <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s1l5"><text class="out" x="18" y="152">  hidden     <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s1l6"><text class="out" x="18" y="170">  skills     <tspan fill="#e3b341">warn</tspan></text></g>
+<g class="s1l7"><text class="out" x="18" y="188">  lints      <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s1l8"><text class="out" x="18" y="206">  style      <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s1l9"><text class="out" x="18" y="224">report: ~/.callback/outputs/acme-ml/draft/report.md</text></g>
+<g class="s1l10"><text class="out" x="18" y="242"><tspan fill="#ff7b72" font-weight="bold">NOT READY.</tspan></text></g>
+<g class="s1l11"><text class="out" x="18" y="260"></text></g>
+<g class="s1l12"><text class="out" x="18" y="278">Bullet 3 of the draft:</text></g>
+<g class="s1l13"><text class="out" x="18" y="296">  Cut reporting costs 40% by moving the jobs to Kubernetes</text></g>
+<g class="s1l14"><text class="out" x="18" y="314"></text></g>
+<g class="s1l15"><text class="out" x="18" y="332">Fix first:</text></g>
+<g class="s1l16"><text class="out" x="18" y="350">- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable</text></g>
+<g class="s1l17"><text class="out" x="18" y="368">  from the cited facts</text></g>
+<g class="s1l18"><text class="out" x="18" y="386">- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical</text></g>
+<g class="s1l19"><text class="out" x="18" y="404">  form 'Kubernetes') appears in no cited fact</text></g>
+<g class="s1l20"><text class="out" x="18" y="422">- claims: skill 'Kubernetes' is backed by no confirmed fact</text></g>
+<g class="s1l21"><text class="out" x="18" y="440"></text></g>
+</g>
+<g opacity="0" class="s2">
+<text class="title" x="18" y="30" fill="#9da7b3">3 of 5: nothing is flagged, though bullet 1 claims more than its fact</text>
+<g class="s2l0"><text class="out" x="18" y="62"><tspan fill="#79c0ff">$ callback build resume.yaml --job acme-ml   # the lines naming Kubernetes removed</tspan></text></g>
+<g class="s2l1"><text class="out" x="18" y="80"><tspan fill="#56d364" font-weight="bold">NOTHING FLAGGED</tspan>  ~/.callback/outputs/acme-ml/draft/resume.pdf</text></g>
+<g class="s2l2"><text class="out" x="18" y="98">  grounding  no unsupported number or name found; meaning not checked</text></g>
+<g class="s2l3"><text class="out" x="18" y="116">  claims     <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l4"><text class="out" x="18" y="134">  roundtrip  <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l5"><text class="out" x="18" y="152">  hidden     <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l6"><text class="out" x="18" y="170">  skills     <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l7"><text class="out" x="18" y="188">  lints      <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l8"><text class="out" x="18" y="206">  style      <tspan fill="#56d364">pass</tspan></text></g>
+<g class="s2l9"><text class="out" x="18" y="224">report: ~/.callback/outputs/acme-ml/draft/report.md</text></g>
+<g class="s2l10"><text class="out" x="18" y="242"><tspan fill="#56d364" font-weight="bold">READY TO READ.</tspan> Nothing was flagged.</text></g>
+<g class="s2l11"><text class="out" x="18" y="260"></text></g>
+<g class="s2l12"><text class="out" x="18" y="278">Bullet 1 of the draft, and its fact:</text></g>
+<g class="s2l13"><text class="out" x="18" y="296">  Migrated 14 reporting jobs from cron to Airflow</text></g>
+<g class="s2l14"><text class="out" x="18" y="314">  Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself</text></g>
+<g class="s2l15"><text class="out" x="18" y="332"></text></g>
+</g>
+<g opacity="0" class="s3">
+<text class="title" x="18" y="30" fill="#9da7b3">4 of 5: Claude Opus 5.6, as second reader, names bullet 1. It can miss one</text>
+<g class="s3l0"><text class="out" x="18" y="62"><tspan fill="#79c0ff">$ callback read-again acme-ml --answer answer.txt --asked-id 202dd2811418 --model claude-opus-5-6</tspan></text></g>
+<g class="s3l1"><text class="out" x="18" y="80"><tspan fill="#e3b341" font-weight="bold">LINES TO READ AGAIN</tspan></text></g>
+<g class="s3l2"><text class="out" x="18" y="98">Claude Opus read each line beside its fact.</text></g>
+<g class="s3l3"><text class="out" x="18" y="116">These may say something else than the fact does. The list can be wrong, and it can</text></g>
+<g class="s3l4"><text class="out" x="18" y="134">miss changes:</text></g>
+<g class="s3l5"><text class="out" x="18" y="152">  - Northwind Analytics, line 1: who did the work, or how large your part was</text></g>
+<g class="s3l6"><text class="out" x="18" y="170">      your fact: "Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5</text></g>
+<g class="s3l7"><text class="out" x="18" y="188">        of them myself"</text></g>
+<g class="s3l8"><text class="out" x="18" y="206">      the line:  "Migrated 14 reporting jobs"</text></g>
+<g class="s3l9"><text class="out" x="18" y="224"></text></g>
+</g>
+<g opacity="0" class="s4">
+<text class="title" x="18" y="30" fill="#9da7b3">5 of 5: the finished PDF and its report, in your folder</text>
+<g class="s4l0"><text class="out" x="18" y="62"><tspan fill="#79c0ff">$ callback copy acme-ml   # bullet 1 put right, built and read again</tspan></text></g>
+<g class="s4l1"><text class="out" x="18" y="80">resume: ~/Documents/Dana Vex resume acme-ml.pdf</text></g>
+<g class="s4l2"><text class="out" x="18" y="98">report: ~/Documents/Dana Vex resume acme-ml report.txt</text></g>
+<g class="s4l3"><text class="out" x="18" y="116"></text></g>
+<g class="s4l4"><text class="out" x="18" y="134">Dana Vex: resume for acme-ml</text></g>
+<g class="s4l5"><text class="out" x="18" y="152"></text></g>
+<g class="s4l6"><text class="out" x="18" y="170"><tspan fill="#56d364" font-weight="bold">READY TO READ.</tspan> Nothing was flagged.</text></g>
+<g class="s4l7"><text class="out" x="18" y="188"></text></g>
+<g class="s4l8"><text class="out" x="18" y="206">What was checked: numbers, dates, tools and names against the facts you confirmed,</text></g>
+<g class="s4l9"><text class="out" x="18" y="224">and whether the PDF reads back as text. What was not: whether a line means the same</text></g>
+<g class="s4l10"><text class="out" x="18" y="242">as its fact. That part is yours, and it takes a minute.</text></g>
+<g class="s4l11"><text class="out" x="18" y="260"></text></g>
+<g class="s4l12"><text class="out" x="18" y="278"><tspan fill="#e3b341" font-weight="bold">LINES TO READ AGAIN</tspan></text></g>
+<g class="s4l13"><text class="out" x="18" y="296">Claude Opus read each line beside its fact.</text></g>
+<g class="s4l14"><text class="out" x="18" y="314">Nothing noticed; this can miss changes, so read the lines yourself.</text></g>
+<g class="s4l15"><text class="out" x="18" y="332"></text></g>
+<g class="s4l16"><text class="out" x="18" y="350">[...]</text></g>
+</g>
 </g>
 </svg>

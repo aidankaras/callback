@@ -5,7 +5,8 @@ still a draft: promoting a document to a final, sealed copy is a separate step
 this command never takes.
 
 A document that failed no gate is also kept as `outputs/<job>/passed.yaml`, until a later one
-fails none, and `put_back` returns to it when an edit went wrong.
+fails none, and `put_back` returns to it when an edit went wrong. A build that replaces a
+`resume.yaml` with something else keeps the replaced one beside it (`_keep_replaced`).
 
 The report records the SHA-256 of the exact document file and PDF it judged,
 so a report can always be tied to the bytes it describes -- a PDF edited or
@@ -21,10 +22,11 @@ import shutil
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 from core.briefs import BriefError, load_checked_brief
 from core.copyout import standing
-from core.draft import PASSED, RESUME_ARTIFACTS
+from core.draft import PASSED, REPLACED, RESUME_ARTIFACTS
 from core.factscmd import none_usable
 from core.gates import GateOutcome, GateReport, headline, run_gates
 from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
@@ -49,6 +51,8 @@ class BuildResult:
     out_dir: Path
     # The verdict in the words the copied report opens with.
     standing: str
+    # The file that holds the draft's document this build replaced, if it replaced one.
+    replaced: Path | None = None
 
     @property
     def exit_code(self) -> int:
@@ -100,16 +104,56 @@ def _check_job_id(job_id: str) -> None:
         )
 
 
-def put_back(job_id: str) -> Path:
-    """Replace the job's `resume.yaml` with the last version that failed no gate, and return
-    its path. It must be built again: the facts may have changed since."""
+def _keep(folder: Path, data: bytes) -> Path:
+    """The file in `folder` that holds the replaced version `data`, written if there is none."""
+    n = 1
+    while True:
+        path = folder / (f"{REPLACED}.yaml" if n == 1 else f"{REPLACED}-{n}.yaml")
+        if path.is_file() and path.read_bytes() == data:
+            return path
+        if not path.exists() and not path.is_symlink():
+            write_private_bytes(path, data)
+            return path
+        n += 1
+
+
+def _last_build(report: Path) -> tuple[object, object]:
+    """The file the draft was last built from, and the hash of what it held then."""
+    try:
+        saved = json.loads(report.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None, None
+    record = cast("dict[str, object]", saved) if isinstance(saved, dict) else {}
+    return record.get("doc"), record.get("doc_sha256")
+
+
+def _keep_replaced(
+    document: Path, new: bytes, source: str, last: tuple[object, object]
+) -> Path | None:
+    """Keep what `document` holds before `new` replaces it, and return the copy.
+
+    No copy when nothing would change, or when it is only the last build's copy of `source`, a
+    file elsewhere: that one is the person's own to change."""
+    if document.is_symlink() or not document.is_file():
+        return None
+    old = document.read_bytes()
+    if old == new:
+        return None
+    if source != str(document.resolve()) and last == (source, hashlib.sha256(old).hexdigest()):
+        return None
+    return _keep(document.parent.parent, old)
+
+
+def put_back(job_id: str) -> BuildResult:
+    """Build the last version that failed no gate again, which makes it the job's `resume.yaml`.
+
+    Its verdict may differ if the facts have changed since. A build that can't run leaves
+    `resume.yaml` as it is."""
     _check_job_id(job_id)
     kept = resolve_inside(f"outputs/{job_id}/{PASSED}")
     if not kept.is_file():
         raise BuildError(f"no version of {job_id!r} has passed yet, so there is none to put back")
-    document = private_dir(f"outputs/{job_id}/draft") / "resume.yaml"
-    write_private_bytes(document, kept.read_bytes())
-    return document
+    return build(kept, job_id)
 
 
 def build(doc_path: Path, job_id: str) -> BuildResult:
@@ -134,6 +178,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     # refused above (a bad job id, an unreadable document, facts or profile)
     # leaves the previous draft as it was. Unlinking removes a planted symlink
     # itself, never its target.
+    last = _last_build(out_dir / "report.json")
     for name in RESUME_ARTIFACTS:
         (out_dir / name).unlink(missing_ok=True)
 
@@ -162,9 +207,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     # The draft holds the document the gates judged, whatever path it was built
     # from: `apply` and `interview` read it from here and check it against the
     # hash below, so a draft built from a file elsewhere is still complete.
-    write_private_bytes(out_dir / "resume.yaml", doc_bytes)
-    if report.verdict != "fail":
-        write_private_bytes(out_dir.parent / PASSED, doc_bytes)
+    document, source = out_dir / "resume.yaml", str(doc_path.resolve())
 
     outcomes = [
         {
@@ -177,7 +220,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     ]
     record = {
         "verdict": report.verdict,
-        "doc": str(doc_path),
+        "doc": source,
         "doc_sha256": hashlib.sha256(doc_bytes).hexdigest(),
         "pdf_sha256": hashlib.sha256(pdf_bytes).hexdigest(),
         # The facts the gates judged against, so a later seal can refuse if
@@ -191,6 +234,16 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
             for f in o.fact_findings
         ],
     }
-    write_private(out_dir / "report.json", json.dumps(record, indent=2) + "\n")
-    write_private(out_dir / "report.md", render_report(report))
-    return BuildResult(report, out_dir, standing(doc, facts, outcomes))
+    # What stands there is read at the last moment, so an edit saved meanwhile is kept too.
+    replaced = _keep_replaced(document, doc_bytes, source, last)
+    try:
+        write_private_bytes(document, doc_bytes)
+        if report.verdict != "fail":
+            write_private_bytes(out_dir.parent / PASSED, doc_bytes)
+        write_private(out_dir / "report.json", json.dumps(record, indent=2) + "\n")
+        write_private(out_dir / "report.md", render_report(report))
+    except OSError as exc:
+        if replaced:
+            raise BuildError(f"{exc}; the version being replaced is kept in {replaced}") from exc
+        raise
+    return BuildResult(report, out_dir, standing(doc, facts, outcomes), replaced)

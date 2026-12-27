@@ -7,11 +7,10 @@ shows stderr to the model; exit 0 lets it through.
 
 What is protected, under `$CALLBACK_HOME` (default `~/.callback`):
 
-- `facts.yaml`, the fact store. Facts enter it only through
-  `callback facts add`, which marks them unconfirmed, and become usable only
-  through `callback facts confirm`, which only the candidate can answer, and
-  go out of use only through `callback facts retire`, likewise theirs. A tool
-  that could write the store directly could skip all three.
+- `facts.yaml`, the fact store. Facts enter it unconfirmed, through
+  `callback facts add`. Only the candidate can make one usable, with
+  `callback facts confirm`, or take one out of use, with `callback facts retire`.
+  A tool that could write the store could skip all three.
 - `notes.yaml`, the candidate's standing preferences. An assistant may
   propose or retire a note through `callback`; only the candidate activates
   one, with `callback notes activate` at their own terminal.
@@ -21,44 +20,48 @@ What is protected, under `$CALLBACK_HOME` (default `~/.callback`):
 - and, wherever the plugin lives, this guard, its launcher `run_guard.sh` and its
   `hooks.json`.
 
-Everything else is allowed, including files outside the data home: the hook
-runs on every write in the session, and confining all writes to the data
-home would stop the assistant editing anything else at all.
+Everything else is allowed, files outside the data home included: the hook runs
+on every write in the session.
 
-Every path is resolved before comparison, so `..` and symlinks cannot reach a
-protected file, and a directory holding a protected file counts as protected:
-removing or moving it rewrites what is inside. For Bash, the command is split
-into simple commands at shell operators and line breaks; `~`, `$HOME` and
-`$CALLBACK_HOME` are expanded; and every word is resolved against the
-session's working directory, every `cd` or `pushd` target, and any `-C` or
-`--directory` argument. A command naming a protected path is refused whether
-it reads or writes it -- telling the two apart in an arbitrary command is not
-reliable (`cat x | tee x`, `sed -n` against `sed -i`) and nothing needs the
-raw store, which `callback facts list` reads -- except `ls`, `stat` and `du`,
-which only look, unless the command substitutes another (`$(...)`, a
-backtick, `<(...)`) or redirects into a file -- and the argument of a `-m`
-commit message. The commands only the candidate may run, `callback facts
-confirm`, `callback facts retire` and `callback notes activate`,
-are refused in command position, and anywhere else in a command except as the
-text a search or `git` is given; so is `callback delete-all`. A command that
-removes, moves or copies over a directory above the data home (`rm -rf ~`) is
-refused, since it reaches every protected file at once. Names are compared
-without case, and on Windows the `\\?\` and `\\localhost\C$` spellings of a
-path are folded to its drive path. A PowerShell command is rewritten into the
-form the Bash rules read (`check_powershell`) and is also refused if it names
-a protected file anywhere. Any payload this script cannot read
-is denied: a guard that fails open would imply a guarantee it does not give.
+How a path is judged:
 
-Bash guarding is defence in depth, not containment. For the candidate-only
-commands in particular, a phrase split across words (`conf''irm`, a variable
-holding only `activate`) or a script written to a file and then run is not
-caught, and neither is Python that imports the modules behind them under
-another name; the guard stops an assistant steered into running them, not one
-set on it. A shell is a general tool, and a command that builds a path at run
-time -- from a variable other than `CALLBACK_HOME`, from `find`, from an
-encoded string -- is not caught.
-It stops an assistant *accidentally* writing a protected file, which is the
-failure that matters in normal use; it does not stop one determined to.
+- It is resolved first, so `..` and symlinks don't hide a protected file.
+- A directory that holds a protected file is protected too: removing or moving
+  it changes what is inside.
+- Names are compared without case. On Windows the `\\?\` and `\\localhost\C$`
+  spellings of a path are folded to its drive path.
+
+How a Bash command is judged:
+
+- It is split into simple commands at shell operators and line breaks. `~`,
+  `$HOME` and `$CALLBACK_HOME` are expanded. Every word is resolved against the
+  session's working directory, every `cd` or `pushd` target, and any `-C` or
+  `--directory` argument.
+- Naming a protected path is refused for reading too: a command that reads can't
+  be told reliably from one that writes (`cat x | tee x`, `sed -n` against
+  `sed -i`), and `callback facts list` reads the store. Two things are exempt.
+  `ls`, `stat` and `du` only look, unless the command substitutes another
+  (`$(...)`, a backtick, `<(...)`) or redirects into a file. The argument of a
+  `-m` commit message is text, unless it substitutes a command.
+- `callback facts confirm`, `callback facts retire`, `callback notes activate`
+  and `callback delete-all` are the candidate's to run. They are refused anywhere
+  in a command, except as text given to a search or `git`.
+- A command that removes, moves or copies over a directory above the data home
+  (`rm -rf ~`) is refused, since it reaches every protected file at once.
+
+A PowerShell command is rewritten into the form the Bash rules read
+(`check_powershell`), and is also refused if it names a protected file anywhere.
+A payload this script can't read is denied.
+
+This is defence in depth, not containment. It stops an assistant that writes a
+protected file by accident, or is steered into running a candidate-only command.
+It does not stop one determined to. Not caught (docs/limitations.md has more):
+
+- a command that builds a path at run time: from a variable other than
+  `CALLBACK_HOME`, from `find`, from an encoded string;
+- a candidate-only command split across words (`conf''irm`, a variable holding
+  only `activate`), or run from a script written to a file first;
+- Python that imports the modules behind those commands under another name.
 
 Standard library only, so it starts quickly on every tool call and does not
 depend on the package being installed.
@@ -133,7 +136,7 @@ def _expand(raw: str) -> str:
 
     # Innermost first, until nothing changes: a default may itself hold a
     # braced variable, `${CALLBACK_HOME:-${HOME}/.callback}`. Bounded, since a
-    # value could in principle spell a variable again.
+    # value could spell a variable again.
     for _ in range(8):
         before = raw
         for var, value in (
@@ -193,9 +196,9 @@ def _folded(path: Path) -> tuple[str, ...]:
 
 def _inside_home(target: Path, home: Path) -> tuple[str, ...] | None:
     """`target`'s parts below the data home, case-folded, or None if it is not
-    there. Compared without case: Windows and a default macOS volume treat
-    `FACTS.YAML` and `facts.yaml` as one file. On a case-sensitive file
-    system this also guards the other spelling, which costs nothing."""
+    there. Compared without case, since Windows and a default macOS volume treat
+    `FACTS.YAML` and `facts.yaml` as one file. A case-sensitive file system gets
+    the other spelling guarded too."""
     t, h = _folded(target), _folded(home)
     return t[len(h) :] if t[: len(h)] == h else None
 
@@ -216,9 +219,9 @@ def protected(path: Path) -> str | None:
     path = Path(_canonical(str(path)))
     home = data_home()
     if _GLOB.search(path.name):
-        # A wildcard is not resolvable to one file here, and expanding it
-        # would only see the files that exist at this moment. Inside the data
-        # home it may name any of them, `rm ~/.callback/facts.*` included.
+        # A wildcard names no single file, and expanding it would only see the
+        # files that exist now. Inside the data home it may name a protected
+        # one, as `rm ~/.callback/facts.*` does.
         if _inside_home(path.parent.resolve(), home) is not None:
             return "a wildcard inside the data home may name a protected file"
         return None
@@ -251,11 +254,9 @@ def _segments(command: str) -> list[list[str]]:
     """`command` as simple commands, each a list of words, split at shell operators."""
     lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
-    # Newlines became ";" above, so the whole command is one logical line and
-    # shlex's default comment character would swallow everything after the
-    # first unquoted "#" -- including the command on the next line. A guard
-    # that reads less than the shell will run fails open, so nothing is
-    # treated as a comment: a protected path named in one is checked too.
+    # Nothing is treated as a comment, so a protected path named in one is
+    # refused too. Newlines became ";" above, so shlex's comment character "#"
+    # would also swallow the commands on the lines after it.
     lexer.commenters = ""
     try:
         words = list(lexer)
@@ -273,13 +274,11 @@ def _segments(command: str) -> list[list[str]]:
 def _command_words(segment: list[str]) -> list[str]:
     """`segment` without leading `VAR=value` assignments and a leading `uv run`.
 
-    `uv run`'s own flags are kept rather than skipped. Which of them take a
-    value cannot be known here, and guessing cost the guard twice: consuming
-    the word after every flag hid `uv run --directory <dir> rm ../facts.yaml`
-    from the directory tracking below, and let a boolean flag such as
-    `--locked` swallow the word that named `callback facts confirm`. Left in
-    place, a flag is an unrecognised word, which every check below is safe
-    against."""
+    `uv run`'s own flags are kept. Which of them take a value isn't known here:
+    skipping the word after each would hide the directory in
+    `uv run --directory <dir> rm ../facts.yaml`, or the `callback` after
+    `--locked`. A flag left in place is a word the checks don't recognise, and
+    they allow for that."""
     words = list(segment)
     while words and re.fullmatch(r"[A-Za-z_]\w*=.*", words[0]):
         words.pop(0)
@@ -317,28 +316,25 @@ def _runs(words: list[str], wanted: list[str]) -> bool:
 
 
 # The commands only the candidate may run, as the words after `callback`. Each
-# reads its answer from `/dev/tty`. Either can also run as text another
-# command is handed, as `callback facts confirm` can:
-# `script -qc "..."` gives it a pseudo-terminal, under which `/dev/tty` opens
-# and confirmation succeeds with no one at the keyboard, and `bash -c`,
-# `watch`, `flock`, `find -exec` or `awk`'s `system()` run it the same way.
-# Listing the runners cannot be complete, so the rule is inverted: a word
-# naming `facts confirm` is allowed only in a command that merely mentions
-# text, and refused everywhere else. That also refuses a harmless
-# `timeout 10 grep "facts confirm"`; the guard does not model what a runner
-# runs.
+# reads its answer from the terminal (`core.terminal`), and another command can
+# supply a fake one: `script -qc "callback facts confirm"` succeeds with no one
+# at the keyboard. `bash -c`, `watch`, `flock`, `find -exec` and `awk`'s
+# `system()` also run text they are handed. A list of such runners can't be
+# complete, so the text is refused everywhere except in the commands named here,
+# which only mention it. That also refuses a harmless
+# `timeout 10 grep "facts confirm"`: the guard does not model what a runner runs.
 _MENTION_ONLY = frozenset({"grep", "egrep", "fgrep", "rg", "git"})
 _CANDIDATE_ONLY = (("facts", "confirm"), ("facts", "retire"), ("notes", "activate"))
-# Any run of separators: the shell reads the same command however many spaces
-# or tabs stand between its words, and a bound on them is a gap to step through.
+# Any run of separators, unbounded: the shell reads the same command however many
+# spaces or tabs stand between its words.
 _CANDIDATE_TEXT = re.compile(r"facts\W+(?:confirm|retire)|notes\W+activate", re.IGNORECASE)
 
 
-# The modules that can change what only the candidate decides, named as Python
-# imports them: `python -c "from core.notes import activate; ..."` can hand
-# `activate` a fake terminal, and `core.profile.store` can save a confirmed
-# fact, without the words the pattern above looks for. Refused on the same
-# terms. Paths (`core/notes.py`) are not matched: naming the file runs nothing.
+# The modules that can change what only the candidate decides, as Python imports
+# them, refused on the same terms. `python -c "from core.notes import activate; ..."`
+# can hand `activate` a fake terminal, and `core.profile.store` can save a
+# confirmed fact, without the words the pattern above looks for. Paths
+# (`core/notes.py`) are not matched: naming the file runs nothing.
 _CANDIDATE_CODE = re.compile(
     r"\bcore\.(?:notes|factscmd|profile\.store)\b"
     r"|\bfrom\s+core(?:\.profile)?\s+import\b[^;]*\b(?:notes|factscmd|store)\b"
@@ -378,9 +374,9 @@ def _git_config_runs(words: list[str]) -> bool:
 
 
 def _writes(words: list[str]) -> bool:
-    """Whether `words` redirect output into a file. Any word holding `>` counts
-    -- `;>` and `>(` included -- except a descriptor duplication (`2>&1`) and a
-    redirect into /dev/null, which write nothing."""
+    """Whether `words` redirect output into a file. Any word holding `>` counts,
+    `;>` and `>(` included. A descriptor duplication (`2>&1`) and a redirect into
+    /dev/null do not: they write nothing."""
     for n, word in enumerate(words):
         if ">" not in word:
             continue
@@ -395,8 +391,8 @@ def _writes(words: list[str]) -> bool:
 
 # Commands that remove, move, copy over or change the permissions of what they
 # are given, by basename and case-folded, PowerShell's cmdlets and aliases
-# included. Named with a directory above the data home (`rm -rf ~`), each
-# reaches every protected file at once, which naming the files never shows.
+# included. Given a directory above the data home (`rm -rf ~`), each reaches
+# every protected file without naming one.
 _DESTRUCTIVE = frozenset(
     {
         "rm", "rmdir", "unlink", "shred", "mv", "cp", "rsync", "ln", "chmod", "chown",
@@ -496,8 +492,9 @@ def check_bash(command: str, cwd: Path) -> None:
     # Every directory any part of the command may run in, gathered before any
     # path is checked: `echo facts.yaml | (cd ~/.callback && xargs rm)` names
     # the file before the `cd` that it is relative to. Each `cd` may or may not
-    # have run, so it doubles the candidates; past a few, checking them all
-    # outlasts the hook's timeout, and a hook that times out does not block.
+    # have run, so it doubles the candidates. They are capped because checking
+    # too many outlasts the hook's timeout, and a hook that times out does not
+    # block.
     segments = _segments(command)
     bases = [cwd]
     for segment in segments:
@@ -508,18 +505,17 @@ def check_bash(command: str, cwd: Path) -> None:
                 deny("too many directory changes in one command to check; run them separately")
     for segment in segments:
         words = _command_words(segment)
-        # The raw segment, assignments included: `C='callback facts confirm';
-        # script -qc "$C"` carries the command in a variable, and a leading
-        # `GIT_EDITOR=...` runs it. `git` is exempt as a place to mention the
-        # text (a commit message, a log search) but not through `-c`, whose
-        # aliases, editor and pager run commands.
+        # Assignments count too: `C='callback facts confirm'; script -qc "$C"`
+        # carries the command in a variable, and a leading `GIT_EDITOR=...` runs it.
         leading = segment[: len(segment) - len(words)] if words else segment
-        # Searched across the words as well as in each: an unquoted backtick
-        # splits `` `callback facts confirm` `` into three.
+        # Joined, because an unquoted backtick splits
+        # `` `callback facts confirm` `` into three words.
         joined = " ".join(segment)
         named = joined if _CANDIDATE_TEXT.search(joined) else None
         code = joined if _CANDIDATE_CODE.search(joined) else None
-        # A search mentions text; a substitution inside its arguments runs it.
+        # A search or `git` may mention the text (a commit message, a log
+        # search). It may not run it, through a substitution or through `git -c`,
+        # whose aliases, editor and pager run commands.
         mention_only = (
             bool(words)
             and Path(words[0]).name in _MENTION_ONLY
@@ -551,17 +547,17 @@ def check_bash(command: str, cwd: Path) -> None:
                     "in their own terminal"
                 )
         # Erasing the data home asks nothing and cannot be undone, so it is the
-        # candidate's step too; named anywhere but in a search, it is refused.
+        # candidate's step too, refused on the same terms.
         if _DELETE_ALL.search(joined) and not mention_only:
             deny(
                 "`callback delete-all` erases the data home with no undo; the candidate "
                 "runs it in their own terminal"
             )
         # A redirect turns any command into a write: `ls > facts.yaml` truncates
-        # the file as surely as `echo`.
+        # the file.
         redirects = _writes(words)
         # A substitution runs a command inside the argument: `ls "$(rm x)"` is
-        # an `rm`, whatever runs first.
+        # an `rm`.
         substitutes = any(_SUBSTITUTION.search(w) for w in segment)
         if _cd_target(words) is not None and not redirects and not substitutes:
             continue
@@ -581,15 +577,15 @@ def check_powershell(command: str, cwd: Path) -> None:
     spelled out, backslashes turned into the forward slashes Windows also
     accepts, and `Set-Location` read as `cd`. PowerShell has more ways to
     reach a path than those rules model (`-LiteralPath:`, provider paths,
-    `Get-ChildItem | Remove-Item`), so in addition any word naming a
-    protected file is refused wherever it stands, as a search or a commit
-    message too. The cost is that a PowerShell command may not mention
-    `facts.yaml` at all; the Grep and Read tools can.
+    `Get-ChildItem | Remove-Item`), so a protected file name is also refused
+    wherever it stands, in a search or a commit message too. A PowerShell
+    command therefore can't mention `facts.yaml` at all; the Grep and Read
+    tools can.
     """
 
-    # Rewritten to the variables `_expand` spells out after the command is
-    # split into words, never to the path itself: a home path with a space
-    # in it (`C:/Users/A B`) would be split into two harmless-looking words.
+    # To the variables, which `_expand` spells out after the command is split
+    # into words, and not to the path: a home with a space in it
+    # (`C:/Users/A B`) would be split in two.
     def renamed(m: re.Match[str]) -> str:
         return "$CALLBACK_HOME" if m[1].upper() == "CALLBACK_HOME" else "$HOME"
 

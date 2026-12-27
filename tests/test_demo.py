@@ -33,28 +33,35 @@ def test_the_documented_example_is_what_the_demo_checks() -> None:
     for gate, verdict in demo.EXPECTED_FAIL.items():
         assert f"  {gate:<10} {verdict}" in lines, (gate, verdict)
     assert "scripts/demo.py" in page
+    # What it shows of the second reader's list is in the recording's text, line by line.
+    text = (ROOT / "docs/images/demo.txt").read_text(encoding="utf-8")
+    shown = page[page.index("LINES TO READ AGAIN") :].partition("\n```")[0]
+    assert shown.count("\n") >= 4 and shown in text
 
 
 _SVG = "{http://www.w3.org/2000/svg}"
 
 
 def _picture_lines(svg: str) -> list[str]:
-    """The text of each `<text class="out">` line in the terminal picture, in order."""
+    """The text of each `<text class="out">` line in the recording, in order."""
     root = ElementTree.fromstring(svg)
     return ["".join(el.itertext()) for el in root.iter(f"{_SVG}text") if el.get("class") == "out"]
 
 
 @pytest.mark.slow
 def test_the_demo_matches_the_readme_and_the_picture(capsys: pytest.CaptureFixture[str]) -> None:
-    """The demo passes, and the terminal picture in the README
-    (`docs/images/demo.svg`, drawn by `scripts/demo_svg.py`) shows exactly the
-    lines it printed: none added, dropped, reordered or edited."""
+    """The demo passes, and the recording in the README (`docs/images/demo.svg`, drawn by
+    `scripts/demo_svg.py`) and its text version hold exactly the lines it printed: none
+    added, dropped, reordered or edited."""
     assert _demo().main([]) == 0
-    out = capsys.readouterr().out
-    assert "as documented" in out
+    out, said = capsys.readouterr()
+    # The script's own word on the run is no output of callback's, so the recording leaves it out.
+    assert "as documented" in said and "as documented" not in out
     picture = (ROOT / "docs" / "images" / "demo.svg").read_text(encoding="utf-8")
     assert _picture_lines(picture) == out.splitlines()
-    assert "docs/images/demo.svg" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert (ROOT / "docs" / "images" / "demo.txt").read_text(encoding="utf-8") == out
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "docs/images/demo.svg" in readme and "docs/images/demo.txt" in readme
 
 
 def test_the_picture_comparison_sees_an_edited_line() -> None:

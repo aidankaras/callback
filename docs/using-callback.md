@@ -7,7 +7,7 @@ grading its own work.
 
 ## Install
 
-[install.md](install.md) has the two lines to type and what each message means. Working on
+[install.md](install.md) has the line to type and what each message means. Working on
 callback itself, start a session with a checkout instead: `claude --plugin-dir /path/to/callback`,
 from the folder you work in. (From inside the checkout the session also reads `.mcp.json` as that
 project's own, where `${CLAUDE_PLUGIN_ROOT}` is unset, and warns that a `callback` server failed. The
@@ -32,9 +32,9 @@ keeping track of applications, is under `callback tracker` and in [tracker.md](t
 | `callback facts confirm [--include-declined] [ids...]` | Shows you your facts as a resume reads: contact details, then each job, degree or project with its lines, then skills. One answer covers a part: `y` if all of it is right, or the numbers of the lines that are wrong. Everything a fact could back is on the screen: its text, figures, dates, header and the names it lists as used. A fact you call wrong is marked declined and not offered again unless you name it or pass `--include-declined` | 0, 3 if not run from a terminal or an id is unknown, web-sourced or retired |
 | `callback facts retire <ids...>` | Asks you whether each named fact should go out of use. A retired fact backs nothing from then on and stays in the store, since documents already sent cite it | 0, 3 if not run from a terminal or an id is unknown |
 | `callback profile [--pages N] …` | How many pages your resume may run to (1 unless set). Its other settings are what a posting is judged against: see [tracker.md](tracker.md) | 0, 3 |
-| `callback build <resume.yaml> --job <id>` | Renders the PDF and runs every gate, writing to `outputs/<id>/draft/` | 0 pass, 1 warn, 2 fail, 3 could not build |
+| `callback build <resume.yaml> --job <id>` | Renders the PDF and runs every gate, writing to `outputs/<id>/draft/`. With `--last-passed` in place of the file, it builds the last version that failed nothing and puts it back as the draft; a draft that a build replaces with another file is kept as `outputs/<id>/replaced.yaml` (then `replaced-2.yaml`), and the command says so | 0 pass, 1 warn, 2 fail, 3 could not build |
 | `callback copy <id> [--to <folder>]` | Puts the finished PDF, with a short report, in the folder the imported resume is in, or the one you name. The report opens with whether it is ready to read and what to look at, in the words `callback build` ends with, then lists the lines Claude would read again, then sets each heading and line beside its fact. A file that exists is never replaced: the copy gets a number | 0, 3 if the draft failed a gate or changed since, or the folder is unknown |
-| `callback read-again <id> [--answer <file> --asked-id <id>]` | The skill's step before the copy. Prints every line of a built resume with its facts, for a fresh Claude session to read; with `--answer`, takes what that session said, and `--asked-id` is the id printed with the text it answers. The report then lists it as "Lines to read again". It changes no verdict | 0, 3 if the draft failed a gate or changed since, or the answer is about another version |
+| `callback read-again <id> [--answer <file> --asked-id <id> --model <model>]` | The skill's step before the copy. Prints every line of a built resume with its facts, for a fresh Claude session to read; with `--answer`, takes what that session said, and `--asked-id` is the id printed with the text it answers, and `--model` the model that answered, which the report names. The report then lists it as "Lines to read again". It changes no verdict | 0, 3 if the draft failed a gate or changed since, or the answer is about another version |
 | `callback letter <letter.yaml>` | Renders a cover letter and checks it against your facts and the saved posting | 0 pass, 2 fail, 3 could not run |
 | `callback export <resume.yaml>` | Prints the resume as plain text for forms that want it pasted, and checks every critical field survived | 0, 2 if a field was lost, 3 unreadable document |
 | `callback delete-all` | Removes every file under the data home: facts, postings, drafts, packets, sealed documents, the ledger and the signing key. There is no undo and no question asked. It is not an MCP tool, and the write guard refuses it from a session's shell; like the rest of the guard, that stops an accident, not a program written to get round it | 0 |
@@ -102,7 +102,7 @@ A fact is one thing that is true about you, stated once:
 - One that could be an amount, "3M" the employer or "10x" the platform, is read as the
   name only as "3M's" or with a company word right after it: "3M Company", "3M Co.", "3M
   Corporation". Anywhere else, "at 3M" included, it is a quantity, and the refusal says
-  to write "3M Company". A number and separate words ("5 Guys", "12 People") is always
+  what to write. A number and separate words ("5 Guys", "12 People") is always
   read as a quantity.
 - One fact per skill, never one per printed line of a skills section: you
   confirm or decline a fact whole, so a line of six languages cannot lose the
@@ -280,8 +280,9 @@ draft, so a document cannot grant itself a second page.
 ## The MCP server
 
 The plugin registers `callback-mcp` (see `.mcp.json`), which serves the same
-checks as tools: `import_resume`, `facts_add`, `facts_list`, `facts_check`, `build`, `copy` and
-`letter` for a resume or letter, and the ones [tracker.md](tracker.md) lists for the rest. Each wraps
+checks as tools: `import_resume`, `facts_add`, `facts_list`, `facts_check`, `build`, `put_back`
+(`callback build --last-passed`), `page_limit`, `read_again`, `copy` and `letter` for a resume or letter,
+and the ones [tracker.md](tracker.md) lists for the rest. Each wraps
 the function the command line calls, so a result is identical whichever way it is reached, and
 a failure is a tool error, never an empty result. `facts confirm`, `facts
 retire`, activating a note, and `delete-all` are deliberately not tools: only the candidate, at a

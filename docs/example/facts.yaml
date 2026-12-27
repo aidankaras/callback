@@ -1,0 +1,107 @@
+# Facts drafted from a made-up person's resume, not yet confirmed. `scripts/demo.py` adds them to a
+# temporary data home, confirms them the way a person does, and builds `resume.yaml` on them.
+- id: contact
+  kind: links
+  text: Dana Vex, dana@example.com, github.com/dv
+  location: Boston, MA
+  entities: [Dana Vex, dana@example.com, github.com/dv]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: role
+  kind: experience
+  text: Data Engineer at Northwind Analytics
+  organization: Northwind Analytics
+  title: Data Engineer
+  location: Boston, MA
+  entities: [Northwind Analytics]
+  dates: {start: "2024-06", end: "2025-08"}
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: airflow
+  kind: experience_detail
+  parent: role
+  text: Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself
+  numbers: {jobs: {value: 14}, moved: {value: 5}}
+  entities: [Airflow]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: queue
+  kind: experience_detail
+  parent: role
+  text: Cut the review queue to 300 items using Python
+  numbers: {queue: {value: 300}}
+  entities: [Python]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: intern
+  kind: experience
+  text: Data Analyst Intern at Harbor Transit
+  organization: Harbor Transit
+  title: Data Analyst Intern
+  location: Chicago, IL
+  entities: [Harbor Transit]
+  dates: {start: "2023-06", end: "2023-08"}
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: delays
+  kind: experience_detail
+  parent: intern
+  text: Built a Tableau dashboard of bus delays on 22 routes for the planning team
+  numbers: {routes: {value: 22}}
+  entities: [Tableau]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: arrivals
+  kind: experience_detail
+  parent: intern
+  text: Removed duplicates from 85,000 arrival records with SQL
+  numbers: {records: {value: 85000}}
+  entities: [SQL]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: bikes
+  kind: project
+  text: Bike Share Forecast
+  organization: Bike Share Forecast
+  entities: [Bike Share Forecast]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: stations
+  kind: experience_detail
+  parent: bikes
+  text: Forecast hourly demand at 60 stations with a scikit-learn model
+  numbers: {stations: {value: 60}}
+  entities: [scikit-learn]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: baseline
+  kind: experience_detail
+  parent: bikes
+  text: Compared it with last week's counts in Python before trusting it
+  entities: [Python]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: school
+  kind: education
+  text: BS Statistics, Lakeshore State University
+  organization: Lakeshore State University
+  title: BS Statistics
+  location: Chicago, IL
+  entities: [Lakeshore State University]
+  dates: {start: "2020-09", end: "2024-05"}
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: sk-python
+  kind: skill
+  text: Python
+  entities: [Python]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: sk-airflow
+  kind: skill
+  text: Airflow
+  entities: [Airflow]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: sk-sql
+  kind: skill
+  text: SQL
+  entities: [SQL]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: sk-tableau
+  kind: skill
+  text: Tableau
+  entities: [Tableau]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
+- id: sk-sklearn
+  kind: skill
+  text: scikit-learn
+  entities: [scikit-learn]
+  provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}

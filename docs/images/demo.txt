@@ -1,0 +1,86 @@
+$ callback facts confirm
+Check your facts. A resume can use only what you call right here.
+Each part is shown as your resume reads, and one answer covers it.
+
+--- 2 of 6: Data Engineer, Northwind Analytics ---
+  1. The job: Data Engineer at Northwind Analytics
+       employer: Northwind Analytics | title: Data Engineer | place: Boston, MA | dates: Jun
+         2024 to Aug 2025
+       names as used: Northwind Analytics
+  2. Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them
+    myself
+       figures: jobs: 14; moved: 5
+       names as used: Apache Airflow
+  3. Cut the review queue to 300 items using Python
+       figures: queue: 300
+       names as used: Python
+All right? y = yes, all of it. If something is wrong, type its number (2, or 2,3). q = stop
+  here: y
+
+[...]
+
+$ callback build resume.yaml --job acme-ml
+FAIL  ~/.callback/outputs/acme-ml/draft/resume.pdf
+  grounding  fail
+  claims     fail
+  roundtrip  pass
+  hidden     pass
+  skills     warn
+  lints      pass
+  style      pass
+report: ~/.callback/outputs/acme-ml/draft/report.md
+NOT READY.
+
+Bullet 3 of the draft:
+  Cut reporting costs 40% by moving the jobs to Kubernetes
+
+Fix first:
+- grounding: entry 1 (Northwind Analytics), bullet 3: unresolved_number: '40%' is not derivable
+  from the cited facts
+- grounding: entry 1 (Northwind Analytics), bullet 3: unknown_entity: 'Kubernetes' (canonical
+  form 'Kubernetes') appears in no cited fact
+- claims: skill 'Kubernetes' is backed by no confirmed fact
+
+$ callback build resume.yaml --job acme-ml   # the lines naming Kubernetes removed
+NOTHING FLAGGED  ~/.callback/outputs/acme-ml/draft/resume.pdf
+  grounding  no unsupported number or name found; meaning not checked
+  claims     pass
+  roundtrip  pass
+  hidden     pass
+  skills     pass
+  lints      pass
+  style      pass
+report: ~/.callback/outputs/acme-ml/draft/report.md
+READY TO READ. Nothing was flagged.
+
+Bullet 1 of the draft, and its fact:
+  Migrated 14 reporting jobs from cron to Airflow
+  Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself
+
+$ callback read-again acme-ml --answer answer.txt --asked-id 202dd2811418 --model claude-opus-5-6
+LINES TO READ AGAIN
+Claude Opus read each line beside its fact.
+These may say something else than the fact does. The list can be wrong, and it can
+miss changes:
+  - Northwind Analytics, line 1: who did the work, or how large your part was
+      your fact: "Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5
+        of them myself"
+      the line:  "Migrated 14 reporting jobs"
+
+$ callback copy acme-ml   # bullet 1 put right, built and read again
+resume: ~/Documents/Dana Vex resume acme-ml.pdf
+report: ~/Documents/Dana Vex resume acme-ml report.txt
+
+Dana Vex: resume for acme-ml
+
+READY TO READ. Nothing was flagged.
+
+What was checked: numbers, dates, tools and names against the facts you confirmed,
+and whether the PDF reads back as text. What was not: whether a line means the same
+as its fact. That part is yours, and it takes a minute.
+
+LINES TO READ AGAIN
+Claude Opus read each line beside its fact.
+Nothing noticed; this can miss changes, so read the lines yourself.
+
+[...]

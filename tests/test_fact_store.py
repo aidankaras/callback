@@ -125,9 +125,8 @@ def test_load_facts_rejects_a_non_mapping_top_level() -> None:
 
 
 def test_load_facts_rejects_a_falsy_non_mapping_top_level() -> None:
-    """`yaml.safe_load(...) or {}` previously read a falsy-but-wrong-type top
-    level (e.g. an empty list) as "no facts yet", masking store corruption as
-    an empty store. An empty *mapping* must still mean no facts."""
+    """An empty list is a corrupt store, not one with no facts yet. An empty *mapping*
+    means no facts. Mutation: read the file as `yaml.safe_load(...) or {}` -- this fails."""
     path = resolve_inside(FACTS_FILE)
     path.write_text("[]\n", encoding="utf-8")
     with pytest.raises(StoreError):

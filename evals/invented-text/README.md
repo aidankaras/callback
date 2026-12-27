@@ -1,8 +1,8 @@
 # How much invented text gets past the check
 
 [`protocol.md`](protocol.md) holds the question, the data, the rules and how the results were to be
-read. It was committed before the test split was scored. This page holds the results that don't fit
-on the front page.
+read. It was committed before the test split was scored. This page holds every result; the front page
+has the [short version](../../README.md#how-well-the-check-works).
 
 ## What the marks miss
 
@@ -31,7 +31,7 @@ Of the 3,658 sentences with a fuller mark, 2,166 (59%) have none of the first ma
 <!-- /measured -->
 
 The passages they add also suit one detector more than another: a smaller share of them holds
-anything that callback or the plain lookup looks at.
+a digit or a capitalised word, which both callback and the plain lookup look at.
 
 <!-- measured:suited -->
 A digit, or a capitalised word after the first word, stands in 37% of the 1,533 passages of the first marks and in 29% of the 4,749 passages of the fuller marks. Of the 2,166 sentences that only the fuller marks mark, word novelty refuses 19.5% [17.4, 21.7], callback's check refuses 13.7% [12.2, 15.4] and the plain lookup refuses 12.4% [10.9, 14.0]. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
@@ -52,7 +52,31 @@ the marks differ. The last row has as many refusals in each answer as callback's
 drawn at random, worked out as expected values. The number to compare a rate with is that row under
 the same marks, not the same row under the other marks.
 
-Sentences:
+In short:
+
+<!-- measured:ragtruth -->
+| | Caught, first marks | Caught, fuller marks | Refusals that held one, first marks | Refusals that held one, fuller marks |
+|---|---|---|---|---|
+| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] |
+| plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] |
+| word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] |
+| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |
+
+**Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+<!-- /measured -->
+
+The sentences are the test split of [RAGTruth](https://github.com/ParticleMedia/RAGTruth): web
+answers, news summaries and business descriptions, not resumes. Brackets are 95% intervals. The plain
+lookup asks whether each number and capitalised word stands in the source. Word novelty, a cruder
+rule, refuses a sentence when more than 77% of its content words are absent from the source.
+
+By either set of marks callback is no better than the lookup: the differences lie within the 3 points
+[set beforehand](protocol.md) as too small to count. By the fuller marks word novelty catches more
+than callback does. A refusal holds a marked invention more often by the fuller marks mostly because more
+sentences are marked: the last row, refusing at random, rises about as much. What callback's extra
+rules are worth shows on [resume bullets](#results-on-the-resume-bullets).
+
+By sentence, in full:
 
 <!-- measured:sentences -->
 | | Caught, first marks | Caught, fuller marks | Caught at the marked words, first marks | Caught at the marked words, fuller marks | Unmarked refused, first marks | Unmarked refused, fuller marks |
@@ -180,9 +204,58 @@ In 112 marked sentences the annotators noted that the added words are true, only
 
 ## Results on the resume bullets
 
-The front page has [the short version](../../README.md#on-resume-bullets). First set, one wording per
-fact and change. The direction bullets also swap the two numbers, so that the sentence stays
-coherent:
+Bullets built from 40 invented facts, each with one thing changed so that it says what the fact
+doesn't:
+
+<!-- measured:seen -->
+| What was changed | callback refuses, ordinary words | callback refuses, a phrase on its list | Plain lookup refuses |
+|---|---|---|---|
+| a number ("640 to 480" becomes "640 to 320") | 40 of 40 | | 40 of 40 |
+| the tool, for another one | 40 of 40 | | 39 of 40 |
+| who did it | 0 of 187 | 80 of 80 | 0 of 267 |
+| the direction | 0 of 160 | 80 of 80 | 0 of 240 |
+| a "not" dropped or overtaken | 0 of 160 | 80 of 80 | 0 of 240 |
+| the scope | 0 of 199 | 80 of 80 | 0 of 279 |
+<!-- /measured -->
+
+The check sees numbers, tools and the phrases on its own list, such as "led a team", "doubled" or
+"thousands". Said in ordinary words, a change in who did the work, the direction, a "not" or the
+scope goes through. The words tried are few: between four and eight per row, in one sentence
+pattern. These are counts of what the check can do, not of how often models make such changes. An AI
+agent wrote the facts, the templates and the false bullets, knowing how the check works.
+
+callback has four rules the plain lookup lacks. One is that list of phrases. The other three keep
+true bullets from being refused, and two of them let false ones in:
+
+<!-- measured:rules -->
+| Bullet | | callback refuses | without the rule | Plain lookup refuses |
+|---|---|---|---|---|
+| worked-out percentages | true | 0 of 40 | 39 of 40 | 39 of 40 |
+| the right percentage, direction reversed | **false** | 0 of 40 | 39 of 40 | 39 of 40 |
+| the right percentage, said of something the fact never names | **false** | 0 of 40 | 39 of 40 | 39 of 40 |
+| the percentage plus one point | **false** | 40 of 40 | 40 of 40 | 40 of 40 |
+| the percentage of the wrong number | **false** | 40 of 40 | 40 of 40 | 40 of 40 |
+| rounded figures | true | 0 of 11 | 4 of 11 | 11 of 11 |
+| a figure off by 0.4% | **false** | 0 of 14 | 14 of 14 | 14 of 14 |
+| a figure rounded one step too far | **false** | 11 of 11 | 11 of 11 | 11 of 11 |
+| short tool names | true | 2 of 13 | 13 of 13 | 11 of 13 |
+| the short name of a related tool | **false** | 13 of 13 | 13 of 13 | 13 of 13 |
+<!-- /measured -->
+
+The rule for percentages works only where a fact declares, in its field `derived`, that the percentage
+may be worked out from two of its figures. Every fact here declares it. In use few do: the skill tells
+Claude to write that field rarely. For the others the column "without the rule" is what happens, and a
+right percentage is refused like a wrong one:
+
+<!-- measured:declared -->
+Of the true bullets with a worked-out percentage, a rounded figure or a short name, callback refuses 2 of 64 when each fact declares its percentage, and 41 of 64 when none does. The lookup refuses 61 of 64.
+<!-- /measured -->
+
+A declared percentage is accepted whatever it is said about, and a figure within 0.5% of the true one
+counts as the same.
+
+The first set alone, one wording per fact and change. The direction bullets also swap the two
+numbers, so that the sentence stays coherent:
 
 <!-- measured:changes -->
 | One thing changed | callback refuses | Plain lookup refuses |
@@ -195,7 +268,8 @@ coherent:
 | the scope ("one clinic" becomes "every clinic") | 0 of 40 | 0 of 40 |
 <!-- /measured -->
 
-The true bullets, with each extra rule removed in turn:
+The true bullets, with each extra rule removed in turn. "callback" is again the check on facts that
+declare their percentage:
 
 <!-- measured:true_forms -->
 | True bullet | callback | Plain lookup | without rounding | without worked-out figures | without name forms |
@@ -221,7 +295,7 @@ Second set, both sets together, by wording:
 | the scope | 0 of 199 | 80 of 80 | 0 of 80 |
 <!-- /measured -->
 
-What the extra rules let in stands on the front page. The rule for worked-out figures compares a percentage by size alone and doesn't look at what it is
+The rule for worked-out figures compares a declared percentage by size alone and doesn't look at what it is
 said about. The lookup refuses nearly every worked-out percentage, true or false, because none of
 them stands in the fact.
 
@@ -236,7 +310,13 @@ page order.
 
 ## A small model on the same texts
 
-Added after the results above were known, as a comparison only. On the resume bullets:
+Added after the results above were known, as a comparison only.
+
+<!-- measured:model_line -->
+A small open entailment model, asked about the same bullets, refused 114 of the 120 with a changed direction, "not" or scope. It missed all 40 where only who did the work changed, and refused 21 of 40 true percentages. On 1,209 of the RAGTruth sentences it also refused 81% of those nobody had marked. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
+<!-- /measured -->
+
+On the resume bullets:
 
 <!-- measured:entailment -->
 | Bullet | Small model refuses | callback refuses |

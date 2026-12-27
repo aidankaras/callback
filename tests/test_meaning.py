@@ -486,13 +486,13 @@ def test_an_empty_list_says_that_it_proves_nothing() -> None:
 
 
 @pytest.mark.parametrize("answer", [WHO, ALL_CLEAR, WHO + "\n2 | no change seen", ""])
-def test_the_first_line_names_the_model_and_what_a_smaller_one_misses(answer: str) -> None:
+def test_the_first_line_names_the_model_and_what_another_may_miss(answer: str) -> None:
     """Mutations: say the same of every model, or name one nobody gave -- fails."""
     was = "read" if answer else "was asked to read"
     for model, first in (
         ("Opus", f"Claude Opus {was} each line beside its fact."),
-        ("Sonnet", f"Claude Sonnet {was} each line beside its fact. A smaller model than Opus "
-         "misses more of these."),
+        ("Sonnet", f"Claude Sonnet {was} each line beside its fact. A model other than "
+         "Opus may miss more."),
         (None, f"Claude {was} each line beside its fact. It isn't known which model did."),
     ):  # fmt: skip
         assert section(read(answer, LINES, model))[:2] == [meaning.TITLE, first]

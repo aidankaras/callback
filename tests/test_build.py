@@ -372,10 +372,8 @@ def test_a_document_saved_with_windows_line_endings_builds_and_seals(tmp_path: P
     r"""Gated hashes are of bytes, never of text, so line endings are part of
     them. A document saved with CRLF, as a Windows editor writes it, must
     build, and the seal must accept the very bytes the build judged; a newline
-    translated afterwards is a change, and is refused. The Windows failures
-    once blamed on sealing were fixtures written with `Path.write_text`, which
-    on Windows turns each "\n" into "\r\n" and so no longer matched a hash
-    taken of the string. Mutation: hash or copy the document as text in
+    translated afterwards is a change, and is refused. (`Path.write_text` translates
+    them on Windows, so the fixture writes bytes.) Mutation: hash or copy the document as text in
     `build` -- the seal refuses the draft it was given."""
     from datetime import UTC, datetime
 

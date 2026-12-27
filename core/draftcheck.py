@@ -1,11 +1,10 @@
 """What a build would refuse about a drafted fact itself, found before anyone confirms it.
 
-The candidate should sit down to their facts once. A build judges a document
-against confirmed facts, so a fault in a fact -- a project with no name to
-print, a detail filed under nothing -- used to surface only after they had
-answered, and cost a second sitting. `refusals` asks the same questions of the
-draft. The gates stay the only judge of a document; nothing here is consulted
-by `build`, and a fact with findings can still be stored.
+A build judges a document against confirmed facts, so a fault in a fact (a
+project with no name to print, a detail filed under nothing) would surface only
+after the candidate had answered, and they would have to answer again. `refusals`
+asks the same questions of the draft. `build` doesn't consult it, and a fact with
+findings can still be stored.
 
 `core.factscmd.check_facts` covers the other half: what a bullet quoting a
 fact's own words would fail on.
@@ -129,7 +128,7 @@ def refusals(ids: Iterable[str], facts: Mapping[str, Fact]) -> dict[str, list[st
 
     Looked at against every stored fact, so the order of a file does not
     matter. When no fact holds the contact details, that is reported under
-    `CONTACT`: a build needs a name and an email whatever else it is given.
+    `CONTACT`: a build always needs a name and an email.
     """
     found = {fid: _fact_findings(facts[fid], facts) for fid in ids if _in_play(facts[fid])}
     if not any(f.kind is FactKind.LINKS and _in_play(f) for f in facts.values()):
@@ -153,8 +152,8 @@ def left_out(
     """The header fields each fact in `ids` does not state, by id.
 
     Often right: a project has no city. But a header can print only what its
-    fact states, so one the resume prints and the draft forgot has to be added
-    before the candidate is asked, not after.
+    fact states, so a field the draft forgot has to be added before the candidate
+    is asked.
     """
     today = today or datetime.now(tz=UTC).date()
     found: dict[str, list[str]] = {}

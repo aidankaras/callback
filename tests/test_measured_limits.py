@@ -13,8 +13,10 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = (str(ROOT / "scripts"), str(ROOT / "evals" / "invented-text"))
 RESTS_ON_MARKS = {
-    "README.md": {"headline", "ragtruth", "model_line"},
+    "README.md": {"headline"},
     "evals/invented-text/README.md": {
+        "ragtruth",
+        "model_line",
         "moved",
         "suited",
         "sentences",
@@ -29,7 +31,6 @@ RESTS_ON_MARKS = {
     },
 }
 ON_BOTH_MARKS = {
-    "headline",
     "ragtruth",
     "moved",
     "suited",
@@ -71,6 +72,12 @@ def pages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     return copies
 
 
+@pytest.fixture(scope="module")
+def made() -> dict[str, str]:
+    """Every block as the saved verdicts give it, worked out once: the intervals take seconds."""
+    return score.saved_blocks()
+
+
 @pytest.mark.parametrize(
     ("page", "block"), [(p, b) for p, names in RESTS_ON_MARKS.items() for b in sorted(names)]
 )
@@ -81,10 +88,35 @@ def test_the_check_fails_when_a_block_loses_its_limit(
     text = pages[page].read_text(encoding="utf-8")
     start = text.index(f"<!-- measured:{block} -->")
     limit = score.LIMIT_BOTH if block in ON_BOTH_MARKS else score.LIMIT
+    if block == "headline":
+        limit = score.LIMIT_FULLER
     cut = text.index(limit, start)
     assert cut < text.index("<!-- /measured -->", start)
     pages[page].write_text(text[:cut] + text[cut + len(limit) :], encoding="utf-8")
     assert check.marks_limit() == [f"{page}, block {block} does not say what the marks miss"]
+
+
+@pytest.mark.parametrize(
+    ("page", "block"),
+    [(p.relative_to(ROOT).as_posix(), b) for p, names in score.PAGES.items() for b in names],
+)
+def test_the_check_fails_when_a_block_is_missing_or_changed(
+    pages: dict[str, Path],
+    made: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    page: str,
+    block: str,
+) -> None:
+    monkeypatch.setattr(score, "saved_blocks", lambda: made)
+    text = pages[page].read_text(encoding="utf-8")
+    start = text.index(f"<!-- measured:{block} -->\n")
+    end = text.index("<!-- /measured -->", start) + len("<!-- /measured -->")
+    pages[page].write_text(text[:start] + text[end:], encoding="utf-8")
+    assert check.readme_numbers() == [f"{page}, block {block} (missing)"]
+    digit = next(i for i in range(start + len(block) + 20, end) if text[i].isdigit())
+    other = "1" if text[digit] != "1" else "2"
+    pages[page].write_text(text[:digit] + other + text[digit + 1 :], encoding="utf-8")
+    assert check.readme_numbers() == [f"{page}, block {block}"]
 
 
 @pytest.mark.parametrize(
@@ -96,6 +128,7 @@ def test_a_limit_emptied_in_the_scoring_code_fails_too(
     """The pages then match the code again, so only the wording check can notice."""
     monkeypatch.setattr(score, "LIMIT", weaker)
     monkeypatch.setattr(score, "LIMIT_BOTH", weaker)
+    monkeypatch.setattr(score, "LIMIT_FULLER", weaker)
     made = score.saved_blocks()
     for path in pages.values():
         filled = score.fill(path.read_text(encoding="utf-8"), made)
@@ -112,7 +145,8 @@ def test_a_block_needs_the_limit_of_the_marks_it_uses() -> None:
         page = f"<!-- measured:{name} -->\n50% caught {limit}\n<!-- /measured -->"
         return check.without_limit(page, ()) == [name]
 
-    assert not lacks("headline", score.LIMIT_BOTH) and lacks("headline", score.LIMIT)
+    assert not lacks("headline", score.LIMIT_FULLER) and lacks("headline", score.LIMIT)
+    assert not lacks("moved", score.LIMIT_BOTH) and lacks("moved", score.LIMIT_FULLER)
     assert not lacks("tasks", score.LIMIT) and lacks("tasks", score.LIMIT_BOTH)
 
 

@@ -84,18 +84,8 @@ def test_white_on_white_text_is_detected(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_grey_below_the_old_component_floor_is_detected(tmp_path: Path) -> None:
-    """90% grey quantizes to 0.90196 and contrasts at 1.25:1 against white --
-    below this module's 1.5:1 floor, but the pre-fix `>= 0.95` per-component
-    test let it straight through (0.90196 < 0.95 on every component, so the
-    old `_is_background` returned False -- "not background" -- for exactly
-    the fill this fixture uses).
-
-    Mutation: revert core.checks.hidden._invisible_fill to call the pre-fix
-    `_is_background(fill) -> all components >= 0.95` test instead of a
-    contrast check -- this test fails, since 0.90196 clears neither `>=
-    0.95` component threshold and the old code would report this document
-    as clean.
-    """
+    """90% grey is 0.90196 in each component and contrasts at 1.25:1 with white, under the 1.5:1
+    floor. Mutation: call a fill invisible only when every component is >= 0.95 -- this fails."""
     out = tmp_path / "grey_invisible.pdf"
     build(GREY_INVISIBLE, out, FONT_DIR)
 
@@ -188,17 +178,8 @@ def test_navy_on_navy_text_is_detected(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_white_text_on_navy_background_is_not_a_false_positive(tmp_path: Path) -> None:
-    """The false positive the old `>= 0.95`-from-white test made
-    unavoidable: legible white text on a painted navy background, which
-    the old test flagged as invisible purely because the text's own
-    colour happened to be near white.
-
-    Mutation: revert core.checks.hidden._invisible_fill to the pre-fix
-    `_is_background(fill) -> fill near white` test -- this test then fails,
-    since the white text here is near-white and would be flagged as
-    invisible despite being the only legible colour choice against this
-    background.
-    """
+    """White text on a painted navy background is legible. Mutation: call a fill invisible because
+    it is near white, whatever is behind it -- this fails."""
     out = tmp_path / "navy_bg_white.pdf"
     build(NAVY_BACKGROUND_WHITE_TEXT, out, FONT_DIR)
 
@@ -224,21 +205,9 @@ def test_white_text_on_navy_background_is_not_a_false_positive(tmp_path: Path) -
 
 @pytest.mark.slow
 def test_default_stroke_does_not_rescue_invisible_fill(tmp_path: Path) -> None:
-    """`pdfplumber` reports a stroke colour for every character, including
-    ordinary text that never set one -- confirmed directly: an untouched
-    stroke colour is `(0,)`, a plain Python `int`, because `pdfminer`
-    initializes it to the literal `int` `0` and only ever replaces it with
-    a `float`-valued tuple built from a real colour operator. Reading the
-    stroke naively, without `is_explicit_colour`'s guard, would let that
-    default -- black, always high-contrast against a light page -- rescue
-    the contrast of any invisible white-fill glyph for free.
-
-    Mutation: remove the `is_explicit_colour(raw_stroke)` guard from
-    core.checks.hidden._invisible_fill, treating every reported stroke
-    colour as real -- this test fails, since WHITE's fill-only glyphs
-    would then read as visible through their untouched default black
-    stroke.
-    """
+    """`pdfplumber` reports a stroke colour for every character. One that was never set is the plain
+    int `(0,)`, black, and read as real it would lend its contrast to any white glyph. Mutation:
+    drop the `is_explicit_colour(raw_stroke)` guard from `_invisible_fill` -- this fails."""
     out = tmp_path / "white_for_stroke_guard.pdf"
     build(WHITE, out, FONT_DIR)
 
@@ -264,17 +233,9 @@ def test_default_stroke_does_not_rescue_invisible_fill(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_outline_heading_is_not_a_false_positive(tmp_path: Path) -> None:
-    """The false positive a fill-only check cannot avoid: white fill
-    (matching the page) traced with an explicit, high-contrast black
-    stroke -- a legible outlined heading, not hidden text. The fill alone
-    contrasts at 1.0:1, indistinguishable from genuine white-on-white
-    text, but the stroke that actually delineates every letter contrasts
-    at roughly 21:1.
-
-    Mutation: remove the stroke-reading branch from
-    core.checks.hidden._invisible_fill, leaving only the fill's own
-    contrast -- this test fails, since the fill alone reads as invisible.
-    """
+    """White fill on a white page with an explicit black stroke is a legible outlined heading: the
+    fill contrasts at 1.0:1, the stroke at about 21:1. Mutation: read only the fill in
+    `_invisible_fill` -- this fails."""
     out = tmp_path / "outline.pdf"
     build(OUTLINE_HEADING, out, FONT_DIR)
 
@@ -307,25 +268,11 @@ def test_outline_heading_is_not_a_false_positive(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_thick_occluding_stroke_is_a_documented_blind_spot(tmp_path: Path) -> None:
-    """A fill (black) that contrasts perfectly well on its own, paired with
-    an explicit, low-contrast stroke (white) wide enough (3pt on 10pt text)
-    to paint over nearly all of that fill -- rendered directly to an image,
-    the payload is blank but for a single stray mark. `_invisible_fill`
-    takes the *better* of the fill's and the stroke's own contrast against
-    the background (see its docstring for why), so the fill's good contrast
-    alone reports this glyph as visible. Distinguishing this from a
-    thin, genuinely decorative stroke needs the stroke's actual width,
-    which `pdfplumber` does not expose per character -- see the module
-    docstring's "Documented, not implemented" section.
-
-    This fixture is not a regression test in the usual sense: no mutation
-    of `_invisible_fill`'s combining rule closes this gap without breaking
-    `test_outline_heading_is_not_a_false_positive` above (verified: trusting
-    an explicit stroke outright, instead of the better of the two, flags a
-    decorative low-contrast stroke on already-legible fill text as
-    invisible). It exists to keep this known gap under a real, running
-    fixture rather than only as prose.
-    """
+    """A known gap, kept under a running fixture. A white stroke 3pt wide on 10pt black text covers
+    nearly all of it, but `_invisible_fill` takes the better of the two contrasts, so the text
+    counts as visible. Telling this from a thin decorative stroke needs the stroke's width, which
+    `pdfplumber` doesn't give per character; trusting the stroke instead would break
+    `test_outline_heading_is_not_a_false_positive`."""
     out = tmp_path / "thick_stroke.pdf"
     build(THICK_WHITE_STROKE, out, FONT_DIR)
 
@@ -541,17 +488,10 @@ def test_combining_grapheme_joiner_is_detected(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_accented_names_are_not_flagged(tmp_path: Path) -> None:
-    """Three ordinary names, each spelled with a decomposed combining
-    accent -- the same Unicode category (Mn) as the combining grapheme
-    joiner above, but not itself default-ignorable. Proves the property
-    checked is "is this specified to render with no glyph," not "is this a
-    combining mark," which would also reject every one of these.
-
-    Mutation: widen core.checks.hidden._unicode_channel to flag any
-    character whose unicodedata.category is "Mn" (in addition to the
-    default-ignorable regex) -- this test fails, since every accent below
-    is category Mn and would then be flagged.
-    """
+    """Three ordinary names with decomposed accents: category Mn, like the combining grapheme joiner
+    above, but not default-ignorable. What is checked is whether a character is meant to show no
+    glyph, not whether it combines. Mutation: flag every "Mn" character in `_unicode_channel` --
+    this fails."""
     out = tmp_path / "accented.pdf"
     build(ACCENTED_NAMES, out, FONT_DIR)
 

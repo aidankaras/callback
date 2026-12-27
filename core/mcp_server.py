@@ -20,7 +20,7 @@ import functools
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import yaml
 from mcp.server.mcpserver import MCPServer
@@ -29,6 +29,9 @@ from pydantic import ValidationError
 
 from core.errors import explain, load_yaml
 from core.paths import ensure_home
+
+if TYPE_CHECKING:
+    from core.buildcmd import BuildResult
 
 server = MCPServer(
     name="callback",
@@ -228,23 +231,15 @@ def notes_retire(note_id: str) -> dict[str, object]:
     return {"id": note.id, "status": note.status}
 
 
-@_tool
-def build(doc_path: str, job_id: str) -> dict[str, object]:
-    """Render a resume document and run every gate; writes the job's draft.
-
-    `standing` is where it stands in plain words, before `read_again`: tell the
-    candidate that, not `verdict`. A version that fails nothing is kept by itself;
-    `put_back` returns to it.
-    """
-    from core.buildcmd import build as run_build
+def _built(result: BuildResult) -> dict[str, object]:
     from core.gates import means
 
-    result = run_build(Path(doc_path), job_id)
     return {
         "verdict": result.report.verdict,
         "means": means(result.report.verdict),
         "standing": result.standing,
         "pdf": str(result.out_dir / "resume.pdf"),
+        "edits_kept": str(result.replaced) if result.replaced else None,
         "outcomes": [
             {
                 "gate": o.gate,
@@ -264,13 +259,30 @@ def build(doc_path: str, job_id: str) -> dict[str, object]:
 
 
 @_tool
+def build(doc_path: str, job_id: str) -> dict[str, object]:
+    """Render a resume document and run every gate; writes the job's draft.
+
+    `standing` is where it stands in plain words, before `read_again`: tell the
+    candidate that, not `verdict`. A version that fails nothing is kept by itself;
+    `put_back` returns to it. When `doc_path` is not the draft's own `resume.yaml`, it takes
+    that one's place, and `edits_kept` is the file that now holds the replaced version.
+    """
+    from core.buildcmd import build as run_build
+
+    return _built(run_build(Path(doc_path), job_id))
+
+
+@_tool
 def put_back(job_id: str) -> dict[str, object]:
     """Undo edits that made a build fail: the last version of the job's resume that
-    failed nothing replaces `resume.yaml`, and is built again. Returns what `build` does.
+    failed nothing is built again and replaces `resume.yaml`. Returns what `build` does,
+    and `edits_kept`: the file that now holds the version it replaced, or null when
+    nothing had changed. Tell the candidate if any of those edits were theirs. When it
+    can't be built, `resume.yaml` stays as it is.
     """
     from core.buildcmd import put_back as run_put_back
 
-    return build(str(run_put_back(job_id)), job_id)
+    return _built(run_put_back(job_id))
 
 
 @_tool
@@ -328,7 +340,7 @@ def read_again(
     yourself. Then call this again with the subagent's reply, word for word, as `answer`,
     and the `asked_id` of the prompt it answers; one about an earlier version is refused.
     `model` is the model the subagent ran on ("opus"), which the report names; leave it out
-    only if you don't know. Opus notices more than a smaller model.
+    only if you don't know. A model other than Opus may miss more.
     Only entries in the form asked for, naming a real line and quoting words that stand in
     it and its fact, are taken; `left_out` counts the rest. Advice to the candidate, never a
     verdict: it changes nothing about the build, and an empty list proves nothing. A new
@@ -639,7 +651,7 @@ def brief(field: str | None = None) -> dict[str, object]:
     if report.verdict == "fail":
         raise BriefError(
             f"brief {field!r} fails its check: {'; '.join(report.fails)}; "
-            f"fix it, then run `callback brief check {field}`"
+            "fix it, then ask for it again"
         )
     return {
         "brief": loaded.model_dump(mode="json"),

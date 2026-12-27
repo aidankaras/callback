@@ -33,7 +33,7 @@ weren't read. Never answer in the subagent's place.
 
 - "Lines to read again" as the report has them, apart from what the program checked:
   each line with both quotes.
-- Which model read them, when it wasn't Opus: a smaller one misses more.
+- Which model read them, when it wasn't Opus: another may miss more.
 - With none: "nothing noticed; this can miss changes, so read the lines yourself".
 - Each line you changed because of the list: what it said, and what it says now.
 

@@ -111,7 +111,8 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument(
         "--last-passed",
         action="store_true",
-        help="put the last version that passed back as the job's draft, and build that",
+        help="build the last version that passed again, in place of the job's draft, "
+        "which is kept in a file",
     )
     build.add_argument("--job", required=True, help="job id: lowercase letters, digits, hyphens")
     build.set_defaults(handler=_cmd_build)
@@ -1440,7 +1441,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
     from core.resume.io import DocumentError
 
     try:
-        result = build(put_back(args.job) if args.last_passed else args.doc, args.job)
+        result = put_back(args.job) if args.last_passed else build(args.doc, args.job)
     except (BuildError, DocumentError, StoreError, OSError) as exc:
         print(f"callback build: {explain(exc)}", file=sys.stderr)
         return 3
@@ -1449,6 +1450,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
         print(f"  {outcome.gate:<10} {outcome.shown}")
     print(f"report: {result.out_dir / 'report.md'}")
     print(f"{result.standing}.")
+    if result.replaced:
+        print(f"the version this replaced is kept in {result.replaced}")
     return result.exit_code
 
 

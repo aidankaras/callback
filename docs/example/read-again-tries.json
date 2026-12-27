@@ -1,0 +1,91 @@
+{
+  "asked": "2026-12-26, with Claude Code 2.1.358, effort medium, no tools; all six lines of the example's second draft in one session, on the prompt in evals/meaning/prompt.md. The line was picked as an example, and tried this way only afterwards, so the counts are about one line and are no rate.",
+  "asked_id": "202dd2811418",
+  "effort": "medium",
+  "tries": [
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The bullet says the person migrated all 14 jobs, but they helped with the migration and moved 5 themselves.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | no change seen\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-sonnet-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The bullet says you migrated all 14, but you helped with the migration and moved 5 of them yourself.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet credits them with moving all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet credits them with all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The fact says the person helped and moved 5 jobs themselves, but the bullet claims all 14 as their own work.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The bullet claims the whole migration of 14 jobs, but the person helped with it and moved 5 themselves.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    },
+    {
+      "model": "claude-opus-5-6",
+      "answer": "1 | who | fact: \"Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself\" | bullet: \"Migrated 14 reporting jobs\" | The person helped with the migration and moved 5 jobs themselves, but the bullet says they migrated all 14.\n2 | no change seen\n3 | no change seen\n4 | no change seen\n5 | no change seen\n6 | no change seen"
+    }
+  ]
+}

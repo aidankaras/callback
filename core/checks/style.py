@@ -111,19 +111,39 @@ _NUMERAL_BEFORE = re.compile(
     r"(?:\b[A-Z][\w.]*|\b(?:phase|type|level|part|class|grade|stage|tier|group|volume))\s+$"
 )
 _FIRST_PERSON = re.compile(
-    r"(?<![\w'/&.-])(?:I(?='(?:m|ve|d|ll)\b|\s+(?!and\b|or\b|to\b)[a-z])|my|myself|me)(?![\w/&-])"
-    r"|^(?:My|Myself)(?=\s+[a-z])"
+    r"(?<![\w'/&.-])(?:I(?='(?:m|ve|d|ll)\b|\s+(?!and\b|or\b|to\b)[a-z])|my|myself|MYSELF|me)"
+    r"(?![\w/&-])|^(?:My|Myself)(?=\s+[a-z0-9])"
+)
+# After a capitalised word "I" does count where a line opens "In Python I wrote" or "At Google I
+# built": a few words, "I", and what a person did. It doesn't where "I" is part of a name: after a
+# word that gets numbered ("NCAA Division I"), and, but for "At", after a course that comes in
+# numbered parts ("In Calculus I graded 40 exams" may mean the course).
+_NUMBERED = (
+    "Chapter|Class|Collagen|Division|Grade|Group|Level|Part|Phase|Photosystem|Schedule|Stage|Tier"
+    "|Title|Type|Volume|War"
+)
+_COURSE = r"Accounting|Algebra|Anatomy|Calculus|Composition|Programming|\w+(?:ics|logy|istry|ysis)"
+_OPENING = re.compile(
+    rf"(?:At|(?:In|For|With|Using|During)(?!\s[^,;:]*\b(?:{_COURSE})\s+I\s))\s+(?:[^\s,;:]+\s+){{0,4}}"
+    rf"(?!(?:{_NUMBERED})\b)[A-Z][\w.+#&'-]*\s+"
+    r"(?=I\s+(?:also\s+)?(?:[a-z]+ed|am|had|have|was|began|brought|built|cut|drew|found|gave|got|grew"
+    r"|held|kept|led|made|oversaw|put|ran|rewrote|sent|set|sold|spoke|taught|took|won|wrote)\b)"
 )
 
 
 def first_person(text: str) -> list[str]:
     """The words in `text` that speak as the candidate, each once, as written."""
     folded = text.translate(_FOLD)
+    opening = _OPENING.match(folded)
     return list(
         dict.fromkeys(
             m.group()
             for m in _FIRST_PERSON.finditer(folded)
-            if m.group() != "I" or not _NUMERAL_BEFORE.search(folded[: m.start()])
+            # No numeral is contracted: "At Google I've built".
+            if m.group() != "I"
+            or folded.startswith("'", m.end())
+            or (opening and m.start() == opening.end())
+            or not _NUMERAL_BEFORE.search(folded[: m.start()])
         )
     )
 

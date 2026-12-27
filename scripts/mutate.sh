@@ -4,24 +4,16 @@
 #
 #   scripts/mutate.sh <file> <old text> <new text> <label> [test path, default tests]
 #
-# A surviving mutation is a gap in the tests. Three things make that claim
-# trustworthy, and each was learned by getting it wrong:
+# A surviving mutation is a gap in the tests, provided that:
 #
-# 1. `__pycache__` is cleared first. CPython decides a cached module is current
-#    from the source's size and its mtime truncated to whole seconds, so a
-#    mutation that preserves the byte count and is tested within a second of
-#    being written runs the PREVIOUS bytecode. The suite passes, and that is
-#    indistinguishable from a mutation the tests genuinely failed to catch —
-#    which biases an audit toward reporting the suite as weaker than it is.
+# 1. `__pycache__` is cleared first. Python takes a cached module as current from
+#    the source's size and its mtime in whole seconds, so a mutation of the same
+#    length, tested within a second, runs the old code and seems to survive.
 #
-# 2. The mutant must parse. A syntax error and a killed mutation both print red.
-#    `_LEAD_DAYS = 020` is byte-identical to `120` and is a SyntaxError in
-#    Python 3, so it "failed" the suite without ever changing a behaviour.
+# 2. The mutant parses. A syntax error fails the suite without changing a behaviour.
 #
-# 3. The restore is verified. An earlier version restored with `git checkout`,
-#    which silently does nothing for an untracked file: four mutations stacked
-#    on top of each other and every result after the first measured a file
-#    nobody had read. The output table looked entirely normal.
+# 3. The restore is verified, from a copy: `git checkout` does nothing for an
+#    untracked file.
 #
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1

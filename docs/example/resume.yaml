@@ -1,22 +1,46 @@
-identity: {name: Dana Vex, email: dana@example.com}
+identity: {name: Dana Vex, email: dana@example.com, location: "Boston, MA", links: [github.com/dv]}
 sections:
 - title: Experience
   entries:
   - heading: Northwind Analytics
     subheading: Data Engineer
+    location: Boston, MA
     start: Jun 2024
     end: Aug 2025
     sources: [role]
     bullets:
+    - {text: "Migrated 14 reporting jobs from cron to Airflow", sources: [airflow]}
     - {text: Cut the review queue to 300 items using Python, sources: [queue]}
-    - {text: Built nightly ETL jobs in Python and SQL feeding the finance dashboards, sources: [etl]}
-    - {text: Cut model-serving latency 40% by migrating the ETL jobs to Kubernetes, sources: [etl]}
+    - {text: Cut reporting costs 40% by moving the jobs to Kubernetes, sources: [airflow]}
+  - heading: Harbor Transit
+    subheading: Data Analyst Intern
+    location: Chicago, IL
+    start: Jun 2023
+    end: Aug 2023
+    sources: [intern]
+    bullets:
+    - {text: "Removed duplicates from 85,000 arrival records with SQL", sources: [arrivals]}
+    - {text: Built a Tableau dashboard of bus delays on 22 routes for the planning team, sources: [delays]}
+- title: Projects
+  entries:
+  - heading: Bike Share Forecast
+    sources: [bikes]
+    bullets:
+    - {text: Forecast hourly demand at 60 stations with a scikit-learn model, sources: [stations]}
+    - {text: Compared it with last week's counts in Python before trusting it, sources: [baseline]}
 - title: Education
   entries:
   - heading: Lakeshore State University
     subheading: BS Statistics
+    location: Chicago, IL
     start: Sep 2020
     end: May 2024
     sources: [school]
 - title: Skills
-  skills: [Python, SQL, Kubernetes]
+  skills:
+  - Python
+  - Airflow
+  - SQL
+  - Kubernetes
+  - Tableau
+  - scikit-learn

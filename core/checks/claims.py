@@ -1,57 +1,45 @@
-"""Structural grounding for what bullet grounding cannot see: headers, identity, skills.
+"""Checks what bullet grounding can't see: headers, identity, section titles, skills.
 
-Bullet grounding checks a bullet's own claims against its cited facts. This
-module checks everything else a resume asserts, and holds it to a stricter
-rule than prose can be held to, because none of it is prose.
+Bullet grounding checks a bullet's claims against its cited facts. This module
+checks the rest of the page, with stricter rules, because none of it is prose. Only
+confirmed facts count (`Fact.selectable`), and every rule fails closed.
 
-**An entry header must be one cited fact, field for field.** Exactly one
-cited fact of kind experience, education or project must have an
-`organization` equal to the heading, a `title` equal to the subheading, a
-`location` equal to the location, and dates equal to the entry's dates.
-Every field is compared against that same fact. Checking each field against
-*any* cited fact let one entry take its employer from one fact and its dates
-from another -- an education fact's start date spliced onto a job inflated
-its tenure -- and matching against free text let "reported to the Chief
-Technology Officer" become the candidate's own title. A title must be equal,
-not contained: dropping "Intern" from "Data Engineering Intern" is
-inflation, not shortening.
+**An entry header must be one cited fact, field for field.** A cited fact of kind
+experience, education or project must have the heading as its `organization` and
+agree with the subheading, location and dates that the entry gives. All fields are
+compared with that same fact: otherwise an entry could take its employer from one
+fact and its dates from another. A title must be equal, not contained: "Data
+Engineering" for "Data Engineering Intern" is inflation.
 
-**A bullet cites only its own entry's facts**: the entry's `sources`, or a
-fact whose `parent` is one of them. Otherwise a percentage from one job can
-back a bullet under another.
+**A bullet cites only its own entry's facts**: the entry's `sources`, or a fact whose
+`parent` is one of them. Otherwise a percentage from one job could back a bullet
+under another.
 
-**The identity block** -- name, email, phone, city, each link -- must equal an
-entity of a confirmed `links` fact, or, for the city, its `location`. It is
-otherwise free text rendered at the top of the page, where a credential
-appended to a name or a clearance listed as a "link" is the first thing a
-reader sees.
+**The identity block** (name, email, phone, city, each link) must equal an entity of
+a confirmed `links` fact or, for the city, its `location`. Otherwise a credential
+could be added to the name, or a clearance listed as a link.
 
-**Section titles** come from a fixed list (`SECTION_TITLES`), with "&" read
-as "and". A title is rendered in bold capitals, and "Experience - Forbes 30
-Under 30" is a claim.
+**Section titles** come from a fixed list (`SECTION_TITLES`), with "&" read as "and".
+A title prints in bold capitals, and "Experience - Forbes 30 Under 30" is a claim.
 
-**Skills**: every listed skill must be backed by a confirmed fact -- a
-`skill` fact naming it, an entity of a fact a bullet cites, or an entity of
-a detail of a role or project, cited or not -- compared through the alias
-table, so "k8s" and "Kubernetes" are one skill. The last route exists so the
-skills line does not depend on what the bullets happen to quote: requiring a
-citation made the only way to list a tool a bullet written to name it.
+**Skills** must each be backed by a confirmed fact, compared through the alias table,
+so "k8s" and "Kubernetes" are one skill. Any of these backs a skill:
 
-That route takes an `experience_detail` whose chain of parents reaches a
-confirmed experience or project through details only. Not the role or
-project itself, whose entities are an employer or a client; not an absent or
-declined fact, which records the skill as missing; not a course detail,
-whose entities are what a course covered ("Data Science in R"), even when
-its degree is filed under a role. Those back a skill only where a bullet
-visibly cites them.
+- a `skill` fact naming it;
+- an entity of a fact that a bullet cites;
+- an entity of a detail of a role or project, cited or not, so that no bullet has to
+  be written just to name a tool.
 
-It rests on the premise `skills_shown_by_entries` already makes: a detail's
-entities record what the candidate used. A detail that names something else
--- the company's own platforms, a mentor -- breaks that premise silently, and
-the remedy is to correct its entities. A fact that is false is retired, and
-a retired fact, or a detail under a retired role, backs nothing.
+The last takes an `experience_detail` whose chain of parents reaches a confirmed
+experience or project through details only. It excludes the role or project itself,
+whose entities are an employer or a client; an absent or declined fact, which records
+the skill as missing; and a course detail, whose entities are what a course covered.
+Those back a skill only where a bullet cites them.
 
-Every rule fails closed. Only confirmed facts count, matching `Fact.selectable`.
+This assumes, as `skills_shown_by_entries` does, that a detail's entities are what the
+candidate used. If a detail names something else, such as the company's own platforms
+or a mentor, a skill can be backed wrongly and nothing reports it; correct the
+detail's entities. A retired fact, or a detail under a retired role, backs nothing.
 """
 
 from __future__ import annotations
@@ -290,8 +278,8 @@ def omitted_location(doc: ResumeDoc, facts: Mapping[str, Fact]) -> str | None:
 
 
 def identity_findings(identity: Identity, facts: Mapping[str, Fact]) -> list[str]:
-    """Every identity value -- name, email, phone, city, link -- that no confirmed
-    links fact states. The header is rendered as-is, so it is a claim too."""
+    """Every identity value (name, email, phone, city, link) that no confirmed links
+    fact states. The header is rendered as it is, so it is a claim too."""
     stated = _stated_identity(facts)
     values = [("name", identity.name), ("email", identity.email)]
     if identity.phone:
@@ -414,7 +402,7 @@ def omitted_current_roles(doc: ResumeDoc, facts: Mapping[str, Fact]) -> list[str
     page when a cited fact is the role or descends from it, or when another
     current role at the same organization is: a retitled role is often a
     second header fact beside the first, both current, one cited. An ended
-    role at the same organization does not count -- last summer's internship
+    role at the same organization does not count: last summer's internship
     on the page says nothing about this year's job. A role with no dates is
     not judged; nothing says it is current.
     """

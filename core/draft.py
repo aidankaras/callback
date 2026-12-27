@@ -31,6 +31,8 @@ ORIGIN = "origin.json"
 # back. It stands beside the draft directory, not in it: a build that fails clears the draft
 # of every judgement and must leave this.
 PASSED = "passed.yaml"
+# What a version put back took the place of; later ones are numbered from 2.
+REPLACED = "replaced"
 
 # Everything in a draft that records a judgement of a particular document.
 GATE_RECORDS = (*RESUME_ARTIFACTS, *LETTER_ARTIFACTS, *ANSWERS_ARTIFACTS)

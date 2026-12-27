@@ -3,6 +3,15 @@
 What `callback`'s checks do and do not cover, what is not built yet, and what is out of scope
 by design rather than merely unimplemented.
 
+## What is not known
+
+- **How often the check is right on real resumes.** The measured rates come from other kinds of text, and the resume
+  bullets are built from templates ([the measurement](../evals/invented-text/README.md)).
+- **How complete the marks behind those rates are.** The first marks miss more than half of the sentences that the
+  fuller ones mark, so some refusals they count as wrong may be right. The fuller marks came about with a language
+  model's help, and probably still miss some inventions.
+- **Whether callback helps anyone get an interview.** One real resume built with it is on record, and no outside users.
+
 ## What the checks cannot know
 
 - **Whether a confirmed fact is true.** The checks hold the numbers, dates, tools and names
@@ -15,24 +24,29 @@ by design rather than merely unimplemented.
   ordinary word and is not checked, while `XGBoost` is. A capitalised word straight after `.`,
   `!` or `?` is taken as the start of a sentence and not checked as a name, so a bullet written
   as two sentences ("... in Python. Google adopted it") hides the second one's first word; a
-  semicolon, colon or dash does not exempt the word after it. Ordinary verbs and nouns are not compared: "led the migration" and "helped with the
-  migration" ground identically. How much this lets through is measured in
+  semicolon, colon or dash does not exempt the word after it. Ordinary verbs and nouns are not
+  compared: "led the migration" and "helped with the migration" ground identically. How much this lets through is measured in
   `evals/invented-text/README.md`. The `style` gate adds only a fixed list of stock phrases, copying
   from a brief's exemplars, and a warning on a resume bullet with no digit and none of its cited
   facts' entities; it does not judge whether a sentence is good.
 - **What "Lines to read again" misses.** Before the copy, Claude reads each line beside its facts and names the ones
   whose meaning may have changed. It is a second reader, not a check: it can miss a change, name a line that is fine, and
-  answer differently the next time. It was measured only on made-up bullets with clear changes, 14 or 15 at a time, read by
-  Claude Sonnet 5.6 and Opus 5.6 in sessions without tools (`evals/meaning/README.md`). Subtle changes, other
+  answer differently the next time. It was measured only on made-up bullets with clear changes, most of them on facts written as full
+  sentences ("I helped ...") and not as the short ones callback keeps, 14 or 15 at a time, read by
+  Claude Sonnet 5.6 and Opus 5.6 in sessions without tools (`evals/meaning/README.md`). On one subtler line, "Migrated 14
+  jobs" for "Helped with the migration of 14, moving 5", Opus 5.6 named the change in 10 of 10 tries and Sonnet 5.6
+  in 2 of 11 ([every try](example/read-again-tries.json)). So the skill asks for Opus and the report names the model that
+  read, as the session gave it; the program can't check that. Other subtle changes, other
   models, much longer resumes and the subagent the skill uses weren't measured. Expect it to name some true lines too,
   above all where a fact leaves out something the line says. The program takes only entries that quote the line and
   its fact, so text in a fact can't add an entry of its own; text written to the model there could still
   talk it out of naming one. It covers the resume, not letters or form answers.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,
   not by position, and a number matches any cited value that rounds to it at its last printed
-  digit: "1.2M" matches 1,234,000, and "1M" would match 1,400,000. A figure within 0.5% of a cited one matches too.
-  A percentage worked out from two cited figures matches whatever it is said about, and with the direction
-  reversed. A quantity recorded with a percent unit cannot back a plain count, but a quantity
+  digit: "1.2M" passes for 1,234,000, and so does "1M" for 1,400,000. A figure within 0.5% of a cited one matches too.
+  Where a fact declares that a percentage may be worked out from two of its figures (`derived`, which the skill writes
+  rarely), that percentage matches whatever it is said about, and with the direction reversed. Where it doesn't, a
+  worked-out percentage is refused, a right one too, unless the fact happens to hold the same number. A quantity recorded with a percent unit cannot back a plain count, but a quantity
   recorded with no unit can back either.
 - **Whether a saved posting is the real one.** A cover letter's claims about the employer are held
   to the posting saved in `inbox/<job>.md`. `callback postings take` writes the text a board's API
@@ -60,7 +74,9 @@ by design rather than merely unimplemented.
   rewritten, and is refused outright if it names a protected file anywhere; PowerShell has more
   ways to reach a path than those rules model, so it is the weaker of the two. Still not caught:
   a symlink made earlier in the same command and written through, a `cd` that `CDPATH`
-  redirects, and anything run from a script file. The rule about directories above the data home
+  redirects, anything run from a script file, and, by the rule about directories above the data
+  home, a command behind a wrapper with options or variables (`nice -n 5 mv ~ ...`, `sudo -n`,
+  `env A=1`). The rule about directories above the data home
   also refuses some harmless commands, accepted as the price of closing `rm -rf ~`:
   `tar czf backup.tgz ~`, `chmod -R u+w ~`, and `find ~ ... -exec ...` even when the command it
   runs only reads (`-exec` can run anything, and the guard does not judge what).
@@ -136,6 +152,10 @@ by design rather than merely unimplemented.
 
 ## Known constraints
 
+- **The finished resume leaves the data folder.** `callback copy` writes the PDF and its report, on request, beside the
+  resume you imported or in the folder you name. They are ordinary files there, with that folder's permissions, and
+  `callback delete-all` doesn't remove them.
+
 - The sensitive-attribute screen on fact storage is a heuristic refusal of self-attributed protected
   attributes (for example "I am married", "Date of birth: ..."), not a general PII classifier. It may
   refuse legitimate text that happens to match; rephrase the fact rather than bypass the check.
@@ -149,12 +169,28 @@ by design rather than merely unimplemented.
   "worked with eBay" passes with no fact behind it.
 - **A name that could be an amount passes in two spellings only.** With a cited fact that lists `3M`, a line may say
   "3M's", or the name with a company word right after it: "3M Company", "3M Co." or "3M Corporation". Anywhere else, "at
-  3M" and "3M engineer" included, it is refused as a quantity, and the message says to write "3M Company". The same
+  3M" and "3M engineer" included, it is refused as a quantity, and the message says what to write instead: "3M Company"
+  where a fact gives it as an employer, otherwise the line without the digits or the name. A currency sign or a hyphen
+  beside it makes it an amount, but "usd 3M Company" and "$(3M Company)" pass. The same
   goes for `2K`, `10x`, `5GHz` and any other digits with letters joined to them, unless the letters follow a hyphen and
   open with a capital, or are three or more in capitals and small letters, and are no measure the program knows. A
   listed name that is a number and separate words, such as `5 Guys`, `10x Genomics` or `12 People`, never excuses its
   number. `7-Eleven`, `23andMe`, `1Password`, `8-K` and `AT&T` can't be amounts and pass anywhere, spelled as the fact
-  spells them.
+  spells them. A listed name with an ampersand and a digit (`R&D 100`) counts only where the fact's text holds it too. A
+  listed word that joins a number to a common noun (`500-Bed`, `6-Figure`, `100Clients`) looks like `7-Eleven` and
+  passes, so don't list one.
+- **The first-person note goes by a few forms.** The report points out I, me, my and myself. After a capitalised word an
+  I may be a numeral ("Calculus I"), so there it counts only where a line opens as in "In Python I wrote" or "At Google I
+  built". Missed: "a tool in Python I wrote", "I Dockerized", "I, with 2 others", "My Python tool", "My" after a full stop,
+  and we, our and mine. After a course that comes in numbered parts ("In
+  Calculus I graded ...") nothing is said, though the line may mean the person. Pointed out for nothing: such a course
+  or another numbered name the program doesn't know ("In Data Structures I held ...", "In EPA Region I ..."), some numerals after a small letter ("collagen I in", "chapter I
+  essays") and a few names ("my.cnf"). It is a warning and refuses nothing.
+- **A skill that breaks at its own hyphen counts as unreadable.** If "scikit-learn" falls at the end of a printed line
+  and splits after "scikit-", the program can't find it in the PDF and warns. A very short resume, of a few hundred
+  letters, is refused. Move the skill to another place in the list.
+- **Only the skill's instructions keep Claude from raising your page limit.** A resume document can't change it, but the
+  `page_limit` tool can, and no program asks you first. `callback profile` shows the limit.
 - **A resume's summary may join facts from different jobs.** A bullet may cite only its own entry's
   facts; a sentence of the summary stands under no entry and may cite any confirmed fact, so a figure
   from one job beside the name of another is not refused.

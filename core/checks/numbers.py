@@ -1,49 +1,13 @@
-"""Number grammar for the grounding gate.
+"""Finds the numbers in a text, and compares two of them.
 
-A regular expression over bare digits is not sufficient: `1,200,000`,
-`1.2M` and `1.2 million` all denote the same quantity and must parse to
-the same float, and a sentence-final period ("Raised AUC to 0.83.")
-must not be misread as the start of a new decimal. Everything downstream
-compares parsed values, never the original strings, so this module is
-the only place either of those distinctions gets made.
+`1,200,000`, `1.2M` and `1.2 million` are one quantity, so everything downstream
+compares parsed values, never the strings.
 
-The regex itself does not decide whether a letter run after a number is
-a magnitude — it only tokenises "digits, optional gap, optional letters,
-optional percent sign". A separate interpretation step in `parse_numbers`
-decides whether the letters mean anything, because that decision needs
-context a regex alone cannot apply safely: "1.2M" and "1.2 million" are
-magnitudes, but "300mph", "900ms", "1.2Mbps" and "2mm" all happen to
-start with a magnitude letter while meaning something else entirely. A
-negative lookahead after the suffix ("only attach `m` if not followed by
-another letter") looks like the fix, but is unsound in a backtracking
-engine: when the lookahead fails, the engine does not fail the suffix —
-it backtracks the *digits* group instead, so "300mph" would silently
-parse as "30" (with the trailing "0" reinterpreted as ordinary text)
-rather than cleanly failing to attach a suffix. A silently wrong value
-is worse than the collision it would have prevented, since it flows
-into a comparison that then passes or fails for the wrong reason.
-Tokenising broadly and interpreting the pieces in plain Python avoids
-backtracking entirely: the interpretation step can only choose to
-extend the match or leave it alone, never reshape what the digits
-matched.
-
-The same "reject, don't slide" hazard applies to what precedes a digit
-run: an identifier like "p99", "S3" or "H100" embeds a digit run that is
-not a quantity at all, and a naive scan happily extracts "99", "3" or
-"100" from it. A negative lookbehind that excludes only letters looks
-like the fix but has the identical failure mode as the suffix lookahead
-above — the engine retries at the next character instead of rejecting
-the match, so "p99" would parse as "9" rather than nothing. Excluding
-digits and "." from the lookbehind as well closes that gap, because it
-then blocks every position inside the run, not just the first one; see
-`_TOKEN`.
-
-`values_match` compares two already-parsed values with a tolerance
-rather than exact equality, because a generated claim is usually a
-rounded restatement of a stored figure (`0.8312` reported as "0.83",
-`1_234_000` as "1.2M"), not a copy of it. Each parsed number carries the
-place value of its last printed digit (`step`), and a claim matches a
-source that rounds to it at that digit.
+Parsing takes two steps. `_TOKEN` only splits text into digits, an optional gap,
+letters and a percent sign; `parse_numbers` then decides whether the letters are a
+magnitude. A regular expression can't decide that safely with a lookahead: for
+"300mph" it would backtrack into the digits and return 30, a wrong value instead
+of none.
 """
 
 from __future__ import annotations
@@ -53,49 +17,27 @@ from dataclasses import dataclass
 
 WORD_MAGNITUDES: dict[str, float] = {"thousand": 1e3, "million": 1e6, "billion": 1e9}
 
-# A single-letter abbreviation only attaches when there is no whitespace
-# before it ("1.2M", "$12k", "5K"): that spacing is the ordinary written
-# convention for an abbreviation, whereas the same bare letter separated by
-# a space is far more often a unit ("300 m") than a magnitude someone chose
-# to space out. "1.2 M" is therefore deliberately NOT read as a magnitude —
-# see test_spaced_single_letter_abbreviation_is_accepted_cost.
+# A single letter counts only when it touches the digits ("1.2M", "$12k"): after a
+# space it is more often a unit ("300 m"). So "1.2 M" is read as 1.2; see
+# test_spaced_single_letter_abbreviation_is_accepted_cost.
 #
-# "mm" is deliberately absent even though it is a common finance
-# abbreviation for "million": that reading is far rarer in this domain than
-# "mm" as a millimetre/tolerance unit ("2mm tolerance"), so leaving it out
-# means that phrase parses as the literal 2 instead of silently becoming
-# two million.
+# "mm" is left out: here it more often means millimetres than millions, so "2mm"
+# is read as 2.
 ABBR_MAGNITUDES: dict[str, float] = {"k": 1e3, "m": 1e6, "b": 1e9}
 
 CURRENCY: dict[str, str] = {"$": "USD", "£": "GBP", "€": "EUR"}
 
-# The decimal tail `(?:\.\d+)?` is repeated on both digit branches, not
-# shared after the alternation: the grouped-thousands branch needs its own
-# tail so `"1,200.50"` parses as one number (1200.5), not as `"1,200"`
-# followed by a separate `".50"` read as a second, unrelated number.
-#
-# The currency-digit separator is `[ ]?` — a single optional space — never
-# `\s*`. `\s*` would let a currency symbol attach across a newline or a run
-# of tabs to digits that are not actually part of the same written amount;
-# a single space is the only separator that plausibly still means "this
-# symbol prefixes this number" ("$ 12 fee").
-#
-# The leading `(?<![A-Za-z0-9.])` rejects a digit run that is part of an
-# identifier rather than a standalone quantity — "p99", "S3", "H100",
-# "GPT4", "v1.2.3" — instead of matching a truncated substring of one.
-# A lookbehind of only `(?<![A-Za-z])` looks like the fix but is unsound
-# for the same reason a lookahead was rejected above: when it blocks the
-# match at one start position, `finditer` simply retries at the next
-# character rather than giving up, so "p99" would parse as "99" and
-# "H100" as "00" — a wrong value is silently produced instead of no
-# value at all. Including digits (and `.`) in the excluded class closes
-# that gap: every position inside a digit run also has a digit or `.`
-# immediately before it, so every retry inside the run is blocked too,
-# and the whole run is rejected rather than sliding to a shorter match.
-# A sign counts only where one can stand -- the start, after whitespace or an
-# opening bracket -- and only touching its digits, so a range ("10-15"), a date
-# ("2023-2024") and a spaced dash ("Python - 5 years") are not negatives.
 _PERCENT_WORDS = frozenset({"percent", "percentage", "pct"})
+# - The lookbehind `(?<![A-Za-z0-9.])` skips digits inside an identifier ("p99",
+#   "H100", "v1.2.3"). It has to exclude digits and "." too: with letters alone the
+#   search would go on at the next character and return 9 for "p99".
+# - A sign counts only at the start, after whitespace or after an opening bracket,
+#   and only when it touches the digits or their currency symbol. So a range
+#   ("10-15"), a date ("2023-2024") and a spaced dash ("Python - 5 years") are not
+#   negative numbers.
+# - One space at most may stand between a currency symbol and its digits; `\s*`
+#   would reach across a line break.
+# - Each digit branch has its own decimal part, so "1,200.50" is one number.
 _TOKEN = re.compile(
     r"(?:(?<![^\s(\[])(?P<sign>[-\u2212])(?=[$£€]?\d)|(?<![A-Za-z0-9.]))"
     r"(?P<currency>[$£€])?[ ]?"
@@ -123,17 +65,11 @@ class ParsedNumber:
 def parse_numbers(text: str) -> list[ParsedNumber]:
     """Find every quantity in `text` and resolve it to a float.
 
-    Handles thousands separators (`1,200,000`), magnitude words and
-    abbreviations (`1.2M`, `1.2 million`), currency symbols (`$12k`) and
-    percent signs. A letter run immediately after a number is treated as
-    a magnitude only when it is exactly a known word (any spacing) or
-    exactly a known single-letter abbreviation with no space before it.
-    Any other letter run — a unit word ("items"), a unit that happens to
-    start with a magnitude letter ("mph", "ms", "Mbps", "mm"), or a
-    spaced single-letter abbreviation ("1.2 M") — is left untouched in
-    the source text and the number is used as literal digits. This is
-    also what keeps a year like `2024` from being read as a magnitude it
-    never carries.
+    Reads thousands separators (`1,200,000`), magnitudes (`1.2M`, `1.2 million`),
+    currency symbols (`$12k`) and percentages (`15%`, `15 percent`). Letters after a
+    number are a magnitude only when they are exactly a word in `WORD_MAGNITUDES`, or
+    exactly a letter in `ABBR_MAGNITUDES` with no space before it. Any others
+    ("items", "mph", "Mbps") are left in the text and the digits count as written.
     """
     out: list[ParsedNumber] = []
     for match in _TOKEN.finditer(text):
@@ -142,7 +78,7 @@ def parse_numbers(text: str) -> list[ParsedNumber]:
         _, dot, decimals = digits.partition(".")
         step = 10.0 ** -len(decimals) if dot else 1.0
         alpha = match.group("alpha")
-        gap = match.group("gap")  # always a string ("" or more) — the group is mandatory
+        gap = match.group("gap")  # never None: the group always matches
         end = match.end("digits")
         consumed_alpha = False
 
@@ -158,11 +94,9 @@ def parse_numbers(text: str) -> list[ParsedNumber]:
                 step *= ABBR_MAGNITUDES[alpha_lower]
                 end = match.end("alpha")
                 consumed_alpha = True
-            # Otherwise the letters are not a magnitude: leave them in the
-            # source text and do not extend the match past the digits.
+            # Any other letters stay in the text, outside this match.
 
-        # "15 percent" is a percentage as surely as "15%"; the word lands in
-        # the letters group, which is otherwise left in the source text.
+        # "15 percent" is a percentage too; the word is in the letters group.
         spelled_percent = (
             alpha is not None and not consumed_alpha and alpha.lower() in _PERCENT_WORDS
         )
@@ -170,11 +104,8 @@ def parse_numbers(text: str) -> list[ParsedNumber]:
             end = match.end("alpha")
             consumed_alpha = True
         percent = match.group("percent")
-        # `is_percent` must track the same condition that extends `end`, not
-        # merely whether the percent group matched: a match can capture a
-        # trailing "%" that was never folded into this number (e.g. an
-        # unconsumed unit run directly followed by "%"), and the flag would
-        # then describe a character `raw`/`span` don't include.
+        # A "%" after letters that were not taken belongs to those letters, so it
+        # sets neither the flag nor the end.
         consumed_percent = spelled_percent or (
             percent is not None and (alpha is None or consumed_alpha)
         )
@@ -204,16 +135,15 @@ def values_match(
 ) -> bool:
     """True when `claimed` is a rounding of `source`.
 
-    Two ways to match. `step` is the place value of the claim's last printed
-    digit (`ParsedNumber.step`): the claim matches when `source` rounds to it
-    at that digit, so "1.2M" matches 1_234_000, "33%" matches 33.33 and "44%"
-    matches 43.7, while "40%" against 44 does not. Independently, a relative
-    tolerance (default 0.5%) admits a claim printed with more digits than the
-    source supports. Both are symmetric: understatement fails like inflation.
-    `source` exactly `0` falls back to an absolute check for the tolerance.
+    There are two ways to match. `step` is the place value of the claim's last
+    printed digit (`ParsedNumber.step`), and the claim matches when `source` rounds
+    to it there: "1.2M" matches 1_234_000 and "44%" matches 43.7, but "40%" doesn't
+    match 44. Or the two differ by at most `tolerance`, relative to `source` (0.5% by
+    default), which admits a claim with more digits than the source; for a `source`
+    of 0 the tolerance is absolute. Too low fails just as too high does.
     """
-    # A hair over half a step, so a float such as 0.35 - 0.3 still counts as
-    # exactly half; a true tie rounds either way and both are accepted.
+    # Slightly over half a step, so that a float error doesn't lose an exact half.
+    # A tie matches whether rounded up or down.
     if step > 0 and abs(claimed - source) <= step / 2 * (1 + 1e-9):
         return True
     if source == 0:

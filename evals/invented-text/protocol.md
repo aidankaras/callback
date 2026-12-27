@@ -93,9 +93,9 @@ Added after the results were known:
   meant as many over all sentences. The rate "caught at the invented words", now "caught at the
   marked words", moved from the front page's table to its first paragraph and the table in
   `README.md` here. It is not among the measures above, was at first left out of the pages, and was
-  put back after a review: it is a share of the marked sentences, not of the refusals, and it falls
-  further than "caught" does. The count of sentences and refusals that the two sets of marks judge
-  differently was added after the results were known, and so was what kind of passage the fuller
+  put back after a review: it is a share of the marked sentences, not of the refusals, and for
+  callback and the lookup it falls further than "caught" does. The count of sentences and refusals
+  that the two sets of marks judge differently was added after the results were known, and so was what kind of passage the fuller
   marks add and who refuses those sentences. Two
   corrections in that section after a second reader's recount, neither touching a rule or a rate: the
   old spans not kept are 310 and 156, not 309 and 155, which counted a span listed twice as one; and

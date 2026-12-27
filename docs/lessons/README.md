@@ -1,7 +1,6 @@
 # Concept notes
 
-One note per design decision that is not self-evident from the code, written as
-the subsystem is built.
+One note per design decision that is not self-evident from the code.
 
 Each note covers what the decision is, why it was taken here, what was
 considered and rejected, which code implements it, and the question a reviewer
@@ -17,6 +16,6 @@ uselessness.
 | Note | Subsystem |
 |---|---|
 | [01 — Adversarial extraction](01-adversarial-extraction.md) | `checks/naive_extract`, `checks/roundtrip` |
-| [02 — Gate result shapes](02-gate-result-shapes.md) | `gates` (superseded `checks/result`, now removed), `checks/grounding`, `checks/roundtrip`, `checks/hidden` |
+| [02 — Gate result shapes](02-gate-result-shapes.md) | `gates`, `checks/grounding`, `checks/roundtrip`, `checks/hidden` |
 | [03 — Open findings](03-open-findings.md) | `checks/roundtrip`, `triage` |
 | [04 — Network policy](04-network-policy.md) | `discovery/fetch`, `discovery/page`, `discovery/store` |

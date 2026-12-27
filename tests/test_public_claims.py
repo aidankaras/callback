@@ -1,10 +1,9 @@
 """No text a user reads may promise more than the checks do.
 
 The grounding check compares numbers, dates, known tools, names and a list of
-phrases. It does not compare meaning. Wording that says otherwise has come back
-in a plugin description after the README was corrected, so every text a user
-meets is read here: the documents, the package and plugin descriptions, the
-skill, each command's help and each MCP tool's description.
+phrases. It does not compare meaning. Every text a user meets is read here for
+wording that says otherwise: the documents, the package and plugin descriptions,
+the skill, each command's help and each MCP tool's description.
 """
 
 from __future__ import annotations
@@ -12,12 +11,15 @@ from __future__ import annotations
 import argparse
 import ast
 import asyncio
+import importlib
 import json
 import re
+import shutil
+import sys
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -60,12 +62,7 @@ def user_texts() -> dict[str, str]:
         ROOT / "evals/grounding-probes/README.md",
         ROOT / "CITATION.cff",
     ]
-    # The contributor guide tells the story of past overclaims, and quotes them.
-    texts = {
-        p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8")
-        for p in files
-        if p.name != "CLAUDE.md"
-    }
+    texts = {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in files}
     plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
     texts["plugin.json"] = plugin["description"]
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -102,15 +99,22 @@ def test_the_wording_this_repository_has_used_before_is_caught(promise: str) -> 
 
 
 def _tools_with_a_verdict() -> set[str]:
-    """The MCP tools whose result holds a "verdict", read from the source, so that a
-    new one is noticed here."""
+    """The MCP tools whose result holds a "verdict", by themselves or through a helper, read
+    from the source, so that a new one is noticed here."""
     tree = ast.parse((ROOT / "core/mcp_server.py").read_text(encoding="utf-8"))
-    return {
-        f.name
-        for f in tree.body
-        if isinstance(f, ast.FunctionDef)
-        and any(isinstance(n, ast.Constant) and n.value == "verdict" for n in ast.walk(f))
-    }
+    functions = [f for f in tree.body if isinstance(f, ast.FunctionDef)]
+
+    def holding(what: type[ast.Constant] | type[ast.Name], values: set[str]) -> set[str]:
+        return {
+            f.name
+            for f in functions
+            for n in ast.walk(f)
+            if isinstance(n, what) and (n.value if isinstance(n, ast.Constant) else n.id) in values
+        }
+
+    direct = holding(ast.Constant, {"verdict"})
+    helpers = {name for name in direct if name.startswith("_")}
+    return (direct | holding(ast.Name, helpers)) - helpers
 
 
 # These judge a posting or a brief, not a text written for the candidate.
@@ -126,7 +130,7 @@ def _call(name: str, arguments: dict[str, object]) -> dict[str, object]:
 def test_every_tool_that_passes_a_draft_says_meaning_was_not_checked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Mutation: drop "means" from any one of the four results -- this fails."""
+    """Mutation: drop "means" from any one of the results -- this fails."""
     from core.letter.io import dump_letter
     from core.resume.io import dump_doc
     from tests.test_build import FACTS as RESUME_FACTS
@@ -150,7 +154,7 @@ def test_every_tool_that_passes_a_draft_says_meaning_was_not_checked(
         "outreach": note().model_dump_json(),
         "build": dump_doc(sample_doc()),
     }
-    assert set(drafts) | NOT_ABOUT_A_DRAFT == _tools_with_a_verdict()
+    assert set(drafts) | {"put_back"} | NOT_ABOUT_A_DRAFT == _tools_with_a_verdict()
     for name, text in drafts.items():
         save_facts(RESUME_FACTS if name == "build" else FACTS)
         draft = tmp_path / f"{name}.yaml"
@@ -159,3 +163,105 @@ def test_every_tool_that_passes_a_draft_says_meaning_was_not_checked(
         result = _call(name, {"doc_path": str(draft), **extra})
         assert result["verdict"] == "pass", (name, result)
         assert result["means"] == GROUNDING_PASSED, name
+    assert _call("put_back", {"job_id": "acme-ml"})["means"] == GROUNDING_PASSED
+
+
+@pytest.fixture
+def check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """`scripts/check.py`, reading a copy of the front page and of the files behind it."""
+    monkeypatch.setattr(sys, "path", [str(ROOT / "scripts"), *sys.path])
+    module: Any = importlib.import_module("check")
+    for name in ("README.md", *{name for name, _ in module.PHRASES.values()}):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    shutil.copytree(ROOT / "docs/example", tmp_path / "docs/example")
+    shutil.copytree(ROOT / "evals/meaning", tmp_path / "evals/meaning")
+    shutil.copytree(ROOT / "evals/invented-text", tmp_path / "evals/invented-text")
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    assert module.second_reader() == [] and module.loose_numbers() == []
+    assert module.summary_is_measured() == []
+    return module
+
+
+def _edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, old
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def test_the_front_page_cannot_say_more_of_the_second_reader_than_was_saved(check: Any) -> None:
+    """A better count on the page fails, and so does a saved answer that changes under it."""
+    page = check.ROOT / "README.md"
+    good = page.read_text(encoding="utf-8")
+    _edit(page, "only 2 of", "only 9 of")
+    assert len(check.second_reader()) == 1
+    for old, new in (
+        ("example, not a rate", "example"),
+        ("unlike the ones callback keeps", "like the ones callback keeps"),
+        (check.SECOND_READER[1], f"It misses little.\n{check.SECOND_READER[1]}"),
+        (check.SECOND_READER[0], ""),
+    ):
+        assert old in good, old
+        page.write_text(good.replace(old, new), encoding="utf-8")
+        assert len(check.second_reader()) == 1, old
+    page.write_text(good, encoding="utf-8")
+    _edit(check.ROOT / "docs/example/read-again-tries.json", '"1 | who |', '"1 | no change seen\\n')
+    assert len(check.second_reader()) == 1
+
+
+def test_a_number_on_the_front_page_needs_a_file_behind_it(check: Any) -> None:
+    _edit(check.ROOT / "README.md", "## Privacy", "It is right 97% of the time.\n\n## Privacy")
+    assert check.loose_numbers() == ["README.md: 97 stands in no phrase this step knows"]
+
+
+@pytest.mark.parametrize(
+    ("said", "instead", "left"),
+    [
+        # Both stand in docs/install.md, about something else.
+        ("older than 2.1.275", "older than 2.1.295", "2.1.295"),
+        ("about 80 MB", "about 140 MB", "140"),
+        ("about 80 MB", "about 30 MB", "30"),
+        ("0.5% of yours", "0.4% of yours", "0.4"),
+        ("## Privacy", "callback catches 40% of inventions.\n\n## Privacy", "40"),
+        ("## Privacy", "It misses 3. \n\n## Privacy", "3"),
+        ("Claude Opus 5.6", "Claude Opus 5.61", "5.61"),
+    ],
+)
+def test_a_number_on_the_front_page_is_held_to_its_words(
+    check: Any, said: str, instead: str, left: str
+) -> None:
+    _edit(check.ROOT / "README.md", said, instead)
+    assert check.loose_numbers() == [f"README.md: {left} stands in no phrase this step knows"]
+
+
+def test_a_number_that_changes_in_its_file_fails_the_front_page(check: Any) -> None:
+    _edit(check.ROOT / "docs/install.md", "older than 2.1.275", "older than 2.1.300")
+    assert check.loose_numbers() == ['README.md: docs/install.md does not say "older than 2.1.275"']
+
+
+@pytest.mark.parametrize("place", ["<!-- measured:headline -->", "There is no rate for real"])
+def test_no_summary_by_hand_compares_the_check_with_the_lookup(check: Any, place: str) -> None:
+    """Above the measured block and below it."""
+    page = check.ROOT / "README.md"
+    good = page.read_text(encoding="utf-8")
+    for said in (
+        "It is far better than a plain word lookup.",
+        "It finds more than a word search.",
+        "It beats simple matching.",
+    ):
+        page.write_text(good.replace(place, f"{said}\n\n{place}", 1), encoding="utf-8")
+        assert "outside of the measured block" in check.summary_is_measured()[-1], said
+
+
+def test_a_summary_the_data_does_not_show_is_refused() -> None:
+    """The words around the front page's figures come from the same rows. Mutation: print them
+    whatever the rows say."""
+    sys.path.insert(0, str(ROOT / "evals/invented-text"))
+    try:
+        score: Any = importlib.import_module("score")
+    finally:
+        sys.path.pop(0)
+    rates = {d: {"caught": 0.2} for d in ("shipped", "lookup", "novelty")}
+    assert "did no better than the lookup" in score._headline(rates, 10, "no better")
+    with pytest.raises(ValueError, match="no longer show this"):
+        score._headline(rates, 10, "worse")

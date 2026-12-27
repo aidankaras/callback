@@ -3,11 +3,8 @@
 Two invocation paths are exercised deliberately, and neither is redundant with the other:
 ``python -m core.cli`` runs straight against the source tree, but ``-m`` implicitly prepends
 the current directory to ``sys.path``, so it can pass even against an installed copy that
-cannot actually resolve ``core`` on its own. The installed ``callback`` console script has no
-such crutch: it only works if the environment's installed copy genuinely exposes ``core``,
-which is exactly the case that broke silently once in this project's history (a stale build
-artifact that predated the ``core`` package's existence left an installed copy with no way
-to import it, while the ``-m`` form kept passing throughout).
+cannot actually resolve ``core`` on its own. The installed ``callback`` console script works
+only if the environment's installed copy holds ``core``.
 """
 
 import shutil
@@ -34,9 +31,7 @@ def test_installed_console_script_reports_version() -> None:
 
     Unlike `test_cli_reports_version`, this never runs against the source tree via an
     injected `sys.path` entry: it invokes the entry point that `[project.scripts]` installs,
-    the same one a user gets from `uv run callback` or a plain `pip install`. It is the only
-    test in this file that would have caught the packaging regression this project actually
-    hit once (see the module docstring).
+    the same one a user gets from `uv run callback` or a plain `pip install`.
     """
     found = shutil.which("callback")
     executable = Path(found) if found else Path(sys.executable).parent / "callback"

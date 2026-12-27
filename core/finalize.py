@@ -5,23 +5,19 @@ draft whose build passed (or whose warnings were accepted) and whose PDF and
 YAML still match the report that judged them, copies them there read-only,
 and writes a manifest: every file's SHA-256, the gates' verdicts, a hash of
 the fact store they were checked against, and the time. The manifest is
-signed with an HMAC key kept at `$CALLBACK_HOME/.key` (0600), so a file
-changed after sealing is caught by its hash, and a manifest rewritten to
-match is caught by its signature.
+signed with an HMAC key kept at `$CALLBACK_HOME/.key` (0600). A file changed
+after sealing is caught by its hash, and a manifest rewritten to match by its
+signature.
 
 Each seal is also appended to `ledger.log`, where every entry carries the
 hash of the one before it: an entry edited, removed or reordered breaks the
-chain from that point on, and `verify_ledger` says where. A chain cut short
-is still a valid chain, so the entry count and last hash are also kept in a
-signed `ledger.head`, which catches entries removed from the end. Every
-append first verifies the chain and the head and refuses if either is
-broken, so a later write cannot sign over a cut. Restoring an earlier copy
-of both files together is not caught.
+chain, and `verify_ledger` says where. A chain cut short is still a valid
+chain, so the entry count and last hash are also kept in a signed
+`ledger.head`, which catches entries removed from the end. Restoring an
+earlier copy of both files together is not caught.
 
-This is tamper-evidence, not tamper-proofing: anyone who can read the key
-can forge a signature. It proves that nothing callback did not write has
-changed a sealed document since, which is what a candidate needs to trust
-that what they are about to send is what the gates judged.
+This shows tampering, it does not prevent it, and anyone who can read the key
+can forge a signature.
 """
 
 from __future__ import annotations
@@ -52,8 +48,8 @@ def _sha256(data: bytes) -> str:
 
 
 def _key(*, create: bool = False) -> bytes | None:
-    """The signing key, created only when sealing -- never by a verification,
-    which would replace a lost key and make every seal read as altered."""
+    """The signing key, or None when there is none. Only signing creates it: a
+    verification that replaced a lost key would read every seal as altered."""
     path = resolve_inside(KEY_FILE)
     if not path.exists():
         if not create:
@@ -91,10 +87,9 @@ def _check_appendable() -> None:
 
     Appending writes a new head from the ledger as it stands, so appending to
     a chain cut short would sign the shortened chain and erase the only
-    record of the cut. A ledger with entries but no head predates the head
-    record and gets one from this write; that is the one gap allowed through.
-    A ledger that is missing or empty is new only when there is no head
-    either: a head that survives it records entries that were removed.
+    record of the cut. One gap is allowed through: a ledger with entries but no
+    head, as older versions wrote it, gets a head from this write. A ledger that
+    is missing or empty is new only when there is no head either.
     """
     path = resolve_inside(LEDGER_FILE)
     has_entries = path.exists() and bool(path.read_text(encoding="utf-8").strip())
@@ -123,8 +118,7 @@ def _append_ledger(event: dict[str, object]) -> None:
     previous = json.loads(lines[-1])["entry_sha256"] if lines else _GENESIS
     entry: dict[str, object] = {**event, "previous_sha256": previous}
     entry["entry_sha256"] = _sha256(json.dumps(entry, sort_keys=True).encode())
-    # Keyed, so a chain rewritten from scratch -- every entry self-consistent --
-    # still fails: only a holder of the key can produce a valid entry.
+    # Keyed, so a chain rewritten from scratch with matching hashes still fails.
     entry["entry_mac"] = _sign(entry)
     if path.exists():
         path.chmod(0o600)

@@ -236,7 +236,7 @@ def section(reading: Reading | None) -> list[str]:
     elif reading.model == BEST:
         which = ""
     else:
-        which = f" A smaller model than {BEST} misses more of these."
+        which = f" A model other than {BEST} may miss more."
     was = "read" if len(reading.unanswered) < reading.lines else "was asked to read"
     said = [f"{who} {was} each line beside its fact.{which}"]
     if len(reading.unanswered) == reading.lines:

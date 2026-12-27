@@ -191,20 +191,9 @@ def test_gap_audit_caps_advisory_output() -> None:
 def test_extraction_runs_regardless_of_the_callers_working_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Extraction must not depend on the caller's own working directory.
-
-    In this project's own environment this contract already holds even
-    without an explicit `cwd`: `core` is installed editable (a `.pth` entry
-    in the venv's `site-packages`), so `sys.executable` finds it regardless
-    of the child's working directory, and a mutation dropping `cwd=REPO_ROOT`
-    from the `subprocess.run` call does **not** reproduce an import failure
-    here (verified directly). This test still pins the observable behaviour
-    down as a regression guard; `test_worker_pins_its_own_working_directory`
-    below is the one that actually mutation-tests the `cwd=REPO_ROOT` line
-    itself, since a caller relying only on an editable install being present
-    is exactly the kind of environment detail this project prefers not to
-    depend on implicitly.
-    """
+    """Extraction must not depend on the caller's working directory. With `core` installed editable
+    this holds even without `cwd=REPO_ROOT`, so dropping that argument doesn't fail here;
+    `test_worker_pins_its_own_working_directory` below covers it."""
     out = tmp_path / "white.pdf"
     build(WHITE, out, FONT_DIR)
 
@@ -267,22 +256,10 @@ def test_worker_timeout_is_reported_in_the_modules_own_vocabulary(
 
 
 def test_worker_failure_is_reported_not_raised_as_a_bare_parser_exception(tmp_path: Path) -> None:
-    """A file whose header matches but whose body is not a real PDF makes
-    the worker's own parser raise inside the child process (verified
-    directly: this fixture makes `pdfplumber` raise `PdfminerException("No
-    /Root object!")` and exit non-zero with a traceback on stderr); that
-    failure must surface as this module's `ExtractionError`, carrying the
-    exit status and the exception the worker died with, not as an empty,
-    silently-successful result. The assertion checks for both rather than
-    just "could not read": that weaker substring is also produced by the unrelated
-    malformed-JSON branch, which a returncode-check mutation cannot reach
-    (confirmed: disabling the `completed.returncode != 0` check outright
-    still passed a `match="could not read"` assertion, because
-    `json.loads("")` then raises and takes the *other* `ExtractionError`
-    path). Mutation: replace `completed.returncode != 0` with `False` --
-    this fails, because `stdout` is empty here and the resulting
-    `json.JSONDecodeError` produces a message with neither in it.
-    """
+    """A file with a PDF header and no PDF body makes the parser raise in the child process. That
+    must surface as `ExtractionError` with the exit status and the exception's name. "could not
+    read" alone would not do: the branch for malformed JSON says it too. Mutation: replace
+    `completed.returncode != 0` with `False` -- this fails."""
     corrupt = tmp_path / "resume.pdf"
     corrupt.write_bytes(b"%PDF-1.4\nthis is not a real pdf body at all, just garbage\n%%EOF")
     with pytest.raises(ExtractionError, match=r"exited with status 1: .*PdfminerException"):

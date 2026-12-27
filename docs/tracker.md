@@ -8,7 +8,7 @@ and what came back. None of it is needed to make a resume.
 below: `callback watch` and `callback tracker watch` are the same. In Claude Code, ask in your own
 words ("any new postings?", "I heard back from Acme"), and Claude uses the same functions as tools:
 `watch`, `triage`, `fit`, `eligibility`, `gaps`, `agenda`, `postings_add`, `postings_take`,
-`postings_resolve`, `brief`, `answers`, `outreach`, `apply`, `applications`, `funnel`, `insights`,
+`postings_resolve`, `template_list`, `template_use`, `template_save`, `brief`, `answers`, `outreach`, `apply`, `applications`, `funnel`, `insights`,
 `interview`, `verify`, `notes_list`, `notes_propose` and `notes_retire`.
 
 ## Finding postings

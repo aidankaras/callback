@@ -7,11 +7,11 @@ the resume as plain text for forms that want it pasted, and a field map for
 the form's contact questions. The candidate submits it themselves.
 
 `apply` refuses to build a packet from a draft that did not pass its gates, or
-whose PDF has changed since it was gated. It also enforces three volume rules,
-in code rather than advice: no second application for the same job, none to
-the same employer, title and location within 90 days, and at most 10 in any
-24 hours. Each application is recorded with the SHA-256 of exactly what was
-sent, and outcomes (an interview, a rejection) are recorded against it.
+whose PDF, document or facts have changed since it was gated. It also enforces
+three volume rules: no second application for the same job, none to the same
+employer, title and location within 90 days, and at most 10 in any 24 hours.
+Each application is recorded with the SHA-256 of what the packet held, and
+outcomes (an interview, a rejection) are recorded against it.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ OutcomeKind = Literal["viewed", "callback", "interview", "offer", "rejected", "g
 
 
 class ApplyError(RuntimeError):
-    """An application that cannot go ahead; nothing was written."""
+    """An application, a void or an outcome that was refused or could not be recorded."""
 
 
 def _aware(value: datetime) -> datetime:
@@ -78,14 +78,14 @@ def _norm_name(value: str) -> str:
 
 
 def _url_key(url: str) -> str:
-    """`url` as two spellings of one page compare: case-folded throughout,
-    every trailing slash and an http(s) scheme dropped, the query kept, since a
+    """`url` in a form that is equal for two spellings of one page: case-folded,
+    without trailing slashes or an http(s) scheme. The query is kept, since a
     Greenhouse job is told apart only by its `?gh_jid=`. The fragment is
     dropped unless it is a route (`#/job/123`), which a single-page board uses
     to tell one posting from another.
 
-    Looser than the form a hand-added posting is stored under: a variant
-    spelling of a page already applied to must not read as another posting."""
+    Looser than the form a hand-added posting is stored under, so that a variant
+    spelling of a page already applied to doesn't read as another posting."""
     page, _, fragment = url.strip().partition("#")
     page = page.casefold().rstrip("/").removeprefix("https://").removeprefix("http://")
     if fragment.startswith("/"):
@@ -205,9 +205,9 @@ class Application(Target):
 
 
 def load_applications() -> list[Application]:
-    """Every recorded application. A missing or empty file is none; anything
-    else that is not a list is refused, not read as "no applications" -- the
-    volume rules would otherwise be lifted by a corrupted record."""
+    """Every recorded application. A missing or empty file is none. Anything
+    else that is not a list is refused: read as "no applications", a corrupted
+    record would lift the volume rules."""
     path = resolve_inside(APPLICATIONS_FILE)
     if not path.exists():
         return []
@@ -236,10 +236,7 @@ def _sha256(path: Path) -> str:
 
 def _read_record(path: Path, what: str, fields: tuple[str, ...]) -> dict[str, str]:
     """A gate report's JSON record, with each of `fields` present as a string.
-
-    A missing, unreadable or mistyped record is refused by name, rather than
-    surfacing as a raw exception or being misread as a changed PDF.
-    """
+    A missing, unreadable or mistyped record is refused by name."""
     try:
         parsed: object = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -256,10 +253,9 @@ def _read_record(path: Path, what: str, fields: tuple[str, ...]) -> dict[str, st
 def _check_facts(record: Path, what: str, command: str) -> None:
     """Refuse a record judged against a fact store other than today's.
 
-    A passed document is known to pass only against the facts it was checked
-    with. One retired since backs nothing, and the packet would carry its
-    claim all the same. A record that names no store matches only the absence
-    of one.
+    A document is known to pass only against the facts it was checked with: a
+    fact retired since backs nothing, and the packet would still carry its
+    claim. A record that names no store matches only the absence of one.
     """
     judged = cast("dict[str, object]", json.loads(record.read_text(encoding="utf-8"))).get(
         "facts_sha256"
@@ -397,18 +393,17 @@ def apply(
 ) -> Path:
     """Build the application packet for `target` and record the application.
 
-    With `refresh`, rebuild the packet for a job already recorded -- after the
-    draft was improved, say -- under the same gate and hash checks. The
-    record keeps its original date and is not counted again. Its top-level
-    hashes change to name the new packet, and the new packet is appended to
-    `sent`, leaving earlier sends, and the outcomes attributed to them, as
-    they were.
+    With `refresh`, rebuild the packet for a job already recorded, under the
+    same gate and hash checks. The record keeps its original date and is not
+    counted again. Its top-level hashes change to name the new packet, which is
+    appended to `sent`; earlier sends and their outcomes stay as they were.
 
     `role_family` must be one of the candidate's role families in
     `notes.yaml`; on a refresh, leaving it out keeps the one already recorded.
 
-    Returns the packet directory. Raises `ApplyError`, having written
-    nothing, when the draft is not ready or a volume rule refuses it.
+    Returns the packet directory. Raises `ApplyError`, with no packet and no
+    record written, when the draft is not ready, a volume rule refuses it or the
+    ledger cannot take the entry.
     """
     _aware(now)
     draft = resolve_inside(f"outputs/{target.job_id}/draft")
@@ -430,7 +425,7 @@ def apply(
     based_on = _based_on(draft)
 
     # Built in a staging directory and moved into place only once the record
-    # is saved: a packet with no record is one the volume rules never hear of.
+    # is saved: the volume rules would not count a packet with no record.
     job_dir = private_dir(f"outputs/{target.job_id}")
     staging = staging_dir(job_dir)
     try:
@@ -497,18 +492,16 @@ def void_application(job_id: str, *, now: datetime) -> None:
     """Remove the record of an application that was never submitted.
 
     `apply` records the packet when it is handed over, before the candidate
-    submits it; a posting that closes in between leaves a record of an
-    application nobody received, which `withdrew` would still count in the
-    funnel and the volume rules. Removing the record is what keeps every
-    reader of it correct without each one learning to skip it. The ledger
-    keeps the `apply` entry and gains a `void` one, so the history survives.
+    submits it, so a posting that closes in between leaves a record of an
+    application nobody received. Marked `withdrew`, it would still count in the
+    funnel and the volume rules; removed, it counts in neither. The ledger keeps
+    the `apply` entry and gains a `void` one.
 
     Refused once any outcome but `withdrew` is recorded: a reply, or
-    `ghosted`, means it was submitted. `withdrew` is allowed because it was
-    the only way to mark an unsent application before this existed. Nothing
-    else can tell a silent submitted application from an unsent one,
-    so the candidate's word decides, and a voided application stops counting
-    toward the volume rules.
+    `ghosted`, means it was submitted. `withdrew` is allowed because older
+    records use it for an application never sent. Nothing else can tell a
+    submitted application with no reply from an unsent one, so the candidate's
+    word decides.
     """
     _aware(now)
     applications = load_applications()

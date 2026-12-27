@@ -106,62 +106,19 @@ def _two_column_payload(doc: ResumeDoc) -> dict[str, object]:
 def build_two_column_resume(
     out_pdf: Path, font_dir: Path, entries: int = 20
 ) -> tuple[ResumeDoc, Path]:
-    """Render a `ResumeDoc` with `entries` entries in a two-column layout and
-    write it to `out_pdf`, returning the document alongside the path so the
-    same scrambled PDF can be checked with `check_roundtrip`.
+    """Render a two-column `ResumeDoc` with `entries` entries to `out_pdf`; return both.
 
-    Every entry's fields (heading, subheading, location, dates, one bullet),
-    the section title, and every identity field are individually
-    substring-recoverable somewhere on the page -- a presence-only check
-    would pass this document, and its character ratio is exactly 1.0
-    because nothing declared is actually absent. What the layout breaks is
-    declared reading *order*: measured at `entries=20`, every heading is
-    recoverable, and 9 of the 20 are unreachable by a cursor that only
-    moves forward through the page in the order a naive parser reads it
-    (`core.checks.naive_extract.naive_segments`)
-    -- see the constant `_RESUME_TEMPLATE` above for why a two-column layout
-    produces that specific failure. At `entries=10` the body fits inside a
-    single column and nothing overflows into column two at all, so the
-    reading order comes out perfectly ascending and the fixture stops being
-    adversarial; the caller comparing against this fixture's own output
-    (`result.out_of_order`) is the guard against that, in the same spirit as
-    `build`'s caller checking the word count in the page's right half.
+    Every declared value is somewhere on the page, so a presence-only check passes this document.
+    What the layout breaks is the order: at `entries=20`, 9 of the 20 headings can't be reached by a
+    cursor that only moves forward through the page as a naive parser reads it.
 
-    `entries` is capped below 22 deliberately, not just chosen for a round
-    number. Past that count, this fixture is the real render that exercises
-    the imprecision `core.checks.roundtrip._entry_spans` documents on
-    itself: when several consecutive entries in the middle of the scramble
-    all fail their own forward-cursor anchor search, the entry just before
-    that run does not get a span bounded by its true neighbour -- it gets
-    one bounded by whichever later entry's anchor search happens to succeed
-    next, wherever that lands. `_entry_spans`'s own docstring describes the
-    failure this produces as a widened span *absorbing* a neighbour's
-    content; measured here, at `entries=24`, the same mechanism produces
-    the opposite-looking symptom -- one entry's own subheading falls just
-    *outside* the boundary that landed short of it -- because in this
-    specific scramble the next entry whose anchor search succeeds happens
-    to be found earlier than that subheading's real position, not later.
-    Both are the same root cause wearing different faces: a span boundary
-    chosen by skipping past failed anchors does not reliably track where an
-    entry's own content actually is once enough consecutive anchors fail in
-    a row. This is not a bug in this fixture to route around -- it is this
-    fixture demonstrating a real, documented property of the gate -- but it
-    does mean a 24-entry version fails on three axes at once (order, one
-    recovery miss, and a borderline ratio, `0.9794` against a `0.98`
-    threshold) instead of isolating order alone, which is what a caller
-    checking that specific claim needs. `entries=20` was the largest count
-    checked that still isolates cleanly: 0 critical misses, `char_ratio ==
-    1.0` exactly, single page.
+    Two bounds keep it so. At `entries=10` the body fits in one column and the order comes out
+    right. From about 22, several headings in a row are out of reach, the spans that
+    `core.checks.roundtrip._entry_spans` gives their neighbours are off, and the document also fails
+    on recovery (at 24: one miss, `char_ratio` 0.9794 against 0.98). 20 fails on order alone.
 
-    The document's fields are injected as a JSON literal decoded inside the
-    Typst source, exactly as `core.render.typst.build_source` does, rather
-    than interpolated into the markup as raw text: an email address such as
-    "dana@example.com" interpolated directly would have Typst parse
-    `@example.com` as a label reference and fail to compile, since `@`
-    introduces reference syntax outside of code context. Passing it through
-    `data.identity.contact_line` instead inserts it as a string value, never
-    as markup to be parsed.
-    """
+    The fields go in as a JSON literal, as `core.render.typst.build_source` does: written into the
+    markup, Typst would read the "@example.com" of an address as a reference."""
     doc = ResumeDoc(
         identity=Identity(name="Dana Vex", email="dana@example.com", phone="+1 555 0100"),
         sections=[
