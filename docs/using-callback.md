@@ -224,10 +224,13 @@ Also checked:
 ## What the gates look at, and what they do not
 
 **They check that:**
-- Every number (spelled-out ones included), date and recognised tool in a
-  bullet, or in a sentence of the summary, appears in the confirmed facts it cites.
+- Every number, date and recognised tool in a bullet, or in a sentence of the
+  summary, appears in the confirmed facts it cites. A number counts in digits
+  (`.5M`, `x40`) and in words ("twenty-five", "a twenty-person team", "a third",
+  "fivefold"); the few forms left out are listed under
+  [limitations](limitations.md#what-the-checks-cannot-know).
 - Every capitalised name that doesn't start a sentence (a client, an award, a
-  title) also appears there.
+  title) also appears there, in any script that has capitals.
 - So does every claim word: award, patent, promoted, founded, valedictorian,
   doubled, hundreds, "led a team" and the rest of a fixed list.
 - A bullet cites only its own entry's facts.

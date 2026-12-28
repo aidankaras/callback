@@ -185,8 +185,8 @@
    why: "the number is read; 'times' adds nothing"}
 - {kind: multiple, line: "Doubled usage", does: said,
    why: "a claim word, as before"}
-- {kind: multiple, line: "Kept doubling usage", does: said,
-   why: "'doubling', 'tripling', 'quadrupling' and 'halving' join their past forms"}
+- {kind: multiple, line: "Kept doubling usage", does: open,
+   why: "only the past forms ('doubled', 'halved') are claim words, as before; 'doubling' and 'halving' are left open, since a fact that says 'twice as many' would not back them"}
 - {kind: multiple, line: "Saw double-digit growth", does: said,
    why: "'single-digit', 'double-digit' and 'triple-digit' state a size"}
 
@@ -204,7 +204,7 @@
 - {kind: range, line: "Led 20+ engineers", does: held, backs: [20],
    why: "a plus after the digits"}
 - {kind: range, line: "Led over twenty engineers", does: held, backs: [20], words: true,
-   why: "'over', 'nearly' and 'about' don't loosen the number"}
+   why: "'over', 'nearly' and 'about' leave twenty no more room than '20' has"}
 
 # --- magnitudes in words and letters -------------------------------------------------------
 - {kind: magnitude, line: "Managed a .5M budget", does: held, backs: [500000], places: true,
@@ -232,7 +232,7 @@
 - {kind: magnitude, line: "Managed a 5 bn portfolio", does: held, backs: [5000000000],
    why: "the same after a space"}
 - {kind: magnitude, line: "Managed a 5mn portfolio", does: held, backs: [5000000],
-   why: "'mn', 'mio' and 'mil' are a million"}
+   why: "'mn', 'mio' and 'mln' are a million. 'mil' is not read: '6 mil vapor barriers' are a thickness"}
 - {kind: magnitude, line: "Managed a 5MM portfolio", does: held, backs: [5000000],
    why: "capital 'MM' against the digits is the finance spelling of a million; small 'mm' stays millimetres"}
 - {kind: magnitude, line: "Managed a 5tn portfolio", does: held, backs: [5000000000000],
@@ -295,3 +295,85 @@
    why: "the percent sign as a word, held before this table too"}
 - {kind: sign, line: "Cut errors by forty percent", does: held, backs: [{value: 40, unit: "%"}], words: true,
    why: "the number in words before 'percent'"}
+- {kind: sign, line: "Led ⑩ engineers", does: open,
+   why: "a circled digit is not read, like a Roman numeral sign"}
+
+# --- found by the reviewer's further wordings --------------------------------------------
+- {kind: compound, line: "Trained twentyfive analysts", does: held, backs: [25], words: true,
+   why: "a compound written as one word"}
+- {kind: compound, line: "Handled between one hundred and two hundred tickets", does: held, backs: [100, 200], words: true,
+   why: "'and' before a number with its own hundred parts two numbers: 100 and 200, not 102"}
+- {kind: compound, line: "Managed a budget of two point five million", does: held, backs: [2500000], words: true,
+   why: "'point' and the digits after it are the decimals"}
+- {kind: sign, line: "Hit ninety-nine point nine percent uptime", does: held, backs: [{value: 99.9, unit: "%"}], words: true,
+   why: "as above, before 'percent'"}
+- {kind: sign, line: "Ranked in the top one percent of sellers", does: held, backs: [{value: 1, unit: "%"}], words: true,
+   why: "'one' is read before 'percent', where it can only be a number"}
+- {kind: half, line: "Completed a two-and-a-half-year apprenticeship", does: held, backs: [2.5], words: true,
+   why: "'and a half' joined by hyphens"}
+- {kind: ordinal, line: "Onboarded the five-hundredth customer", does: held, backs: [500], words: true,
+   why: "a number and 'hundredth' is the rank 500, not five of a hundred"}
+- {kind: fraction, line: "Cut churn by half a percent", does: held, backs: [{value: 0.5, unit: "%"}], words: true,
+   why: "'half a percent' is 0.5; 50% doesn't back it"}
+- {kind: fraction, line: "Saved a quarter-million a year", does: held, backs: [250000], words: true,
+   why: "a fraction of a magnitude is one number"}
+- {kind: fraction, line: "Reached a quarter of a million readers", does: held, backs: [250000], words: true,
+   why: "as above, with 'of a'"}
+- {kind: fraction, line: "Cut spend by one quarter", does: held, backs: [{value: 25, unit: "%"}], words: true,
+   why: "after 'by', 'one quarter' is the fraction"}
+- {kind: fraction, line: "Cut costs by another third", does: held, backs: [{value: 33, unit: "%"}], words: true,
+   why: "after 'by', a third is the fraction whatever stands between"}
+- {kind: fraction, line: "Grew the list 2 ½ times", does: held, backs: [2.5],
+   why: "one space between the digits and the fraction sign"}
+- {kind: multiple, line: "Trebled the output of the line", does: said,
+   why: "'trebled' and 'quintupled' join 'tripled' and 'quadrupled' on the claim list"}
+- {kind: dozen, line: "Trained scores of analysts", does: open,
+   why: "'scores of' can't be a claim word: 'raised test scores of struggling readers' is an ordinary line"}
+- {kind: magnitude, line: "Managed a multimillion-dollar budget", does: said,
+   why: "'multimillion' and 'multibillion' state a size no figure gives"}
+- {kind: multiple, line: "Delivered triple the output of the old line", does: open,
+   why: "'double', 'triple' and 'halve' as plain verbs and adjectives are also in 'double major' and 'double-check'; only their past forms are claim words"}
+- {kind: multiple, line: "Grew usage x64", does: open,
+   why: "x11, x32, x64, x86, x264, x265 and x509 are names of things, so the digits after that x are not read"}
+- {kind: vague, line: "Mentored a pair of interns", does: open,
+   why: "'a pair' and 'a trio' are not read; 'a couple of' is"}
+- {kind: vague, line: "Has over a decade of experience in logistics", does: open,
+   why: "'a decade', 'a century' and 'an order of magnitude' are not read"}
+- {kind: vague, line: "Kept accuracy in the high nineties", does: open,
+   why: "'mid-teens', 'high nineties' and 'top decile' state a band, not a number"}
+- {kind: sign, line: "Ranked top5 in the region", does: open,
+   why: "digits straight after a letter or a full stop are part of a word ('p99', 'v2'), so 'top5' and 'no.5' are not read"}
+- {kind: compound, line: "Ranked number one in regional sales", does: open,
+   why: "'one' alone is not read, as above"}
+- {kind: multiple, line: "Raised output twice", does: open,
+   why: "'twice' is read where a word follows ('twice as fast', 'twice a week'); at the end of a clause it mostly counts nothing ('told twice')"}
+- {kind: fraction, line: "Kept a quarter of users", does: open,
+   why: "'a quarter of' is the fraction before 'the', 'our', 'all' and the like; before a bare noun it may be three months ('a quarter of record bookings')"}
+
+# --- from the second review: phrases with more than one honest reading -------------------
+# The line passes when a cited fact backs one of the readings, and is refused when it backs
+# none. A reading no person would mean is no reading.
+- {kind: hyphen, line: "Gave a thirty-second pitch", does: held, backs: [30], words: true,
+   why: "thirty seconds or the thirty-second of something: 30 or 32 backs it"}
+- {kind: fraction, line: "Delivered three quarters of record growth", does: held, backs: [3], words: true,
+   why: "three quarters of a year or 75%: 3 or 75% backs it. Four or more quarters are always a count"}
+- {kind: hyphen, line: "Renovated twenty two-bedroom apartments", does: held, backs: [20, 2], words: true,
+   why: "after a space, a number that opens a hyphened word belongs to that word: 20 and 2, never 22"}
+- {kind: sign, line: "Improved yield from forty to sixty percent", does: held, backs: [{value: 40, unit: "%"}, {value: 60, unit: "%"}], words: true,
+   why: "'percent' after a range makes both ends percentages; a count of things backs neither"}
+- {kind: sign, line: "Cut churn by 40 per cent", does: held, backs: [{value: 40, unit: "%"}],
+   why: "'per cent' in two words, and '40-percent', are the percent sign"}
+
+# --- from the third review: a fraction before its method, and rough numbers ---------------
+- {kind: fraction, line: "Reduced readmissions by a third using follow-up calls", does: held, backs: [{value: 33, unit: "%"}], words: true, places: true,
+   why: "after 'by' and 'in' a half and a third are amounts whatever follows, but for a few nouns ('by a third party')"}
+- {kind: fraction, line: "Cut onboarding time in half by rewriting the guide", does: held, backs: [{value: 50, unit: "%"}], words: true, places: true,
+   why: "as above: result first, then method, is how most resume lines go"}
+- {kind: fraction, line: "Cut onboarding time by more than half using macros", does: held, backs: [{value: 50, unit: "%"}], words: true,
+   why: "as above, with 'more than', 'nearly', 'about', 'over' or 'at least' between"}
+- {kind: fraction, line: "Grew sales by a third year over year", does: held, backs: [{value: 33, unit: "%"}], words: true,
+   why: "'a third year' is a rank, but 'year over year' says how sales grew"}
+- {kind: fraction, line: "Did the audit in a quarter the time", does: held, backs: [{value: 25, unit: "%"}], words: true,
+   why: "'in a quarter' is three months, except before what it shortens"}
+- {kind: range, line: "Raised over a million dollars", does: held, backs: [1003000], words: true,
+   why: "after 'over' a number in words is rounded as '1,000,000' is; 1,300,000 doesn't back it"}

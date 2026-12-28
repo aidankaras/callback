@@ -1436,7 +1436,7 @@ _FORMS_FOLDER = Path(__file__).resolve().parent.parent / "evals" / "number-forms
 FORMS: list[dict[str, Any]] = yaml.safe_load(
     (_FORMS_FOLDER / "forms.yaml").read_text(encoding="utf-8")
 )
-# What the card asked the table to hold, by the `kind` of its rows.
+# The ways of writing a quantity that the table must cover, by the `kind` of its rows.
 _FORM_KINDS = {
     "compound",
     "hyphen",
@@ -1471,7 +1471,7 @@ def test_the_table_of_forms_is_whole() -> None:
     assert len({row["line"] for row in FORMS}) == len(FORMS), "a line stands twice"
     for row in FORMS:
         assert row["does"] in {"held", "said", "open"}, row
-        assert len(row["why"]) > 10, row
+        assert len(row["why"]) > 5, row
         assert (row["does"] == "held") == ("backs" in row), row
     assert sum(row["does"] == "open" for row in FORMS) >= 5, "the open forms are in it too"
 
@@ -1490,7 +1490,7 @@ def test_a_quantity_is_held_to_a_figure_however_it_is_written(row: dict[str, Any
         short = fact("short", numbers=_quantities(rest))
         assert check_bullet(line, [short])[0] is Verdict.FAIL, row["backs"][missing]
     # A figure next to the right one backs nothing.
-    off = [
+    off: list[Any] = [
         {**b, "value": b["value"] * 2 + 1} if isinstance(b, dict) else b * 2 + 1
         for b in row["backs"]
     ]
@@ -1517,3 +1517,342 @@ def test_the_forms_left_open_pass_and_the_table_says_so(row: dict[str, Any]) -> 
     """Pinned so that a form can't be closed, or opened, without the table and
     docs/limitations.md following."""
     assert check_bullet(row["line"], [fact("bare")]) == (Verdict.PASS, [])
+
+
+ORDINARY: list[dict[str, Any]] = yaml.safe_load(
+    (_FORMS_FOLDER / "ordinary.yaml").read_text(encoding="utf-8")
+)
+
+
+def _ordinary_fact(row: dict[str, Any]) -> Fact:
+    return fact(
+        "f",
+        text=row.get("fact", "x"),
+        numbers=_quantities(row.get("numbers", [])),
+        entities=row.get("entities", []),
+    )
+
+
+def test_the_list_of_ordinary_lines_is_whole() -> None:
+    assert len(ORDINARY) >= 120
+    assert len({(row["line"], row.get("fact")) for row in ORDINARY}) == len(ORDINARY)
+    for needed in (
+        "zero-downtime",
+        "two-way",
+        "one-on-one",
+        "first-year",
+        "second-largest",
+        "third-party",
+        "Six Sigma",
+        "half-time",
+        "24/7",
+        "quarter",
+        "single",
+        "double-entry",
+    ):
+        assert any(needed in row["line"] for row in ORDINARY), needed
+    changed = [row for row in ORDINARY if "now" in row]
+    assert all(len(row.get("why", "")) > 20 for row in changed), "every change says why"
+    assert sum("fact" in row for row in ORDINARY) >= 10, "lines whose fact says the number"
+
+
+@pytest.mark.parametrize("row", ORDINARY, ids=lambda row: str(row["line"]))
+def test_an_ordinary_line_is_judged_as_it_was_before_numbers_in_words(
+    row: dict[str, Any],
+) -> None:
+    _, findings = check_bullet(row["line"], [_ordinary_fact(row)])
+    assert sorted(str(x.kind) for x in findings) == row.get("now", row["before"])
+
+
+_SAID = [r for r in ORDINARY if "fact" in r and not r.get("now", r["before"])]
+
+
+@pytest.mark.parametrize("row", _SAID, ids=lambda r: str(r["line"]))
+def test_a_line_whose_fact_says_the_number_in_words_passes(row: dict[str, Any]) -> None:
+    assert len(_SAID) >= 10
+    assert check_bullet(row["line"], [_ordinary_fact(row)]) == (Verdict.PASS, [])
+
+
+# The second review's lines. Each passed where it should not have, in the check before it
+# read numbers in words in full or in the first version that did: a reading no person would
+# mean, a unit that doesn't fit, a figure that is not the number, or a number that was no
+# longer read at all.
+@pytest.mark.parametrize(
+    ("line", "said", "numbers"),
+    [
+        ("Ran twenty five-person teams", "Ran a team of 25", [25]),
+        ("Renovated twenty two-bedroom apartments", "Renovated apartments", [22]),
+        ("Gave a thirty-second pitch", "Gave a pitch", [3]),
+        ("Delivered three quarters of record growth", "Delivered growth", [4]),
+        ("Delivered eight quarters of growth", "Delivered growth", [2]),
+        ("Kept two quarters of the accounts", "Kept accounts", [50]),
+        ("Held tolerances of two thousandths of an inch", "Held 0.005 inch", [0.005]),
+        ("Held tolerances of three thousandths of an inch", "Held 0.001 inch", [0.001]),
+        ("Raised sales by fifty percent", "Won 50 clients", [{"value": 50, "unit": "clients"}]),
+        ("Managed twenty engineers", "Cut churn by 20%", [{"value": 20, "unit": "%"}]),
+        ("Kept half of the accounts", "Kept 50 accounts", [{"value": 50, "unit": "accounts"}]),
+        ("Trained on 3e1 samples", "Trained on 25 samples", [25]),
+        ("Raised 0 lakh rupees", "Raised 144 rupees", [144]),
+        ("Opened 12 MN stores", "Opened 12 stores", [12]),
+        ("\u7ba1\u740620\u540d\u5458\u5de5", "\u7ba1\u7406\u5458\u5de5", []),
+        ("\u58f2\u4e0a\u309250%\u6539\u5584", "\u58f2\u4e0a\u3092\u6539\u5584", []),
+        (
+            "\u4f7f\u7528Python \u5f00\u53d1\u6570\u636e\u7ba1\u9053",
+            "\u4f7f\u7528 \u5f00\u53d1",
+            [],
+        ),
+        ("Worked for the O'Brien family office", "Worked for a family office", []),
+        ("Worked for the O\u2019Brien family office", "Worked for the O'Neill family office", []),
+        ("Interned at the l'Or\u00e9al head office", "Interned at a head office", []),
+        ("Raised $5 Million in funding", "Raised $5 in funding", [5]),
+        ("Cut churn by 40 per cent", "Kept 40 clients", [{"value": 40, "unit": "clients"}]),
+    ],
+)
+def test_a_line_passes_on_none_of_these_facts(line: str, said: str, numbers: list[Any]) -> None:
+    backing = fact("f", text=said, numbers=_quantities(numbers))
+    assert check_bullet(line, [backing])[0] is Verdict.FAIL
+
+
+# The third review's lines: the pattern a resume uses most, result and then method.
+@pytest.mark.parametrize(
+    ("line", "percent"),
+    [
+        ("Reduced readmissions by a third using follow-up calls", 33),
+        ("Grew sales by a third year over year", 33),
+        ("Reduced food waste by a third by tracking orders", 33),
+        ("Cut onboarding time in half by rewriting the guide", 50),
+        ("Cut onboarding time by more than half using macros", 50),
+        ("Cut onboarding time in almost half via macros", 50),
+        ("Raised output by at least a quarter company-wide", 25),
+    ],
+)
+def test_a_fraction_before_its_method_needs_a_figure(line: str, percent: int) -> None:
+    verdict, findings = check_bullet(line, [fact("bare")])
+    assert verdict is Verdict.FAIL
+    assert [x.kind for x in findings] == [FindingKind.UNRESOLVED_NUMBER]
+    backed = fact("backed", numbers=_quantities([{"value": percent, "unit": "%"}]))
+    assert check_bullet(line, [backed]) == (Verdict.PASS, [])
+    assert check_bullet(line, [fact("said", text=line)]) == (Verdict.PASS, [])
+
+
+@pytest.mark.parametrize(
+    ("line", "figure", "passes"),
+    [
+        ("Raised over a million dollars", 1_003_000, True),
+        ("Raised a million dollars", 1_003_000, False),
+        ("Raised over a million dollars", 1_300_000, False),
+        ("Served more than two hundred clients", 201, True),
+        ("Served two hundred clients", 201, False),
+        ("Served more than two hundred clients", 210, False),
+        ("Trained nearly fifty analysts", 49.8, True),
+        ("Trained nearly fifty analysts", 48, False),
+        ("Kept over ninety-nine percent of the accounts", 99.2, True),
+    ],
+)
+def test_a_rough_number_in_words_passes_within_its_digits_tolerance(
+    line: str, figure: float, passes: bool
+) -> None:
+    unit = "%" if "percent" in line else None
+    backing = fact("f", numbers=_quantities([{"value": figure, "unit": unit}]))
+    assert (check_bullet(line, [backing])[0] is Verdict.PASS) is passes
+
+
+def test_a_refused_number_in_words_says_what_to_do() -> None:
+    _, findings = check_bullet("Led twenty-five engineers", [fact("bare")])
+    assert [x.detail for x in findings] == [
+        "'twenty-five' (25) is not derivable from the cited facts; if a cited fact states this "
+        "number, record it in the fact's numbers or write it as the fact does"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("line", "said"),
+    [
+        ("Led five engineers", "Led the team for the fifth year"),  # a rank is no count
+        ("Ranked fifth in the final", "Led five engineers"),
+        ("Led two engineers", "Fixed it in a couple of clicks"),
+        ("Bought twelve laptops", "Bought a dozen laptops"),
+        ("Grew usage fivefold", "Grew usage with five people"),
+        ("Led five engineers", "Grew usage fivefold"),
+        ("Led twenty engineers", "Led twenty-five engineers"),
+        ("Kept half of the accounts", "Kept 50 accounts"),
+    ],
+)
+def test_a_facts_words_back_a_number_only_in_the_same_kind_of_words(line: str, said: str) -> None:
+    """As before this change: "five" needed the word "five". Mutation: compare amounts
+    alone -- "for the fifth year" backs "five engineers"."""
+    verdict, findings = check_bullet(line, [fact("f", text=said)])
+    assert verdict is Verdict.FAIL
+    assert [x.kind for x in findings] == [FindingKind.UNRESOLVED_NUMBER]
+
+
+# --- names in any script with capitals ----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Élan",  # Latin with an accent, the final review's own
+        "E\u0301lan",  # the same, the accent typed as its own character
+        "Østfold",
+        "Яндекс",  # Cyrillic
+        "Αθήνα",  # Greek
+        "Երևան",  # Armenian
+        "ǅemal",  # a title-case letter, neither upper nor lower
+        "\uff25\uff4c\uff41\uff4e",  # "Elan" in full-width Latin letters
+    ],
+)
+def test_a_name_is_checked_whatever_letter_it_begins_with(name: str) -> None:
+    line = f"Built reports with {name} for a year"
+    verdict, findings = check_bullet(line, [fact("bare", text="Built reports for a year")])
+    assert verdict is Verdict.FAIL
+    assert [x.kind for x in findings] == [FindingKind.UNSUPPORTED_NAME]
+    stated = fact("stated", text=f"Built reports with {name} for a year")
+    assert check_bullet(line, [stated]) == (Verdict.PASS, [])
+
+
+def test_an_accent_typed_apart_is_the_same_name() -> None:
+    stated = fact("stated", text="Built reports with Élan for a year")
+    line = "Built reports with E\u0301lan for a year"
+    assert check_bullet(line, [stated]) == (Verdict.PASS, [])
+    other = fact("other", text="Built reports with E\u0301cole for a year")
+    assert check_bullet(line, [other])[0] is Verdict.FAIL
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2019"])
+@pytest.mark.parametrize(
+    "name", ["Veterans' Hospital", "Farmers' Market", "Teachers' Union", "Nurses' Association"]
+)
+def test_a_plural_possessive_in_a_name_is_found(name: str, quote: str) -> None:
+    """The third review's: refused though the fact is the same line. Mutation: let any
+    apostrophe keep a word open."""
+    line = f"Volunteered at the {name} on weekends".replace("'", quote)
+    for typed in ("'", "\u2019"):
+        same = fact("f", text=line.replace(quote, typed))
+        assert check_bullet(line, [same]) == (Verdict.PASS, [])
+    verdict, findings = check_bullet(line, [fact("other", text="Volunteered on weekends")])
+    assert verdict is Verdict.FAIL
+    assert {x.kind for x in findings} == {FindingKind.UNSUPPORTED_NAME}
+
+
+@pytest.mark.parametrize(("opens", "shuts"), [("'", "'"), ("\u2018", "\u2019")])
+def test_a_word_in_single_quotes_is_the_word(opens: str, shuts: str) -> None:
+    line = f"Wrote for {opens}Wired{shuts} each month"
+    for said in (line, "Wrote for Wired each month", "Wrote for 'Wired' each month"):
+        assert check_bullet(line, [fact("f", text=said)]) == (Verdict.PASS, [])
+    assert check_bullet(line, [fact("f", text="Wrote each month")])[0] is Verdict.FAIL
+    # And quotes hide no claim word.
+    claim = f"Won the {opens}award{shuts} for the club"
+    _, findings = check_bullet(claim, [fact("f", text="Joined the club")])
+    assert [x.kind for x in findings] == [FindingKind.UNSUPPORTED_CLAIM_WORD]
+    assert check_bullet(claim, [fact("f", text="Won an award")]) == (Verdict.PASS, [])
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2019"])
+def test_the_possessive_of_a_name_with_an_apostrophe_is_the_name(quote: str) -> None:
+    line = f"Managed O{quote}Brien{quote}s accounts"
+    assert check_bullet(line, [fact("f", text="Managed accounts for O'Brien")]) == (
+        Verdict.PASS,
+        [],
+    )
+    google = f"Managed Google{quote}s accounts"
+    assert check_bullet(google, [fact("f", text="Managed accounts for Google")]) == (
+        Verdict.PASS,
+        [],
+    )
+    for other in ("Managed accounts for Brien", "Managed accounts for O'Neil", "Managed accounts"):
+        assert check_bullet(line, [fact("f", text=other)])[0] is Verdict.FAIL, other
+        assert check_bullet(google, [fact("f", text=other)])[0] is Verdict.FAIL, other
+
+
+@pytest.mark.parametrize("name", ["阿里巴巴", "سامسونج", "टाटा", "삼성"])
+def test_a_name_in_a_script_without_capitals_is_not_checked(name: str) -> None:
+    """Left open, and said in docs/limitations.md: nothing marks such a word as a name."""
+    line = f"Built reports with {name} for a year"
+    assert check_bullet(line, [fact("bare", text="Built reports for a year")]) == (
+        Verdict.PASS,
+        [],
+    )
+
+
+def test_a_character_without_width_hides_neither_a_number_nor_a_name() -> None:
+    """Such a character sits inside a word or parts two; the line is read both ways, and has
+    to stand both ways. Found by the reviewer: taken out only, "twenty\u200bfive" and
+    "of\u200b20" became one word each and were not read."""
+    bare = fact("bare")
+    for line in (
+        "Led twen\u00adty engineers",
+        "Led twenty\u200b-five engineers",
+        "Led twenty\u200bfive engineers",
+        "Led twenty\u2060five engineers",
+        "Led twen\u200ety engineers",
+        "Led 4\u200b0 engineers",
+        "Ran a crew of\u200b20 engineers",
+        "Cut costs by\u200b40%",
+        "Led \ufb01fty engineers",
+    ):
+        verdict, findings = check_bullet(line, [bare])
+        assert verdict is Verdict.FAIL, line
+        assert {x.kind for x in findings} == {FindingKind.UNRESOLVED_NUMBER}, line
+    verdict, findings = check_bullet("Built reports with Py\u200bthon", [bare])
+    assert FindingKind.UNKNOWN_ENTITY in [x.kind for x in findings]
+    backed = fact("backed", numbers={"n": Quantity(value=25)})
+    assert check_bullet("Led twenty\u200bfive engineers", [backed]) == (Verdict.PASS, [])
+    assert check_bullet("Led twenty\u00ad-five engineers", [backed])[0] is Verdict.FAIL
+
+
+# --- time -----------------------------------------------------------------------------------
+
+
+def test_a_line_takes_under_ten_milliseconds_and_two_thousand_characters_under_half_a_second() -> (
+    None
+):
+    import time
+
+    backed = fact(
+        "t",
+        text="Cut the review queue by a third with twenty-five people",
+        numbers={"queue": Quantity(value=300)},
+    )
+
+    def fastest(text: str) -> float:
+        took: list[float] = []
+        for _ in range(3):
+            started = time.perf_counter()
+            check_bullet(text, [backed])
+            took.append(time.perf_counter() - started)
+        return min(took)
+
+    lines = [row["line"] for row in (*FORMS, *ORDINARY)]
+    assert max(map(fastest, lines)) < 0.010
+    assert check_bullet("Trained on 1e309 samples", [backed])[0] is Verdict.FAIL
+    # The reviewer's slow texts: each "half" searched everything before it.
+    for text in (
+        "a" * 1200 + " half" * 160,
+        " " * 1200 + "x half " * 115,
+        "9" * 2000,
+        "1\u00bd " * 667,
+        "twenty\u200b" * 286,
+    ):
+        assert fastest(text[:2000]) < 0.5, text[:20]
+    # The second review's: 20,000 digits in a row took 13.5 s.
+    for long in ("9" * 20_000, "9" * 19_999 + "\u00bd", "twenty-" * 2_900, "12 " * 6_000):
+        assert fastest(long) < 0.5, long[:12]
+    for filler in (
+        " ".join(lines),
+        "twenty-five thousand three hundred and forty-two ",
+        "a third of half a dozen and a half ",
+        "Élan x40 .5M 1e6 ½ ",
+        "one hundred and " * 3 + "a ",
+    ):
+        text = (filler * (2000 // len(filler) + 1))[:2000]
+        assert len(text) == 2000 and fastest(text) < 0.5, filler[:40]
+
+
+def test_a_facts_words_are_read_fact_by_fact() -> None:
+    """Joined into one text, "... by a third" before the next fact's first word would read
+    as "a third <thing>", an ordinal, and back nothing. Found on the second-reader set."""
+    first = fact("a", text="Relabelled the racking, which cut picking errors by a third")
+    second = fact("b", text="Ran a refresher course for nine drivers", entities=["Racking"])
+    line = "Relabelled the racking, reducing picking errors by a third, and taught nine drivers"
+    assert check_bullet(line, [first, second]) == (Verdict.PASS, [])

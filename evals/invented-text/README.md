@@ -27,14 +27,14 @@ said. The other answers keep the first marks, and an invention there that the mo
 is still unmarked. [`protocol.md`](protocol.md) has the source, the file hashes and how the rows map.
 
 <!-- measured:moved -->
-Of the 3,658 sentences with a fuller mark, 2,166 (59%) have none of the first marks; 177 of the 1,669 with a first mark lost it. Of the 1,898 refusals by callback's check that the first marks count as wrong, 297 (16%) hold a fuller mark; 20 of the 403 they count as right no longer do. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+Of the 3,658 sentences with a fuller mark, 2,166 (59%) have none of the first marks; 177 of the 1,669 with a first mark lost it. Of the 1,902 refusals by callback's check that the first marks count as wrong, 298 (16%) hold a fuller mark; 21 of the 407 they count as right no longer do. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
 The passages they add also suit one detector more than another: a smaller share of them holds
 a digit or a capitalised word, which both callback and the plain lookup look at.
 
 <!-- measured:suited -->
-A digit, or a capitalised word after the first word, stands in 37% of the 1,533 passages of the first marks and in 29% of the 4,749 passages of the fuller marks. Of the 2,166 sentences that only the fuller marks mark, word novelty refuses 19.5% [17.4, 21.7], callback's check refuses 13.7% [12.2, 15.4] and the plain lookup refuses 12.4% [10.9, 14.0]. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
+A digit, or a capitalised word after the first word, stands in 37% of the 1,533 passages of the first marks and in 29% of the 4,749 passages of the fuller marks. Of the 2,166 sentences that only the fuller marks mark, word novelty refuses 19.5% [17.4, 21.7], callback's check refuses 13.8% [12.2, 15.4] and the plain lookup refuses 12.4% [10.9, 14.0]. **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
 So part of the distance between callback and word novelty on the fuller marks comes from what was
@@ -50,17 +50,19 @@ The rules, the measures and the reading were committed before anything was score
 marks. Both sets are about the same 20,330 sentences, and what each detector refuses is the same; only
 the marks differ. The last row has as many refusals in each answer as callback's check, on sentences
 drawn at random, worked out as expected values. The number to compare a rate with is that row under
-the same marks, not the same row under the other marks.
+the same marks, not the same row under the other marks. The check changed after both scorings, on
+2026-12-26 and 27, and every table on RAGTruth here holds the new counts; 10 of the 20,330 verdicts
+differ, and [Changes](protocol.md#changes) has the rates from before.
 
 In short:
 
 <!-- measured:ragtruth -->
 | | Caught, first marks | Caught, fuller marks | Refusals that held one, first marks | Refusals that held one, fuller marks |
 |---|---|---|---|---|
-| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] |
+| callback's check | 24.4% [21.6, 27.5] | 18.7% [17.1, 20.4] | 17.6% [15.3, 20.1] | 29.6% [27.1, 32.2] |
 | plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] |
 | word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] |
-| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |
+| as many refusals, placed at random | 16.3% [15.2, 17.6] | 14.7% [13.7, 15.7] | 11.8% [10.5, 13.3] | 23.3% [21.7, 25.0] |
 
 **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
@@ -81,10 +83,10 @@ By sentence, in full:
 <!-- measured:sentences -->
 | | Caught, first marks | Caught, fuller marks | Caught at the marked words, first marks | Caught at the marked words, fuller marks | Unmarked refused, first marks | Unmarked refused, fuller marks |
 |---|---|---|---|---|---|---|
-| callback's check | 24.1% [21.4, 27.2] | 18.6% [17.0, 20.3] | 20.4% [17.6, 23.3] | 12.9% [11.2, 14.5] | 10.2% [9.5, 10.9] | 9.7% [9.0, 10.4] |
+| callback's check | 24.4% [21.6, 27.5] | 18.7% [17.1, 20.4] | 20.7% [17.8, 23.6] | 13.0% [11.3, 14.7] | 10.2% [9.5, 10.9] | 9.7% [9.0, 10.4] |
 | plain lookup | 23.8% [21.1, 26.6] | 17.7% [16.0, 19.4] | 20.1% [17.3, 22.8] | 12.3% [10.7, 14.0] | 9.3% [8.6, 9.9] | 8.9% [8.2, 9.5] |
 | word novelty | 25.6% [22.8, 28.4] | 22.7% [20.8, 24.7] | 24.6% [21.9, 27.3] | 22.4% [20.4, 24.3] | 11.4% [10.3, 12.5] | 10.3% [9.3, 11.5] |
-| as many refusals, placed at random | 16.2% [15.1, 17.5] | 14.6% [13.7, 15.6] |  |  | 10.9% [10.2, 11.6] | 10.6% [9.9, 11.3] |
+| as many refusals, placed at random | 16.3% [15.2, 17.6] | 14.7% [13.7, 15.7] |  |  | 10.9% [10.2, 11.6] | 10.6% [9.9, 11.3] |
 
 **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
@@ -98,10 +100,10 @@ Where the refusals stand, of all refusals:
 <!-- measured:flags -->
 | | On a marked sentence, first marks | On a marked sentence, fuller marks | At the marked words, first marks | At the marked words, fuller marks |
 |---|---|---|---|---|
-| callback's check | 17.5% [15.2, 20.0] | 29.6% [27.1, 32.2] | 14.8% [12.6, 17.3] | 20.5% [18.1, 23.0] |
+| callback's check | 17.6% [15.3, 20.1] | 29.6% [27.1, 32.2] | 14.9% [12.7, 17.4] | 20.6% [18.2, 23.1] |
 | plain lookup | 18.7% [16.0, 21.4] | 30.5% [27.7, 33.3] | 15.8% [13.2, 18.5] | 21.2% [18.4, 24.0] |
 | word novelty | 16.7% [14.8, 18.7] | 32.6% [30.4, 34.8] | 16.1% [14.2, 18.0] | 32.1% [29.9, 34.3] |
-| as many refusals, placed at random | 11.8% [10.5, 13.3] | 23.2% [21.7, 24.9] |  |  |
+| as many refusals, placed at random | 11.8% [10.5, 13.3] | 23.3% [21.7, 25.0] |  |  |
 
 **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
@@ -115,14 +117,14 @@ one of its sentences is refused. It can be blocked for the wrong sentence:
 <!-- measured:answers -->
 | | Marks | Answers with a marked invention | Blocked | Of those, refused at a marked sentence | Answers without one | Blocked |
 |---|---|---|---|---|---|---|
-| callback's check | first | 943 | 73.0% [69.7, 76.1] | 44.5% [40.5, 48.5] | 1,732 | 39.5% [36.6, 42.1] |
-| callback's check | fuller | 1,582 | 63.5% [60.5, 66.2] | 52.0% [48.5, 55.5] | 1,093 | 33.7% [30.2, 36.9] |
+| callback's check | first | 943 | 73.4% [70.1, 76.5] | 44.5% [40.5, 48.5] | 1,732 | 39.5% [36.6, 42.2] |
+| callback's check | fuller | 1,582 | 63.7% [60.8, 66.5] | 52.0% [48.5, 55.5] | 1,093 | 33.8% [30.4, 37.0] |
 | plain lookup | first | 943 | 70.3% [67.2, 73.5] | 44.3% [40.4, 48.3] | 1,732 | 36.4% [33.6, 39.1] |
 | plain lookup | fuller | 1,582 | 60.4% [57.6, 63.3] | 50.6% [47.1, 54.2] | 1,093 | 30.8% [27.7, 34.0] |
 | word novelty | first | 943 | 69.4% [65.4, 73.0] | 51.4% [47.0, 55.6] | 1,732 | 31.1% [28.3, 33.7] |
 | word novelty | fuller | 1,582 | 59.4% [55.7, 62.8] | 61.3% [57.6, 64.8] | 1,093 | 23.1% [20.4, 25.8] |
-| as many refusals, placed at random | first | 943 | 73.0% [69.7, 76.1] | 32.4% [30.5, 34.2] | 1,732 | 39.5% [36.6, 42.1] |
-| as many refusals, placed at random | fuller | 1,582 | 63.5% [60.5, 66.2] | 42.9% [41.1, 44.7] | 1,093 | 33.7% [30.2, 36.9] |
+| as many refusals, placed at random | first | 943 | 73.4% [70.1, 76.5] | 32.3% [30.5, 34.1] | 1,732 | 39.5% [36.6, 42.2] |
+| as many refusals, placed at random | fuller | 1,582 | 63.7% [60.8, 66.5] | 42.9% [41.1, 44.6] | 1,093 | 33.8% [30.4, 37.0] |
 
 **Limit:** "caught" counts only inventions that are marked. The first marks hold a third as many passages as the fuller ones. For the fuller ones a language model picked the 58% of answers that two of their authors reviewed; the rest kept the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
@@ -134,12 +136,12 @@ Callback's check minus each of the others, in points:
 <!-- measured:differences -->
 | callback's check minus | Marks | Caught | Refusals that held one | Unmarked refused |
 |---|---|---|---|---|
-| plain lookup | first | +0.4 [-0.9, +1.6] | -1.2 [-2.1, -0.3] | +0.9 [+0.6, +1.2] |
-| plain lookup | fuller | +0.9 [+0.2, +1.6] | -0.9 [-1.9, +0.1] | +0.9 [+0.5, +1.2] |
-| word novelty | first | -1.4 [-5.4, +2.7] | +0.8 [-1.4, +3.2] | -1.2 [-2.5, +0.0] |
-| word novelty | fuller | -4.1 [-6.8, -1.3] | -3.0 [-5.8, -0.0] | -0.6 [-1.9, +0.6] |
-| as many refusals, placed at random | first | +7.9 [+5.9, +10.1] | +5.7 [+4.3, +7.3] | -0.7 [-0.9, -0.5] |
-| as many refusals, placed at random | fuller | +4.0 [+2.9, +5.1] | +6.3 [+4.6, +8.0] | -0.9 [-1.1, -0.6] |
+| plain lookup | first | +0.6 [-0.7, +1.8] | -1.0 [-2.0, -0.1] | +0.9 [+0.6, +1.3] |
+| plain lookup | fuller | +1.0 [+0.3, +1.7] | -0.8 [-1.8, +0.2] | +0.9 [+0.5, +1.2] |
+| word novelty | first | -1.2 [-5.2, +3.0] | +0.9 [-1.3, +3.3] | -1.2 [-2.5, +0.0] |
+| word novelty | fuller | -4.0 [-6.8, -1.2] | -2.9 [-5.7, +0.0] | -0.6 [-1.9, +0.6] |
+| as many refusals, placed at random | first | +8.1 [+6.1, +10.3] | +5.8 [+4.4, +7.3] | -0.7 [-0.9, -0.5] |
+| as many refusals, placed at random | fuller | +4.0 [+2.9, +5.1] | +6.4 [+4.7, +8.0] | -0.9 [-1.1, -0.6] |
 
 Against the plain lookup, by the rule set beforehand: no better on the first marks, no better on the fuller ones.
 
@@ -154,10 +156,10 @@ ordinary word about a restaurant.
 
 Sentence by sentence, word novelty does better than callback's check by the fuller marks: it catches
 more, without a clear difference in unmarked sentences refused. Its refusals also hold a marked
-invention slightly more often, but that interval almost reaches zero. By whole answers, callback's
-check blocks a few more of those with a marked invention, and many more of those without one. The rule
-set beforehand covers the lookup only; this is read from the tables. The limit of 77% was chosen on the
-first marks and not again.
+invention slightly more often, but that interval reaches zero, so the difference isn't clear. By whole
+answers, callback's check blocks a few more of those with a marked invention, and many more of those
+without one. The rule set beforehand covers the lookup only; this is read from the tables. The limit of
+77% was chosen on the first marks and not again.
 
 The check does find marked sentences more often than chance, by either set of marks.
 
@@ -166,13 +168,13 @@ has marked, or which set of marks is right where they disagree.
 
 ## By the first marks only
 
-These tables were not scored again. By kind of text, for callback's check:
+These tables were not scored on the fuller marks. By kind of text, for callback's check:
 
 <!-- measured:tasks -->
 | Text | Sentences | With a marked invention | Caught | Refusals that held one | Unmarked refused |
 |---|---|---|---|---|---|
 | facts to prose | 8,237 | 11% | 20.0% [17.3, 22.9] | 18.0% [15.6, 20.5] | 11.7% [10.9, 12.4] |
-| news summary | 5,084 | 5% | 28.5% [22.5, 35.3] | 12.2% [9.6, 15.1] | 11.2% [9.6, 12.8] |
+| news summary | 5,084 | 5% | 30.0% [23.8, 37.0] | 12.7% [10.0, 15.6] | 11.3% [9.7, 12.9] |
 | question answering | 7,009 | 7% | 30.0% [22.5, 38.5] | 21.8% [15.4, 28.6] | 7.7% [6.4, 9.1] |
 
 **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
@@ -183,10 +185,10 @@ With one part removed, and against the plain lookup:
 <!-- measured:parts -->
 | | Marked inventions caught | Refusals that held a marked one | Unmarked sentences refused |
 |---|---|---|---|
-| callback's check | 24.1% | 17.5% | 10.2% |
-| callback without rounding | 24.6% | 17.8% | 10.2% |
-| callback without name forms | 24.1% | 17.5% | 10.2% |
-| callback without claim words | 23.4% | 18.8% | 9.1% |
+| callback's check | 24.4% | 17.6% | 10.2% |
+| callback without rounding | 24.9% | 17.9% | 10.2% |
+| callback without name forms | 24.4% | 17.6% | 10.2% |
+| callback without claim words | 23.7% | 18.9% | 9.1% |
 | plain lookup | 23.8% | 18.7% | 9.3% |
 
 **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
@@ -199,7 +201,7 @@ The adapter reads the source in the check's favour, and some refusals are its fa
 says "CA" does not back "California", and "Monday" does not back "Mondays".
 
 <!-- measured:implicit -->
-In 112 marked sentences the annotators noted that the added words are true, only absent from the source. Counting those as unmarked, the check catches 24.4% and 16.5% of its refusals held a marked one. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
+In 112 marked sentences the annotators noted that the added words are true, only absent from the source. Counting those as unmarked, the check catches 24.6% and 16.6% of its refusals held a marked one. **Limit:** "caught" counts only inventions that people marked. Later marking found several times as many invented passages, so a refusal of an unmarked sentence may be right.
 <!-- /measured -->
 
 ## Results on the resume bullets
@@ -348,7 +350,7 @@ allowed, so the intervals are wide:
 <!-- measured:model -->
 | | Marked inventions caught | Refusals that held a marked one | Unmarked sentences refused |
 |---|---|---|---|
-| callback's check | 24.7% [14.0, 35.8] | 15.9% [8.2, 25.2] | 11.4% [8.1, 15.3] |
+| callback's check | 25.8% [15.1, 37.0] | 16.4% [9.0, 25.5] | 11.4% [8.1, 15.3] |
 | plain lookup | 23.7% [13.8, 34.4] | 16.3% [8.9, 24.6] | 10.6% [7.7, 14.4] |
 | small entailment model | 84.5% [75.0, 92.6] | 8.4% [5.8, 10.9] | 80.8% [74.6, 86.0] |
 

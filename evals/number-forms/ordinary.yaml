@@ -1,0 +1,279 @@
+# Ordinary true resume lines with words that only look like quantities, and what the check
+# said of each before it read numbers in words in full.
+#
+# before: the kinds of finding that earlier check gave, recorded by running it on the
+#         line against one fact with the text under `fact` ("x" where none is given), the
+#         quantities under `numbers` and the names under `entities`. An empty list is a pass.
+# now:    given only where the check says something else today, with why the change is right.
+#
+# tests/test_grounding.py holds the check to `now`, or to `before` where there is none: no
+# line here may be refused that was not, except the ones that say why.
+- {line: "Ran zero-downtime deploys for the billing service", before: []}
+- {line: "Moved the team to a zero-trust network model", before: []}
+- {line: "Patched a zero-day flaw within hours", before: []}
+- {line: "Built a zero-shot classifier for support tickets", before: []}
+- {line: "Wrote a zero-copy parser for log files", before: []}
+- {line: "Set up zero-touch provisioning for laptops", before: []}
+- {line: "Kept a zero-defect record across releases", before: []}
+- {line: "Introduced zero-based budgeting for the club", before: []}
+- {line: "Tracked progress toward a net-zero target", before: []}
+- {line: "Tuned sub-zero storage alarms for the lab", before: []}
+- {line: "Held one-on-one meetings with each report", before: []}
+- {line: "Replaced one-off scripts with a shared tool", before: []}
+- {line: "Sent one-time passwords by text message", before: []}
+- {line: "Built a one-stop portal for new hires", before: []}
+- {line: "Added one-click rollback to the release tool", before: []}
+- {line: "Wrote a one-pager for each proposal", before: []}
+- {line: "Was one of the reviewers on the design", before: []}
+- {line: "Made sure no one was left without access", before: []}
+- {line: "Modelled a one-to-many relation in the schema", before: []}
+- {line: "Taught students to help one another", before: []}
+- {line: "Shipped an all-in-one installer", before: []}
+- {line: "Set priorities from day one", before: []}
+- {line: "Wrote a one-size-fits-all template", before: []}
+- {line: "Built two-way sync between the calendar and the tracker", before: []}
+- {line: "Rolled out two-factor authentication to staff", before: []}
+- {line: "Ran a two-sided marketplace for tutors", before: []}
+- {line: "Implemented two-phase commit for transfers", before: []}
+- {line: "Designed a two-tier cache", before: []}
+- {line: "Added two-step verification at sign-in", before: []}
+- {line: "Wrote a two-pass assembler in a course project", before: []}
+- {line: "Ran a two-tailed test on the survey results", before: []}
+- {line: "Plotted two-dimensional embeddings", before: []}
+- {line: "Moved a three-tier app to containers", before: []}
+- {line: "Resolved three-way merge conflicts", before: []}
+- {line: "Rendered three-dimensional scans", before: []}
+- {line: "Wired three-phase power monitoring", before: []}
+- {line: "Passed every four-eyes review", before: []}
+- {line: "Kept a five-star rating on the store", before: []}
+- {line: "Left a nine-to-five job to study", before: []}
+- {line: "Tutored first-year students in calculus", before: []}
+- {line: "Raised first-pass yield on the line", before: []}
+- {line: "Mentored first-generation college students", before: []}
+- {line: "Staffed first-line support on weekends", before: []}
+- {line: "Used first-party data for targeting", before: []}
+- {line: "Wrote the first draft of the grant", before: []}
+- {line: "Was the second-largest contributor to the repository", before: []}
+- {line: "Taught second-year lab sections", before: []}
+- {line: "Asked for a second opinion on the design", before: []}
+- {line: "Reached the second round of interviews", before: []}
+- {line: "Audited third-party vendors", before: []}
+- {line: "Reviewed third-party libraries for licences", before: []}
+- {line: "Put the tables in third normal form", before: []}
+- {line: "Managed stock first-in-first-out", before: []}
+- {line: "Covered second-line support for payments", before: []}
+- {line: "Finished the first and second phases on time", before: []}
+- {line: "Served on a first-come-first-served help desk", before: []}
+- {line: "Won first place in the regional final", before: ["unsupported_claim_word"]}
+- {line: "Completed a third-year thesis on graph search", before: []}
+- {line: "Coached a half-time show band", before: []}
+- {line: "Ran half-day workshops for new staff", before: []}
+- {line: "Measured the half-life of cached entries", before: []}
+- {line: "Met the team halfway on scope", before: []}
+- {line: "Closed the books for the first half of the year", before: []}
+- {line: "Planned work for the second half", before: []}
+- {line: "Wrote quarterly reports for the board", before: []}
+- {line: "Reported results each quarter", before: []}
+- {line: "Ran the quarter-end close", before: []}
+- {line: "Tracked spend per quarter", before: []}
+- {line: "Compared growth quarter over quarter", before: []}
+- {line: "Worked from the regional headquarters", before: []}
+- {line: "Presented last quarter's results", before: []}
+- {line: "Set up single sign-on for the intranet", before: []}
+- {line: "Built a single-page app for scheduling", before: []}
+- {line: "Kept a single source of truth for prices", before: []}
+- {line: "Rebuilt the importer single-handedly", before: []}
+- {line: "Profiled a single-threaded worker", before: []}
+- {line: "Kept double-entry books for the society", before: []}
+- {line: "Ran a double-blind taste test", before: []}
+- {line: "Double-checked every figure before release", before: []}
+- {line: "Completed a double major", before: []}
+- {line: "Printed double-sided handouts", before: []}
+- {line: "Triple-checked the migration plan", before: []}
+- {line: "Set up a dual-boot laptop for testing", before: []}
+- {line: "Did pair programming with new hires", before: []}
+- {line: "Decoupled billing from the web app", before: []}
+- {line: "Earned a dual degree", before: []}
+- {line: "Onboarded each new tenant", before: []}
+- {line: "Often paired with designers", before: []}
+- {line: "Attended weekly design reviews", before: []}
+- {line: "Listened to customer calls", before: []}
+- {line: "Kept content up to date", before: []}
+- {line: "Wrote the extension guide", before: []}
+- {line: "Paid attention to edge cases", before: []}
+- {line: "Lifted heavy freight at the depot", before: []}
+- {line: "Raised money for the food bank", before: []}
+- {line: "Answered the phone for the clinic", before: []}
+- {line: "Reused shared components", before: []}
+- {line: "Got everything done ahead of the deadline", before: []}
+- {line: "Checked the height and weight fields", before: []}
+- {line: "Trained someone new each term", before: []}
+- {line: "Kept everyone informed", before: []}
+- {line: "Sorted the fortnightly rota", before: []}
+- {line: "Planned for the forthcoming audit", before: []}
+- {line: "Eased tension between teams", before: []}
+- {line: "Ran end-to-end tests nightly", before: []}
+- {line: "Kept peer-to-peer backups", before: []}
+- {line: "Handled day-to-day operations", before: []}
+- {line: "Sold business-to-business software", before: []}
+- {line: "Held face-to-face interviews", before: []}
+- {line: "Kept the docs up-to-date", before: []}
+- {line: "Brought page loads to sub-second times", before: []}
+- {line: "Logged requests per second", before: []}
+- {line: "Cut minutes from each run", before: []}
+- {line: "Covered a 24/7 on-call rotation", before: ["unresolved_number", "unresolved_number"]}
+- {line: "Tutored K-12 students", before: ["unknown_entity", "unresolved_number", "unsupported_name"]}
+- {line: "Collected 360-degree feedback", before: ["unresolved_number"]}
+- {line: "Explained the 401(k) plan to new hires", before: ["unresolved_number"]}
+- {line: "Sold B2B software", before: ["unknown_entity"]}
+- {line: "Ran a 3D printing lab", before: ["unresolved_number"]}
+- {line: "Tracked p99 latency", before: []}
+- {line: "Moved clients to the v2 API", before: ["unknown_entity"]}
+- {line: "Wrote x86 assembly", before: []}
+- {line: "Shipped x64 builds", before: []}
+- {line: "Parsed x509 certificates", before: []}
+- {line: "Read utf8 files", before: []}
+- {line: "Hashed files with sha256", before: []}
+- {line: "Deployed on k8s", before: ["unknown_entity"]}
+- {line: "Added i18n to the site", before: []}
+- {line: "Stored reports in s3", before: []}
+- {line: "Wrote e2e tests", before: []}
+- {line: "Checked a11y on each page", before: []}
+- {line: "Enabled http2 on the proxy", before: []}
+- {line: "Moved the site to ipv6", before: []}
+- {line: "Encoded uploads as base64", before: []}
+- {line: "Followed the Six Sigma method", before: ["unresolved_number", "unsupported_name", "unsupported_name"]}
+- {line: "Built charts with Three.js", before: ["unknown_entity", "unresolved_number"]}
+- {line: "Led a team of twelve engineers", fact: "Led a team of twelve engineers", before: []}
+- {line: "Trained twenty-five volunteers", fact: "Trained twenty-five volunteers", before: []}
+- {line: "Ran three workshops each term", fact: "Ran three workshops a term", before: []}
+- {line: "Cut costs by a third", fact: "Cut costs by a third", before: []}
+- {line: "Cleared half of the backlog", fact: "Cleared half of the backlog", before: []}
+- {line: "Bought a dozen laptops", fact: "Bought a dozen laptops", before: []}
+- {line: "Ran a twenty-person team", fact: "Ran a twenty-person team", before: []}
+- {line: "Finished fifth in the regional final", fact: "Finished fifth in the regional final", before: []}
+- {line: "Made the job twice as fast", fact: "Made the job twice as fast", before: []}
+- {line: "Mentored a couple of interns", fact: "Mentored a couple of interns", before: []}
+- {line: "Grew usage fivefold", fact: "Grew usage fivefold", before: []}
+- {line: "Served three hundred and fifty clients", fact: "Served three hundred and fifty clients", before: []}
+- {line: "Trained twenty-five volunteers", fact: "Trained twenty five volunteers", before: []}
+- {line: "Bought twelve laptops", fact: "Bought a dozen laptops", before: ["unresolved_number"]}
+- {line: "Took a two-pronged approach to hiring", before: []}
+- {line: "Ran a two-sample test on the survey data", before: []}
+- {line: "Stated a twofold purpose for the review", before: []}
+- {line: "Entered invoices by ten-key at speed", before: []}
+- {line: "Ran five-whys reviews after each outage", before: []}
+- {line: "Built twelve-factor services for the platform", before: []}
+- {line: "Tutored pupils for the eleven-plus exam", before: []}
+- {line: "Programmed five-axis mills for prototype parts", before: []}
+- {line: "Trained the models in half precision", before: []}
+- {line: "Finished a half marathon for charity", before: []}
+- {line: "Returned for a third year as a mentor", before: []}
+- {line: "Closed out a quarter of record bookings", before: []}
+- {line: "Opened a third and larger warehouse", before: []}
+- {line: "Serviced two-stroke and four-stroke engines", before: []}
+- {line: "Fixed a seven-segment display driver", before: []}
+- {line: "Never needed to be told twice", before: []}
+- {line: "Guided a couple through their first home purchase", before: []}
+- {line: "Wrote the two-pager for each launch", before: []}
+- {line: "Kept three-ring binders for each audit", before: []}
+- {line: "Printed four-colour brochures", before: []}
+- {line: "Drove a four-wheel-drive truck on site visits", before: []}
+- {line: "Fixed x11 forwarding on the build hosts", before: []}
+- {line: "Tuned x265 encodes for the archive", before: []}
+- {line: "Worked half days during the school term", before: []}
+- {line: "Hit plan in the back half of the year", before: []}
+- {line: "Played rugby sevens for the university", before: []}
+- {line: "Went back to square one on the design", before: []}
+- {line: "Studied second-order effects of the price change", before: []}
+- {line: "Flagged non-zero exit codes in the build", before: []}
+- {line: "Kept the old link running in half-duplex mode", before: []}
+- {line: "Reached the quarter-final of the debate league", before: []}
+- {line: "Served as quartermaster for the scout troop", before: []}
+- {line: "Sat on the committee for a third term", before: []}
+- {line: "Billed clients by the quarter hour", before: []}
+- {line: "Spoke to a third party about the lease", before: []}
+- {line: "Handled level-one support tickets", before: []}
+- {line: "Split the hall into quarters for the fair", before: []}
+- {line: "Sat the bar exam a second time", before: []}
+- {line: "Wrote in a third-person voice", before: []}
+- {line: "Zeroed in on the root cause", before: []}
+- {line: "Raised test scores of struggling readers", fact: "Raised struggling readers' test scores", before: []}
+- {line: "Earned patient satisfaction scores of 95%", fact: "Patient satisfaction score 95%", numbers: [{"value": 95, "unit": "%"}], before: []}
+- {line: "Renovated twenty two-bedroom apartments", fact: "Renovated 20 two-bedroom apartments", numbers: [{"value": 20}], before: []}
+- {line: "Gave a thirty-second pitch", fact: "Gave a 30-second pitch", numbers: [{"value": 30}], before: []}
+- {line: "Delivered three quarters of record growth", fact: "Delivered 3 quarters of record growth", numbers: [{"value": 3}], before: []}
+- {line: "Delivered eight quarters of growth", fact: "Delivered 8 quarters of growth", numbers: [{"value": 8}], before: []}
+- {line: "Kept three quarters of the accounts", fact: "Kept 75% of the accounts", numbers: [{"value": 75, "unit": "%"}], before: ["unresolved_number"], now: [],
+   why: "a true line that was refused: 'three quarters of' is 75% or three, and either figure backs it"}
+- {line: "Passed an audit by a third party", fact: "Passed a third-party audit", before: []}
+- {line: "Integrated one third-party payment service", fact: "Integrated a third-party payment service", before: []}
+- {line: "Installed 6 mil vapor barriers", fact: "Installed 6 mil vapor barriers", numbers: [{"value": 6}], before: []}
+- {line: "Opened 12 MN stores", fact: "Opened 12 stores in MN", numbers: [{"value": 12}], entities: ["MN"], before: []}
+- {line: "Exceeded fourth-quarter targets", fact: "Beat Q4 targets", entities: ["Q4"], before: []}
+- {line: "Cut page load time in half", fact: "Halved page load time", before: []}
+- {line: "Framed two-by-four walls on residential sites", fact: "Framed 2x4 walls on houses", before: []}
+- {line: "Mentored a couple of interns", fact: "Mentored two interns", before: []}
+- {line: "Improved yield from forty to sixty percent", fact: "Yield went from 40% to 60%", numbers: [{"value": 40, "unit": "%"}, {"value": 60, "unit": "%"}], before: []}
+- {line: "Cut churn by 40 per cent", fact: "Cut churn by 40%", numbers: [{"value": 40, "unit": "%"}], before: ["unresolved_number"], now: [],
+   why: "a true line that was refused: 'per cent' in two words is a percent sign"}
+- {line: "Saw a 40-percent drop in churn", fact: "Cut churn by 40%", numbers: [{"value": 40, "unit": "%"}], before: ["unresolved_number"], now: [],
+   why: "as above, with a hyphen"}
+- {line: "Raised $5 Million in funding", fact: "Raised $5M in funding", numbers: [{"value": 5000000}], before: ["unsupported_name"], now: [],
+   why: "a true line that was refused: 'Million' with a capital belongs to its number and is no name"}
+- {line: "Worked for the O'Brien family office", fact: "Worked for the O'Brien family office", before: ["unsupported_name", "unsupported_name"], now: [],
+   why: "a true line that was refused: a name with an apostrophe passes when a cited fact states the whole of it"}
+- {line: "Styled shoots for the D’Angelo label", fact: "Styled shoots for the D'Angelo label", before: ["unsupported_name", "unsupported_name"], now: [],
+   why: "as above, with the other apostrophe in the line"}
+- {line: "Interned at the L'Oréal head office", fact: "Interned at L’Oréal", before: []}
+- {line: "Interned at the l'Oréal head office", fact: "Interned at L'Oréal", before: ["unsupported_name"], now: [],
+   why: "as above, whatever the case of the letter before the apostrophe"}
+- {line: "Integrated one third-party payment API", fact: "Integrated a third-party payment API", entities: ["API"], before: []}
+- {line: "Beat fourth-quarter targets", fact: "Beat Q4 targets", before: []}
+- {line: "Presented fourth-quarter results", before: [], now: ["unresolved_number"],
+   why: "an ordinal from fourth up is held like its digits: '4th-quarter' was refused before. A fact that says 'Q4' or 'fourth quarter' backs it"}
+- {line: "Taught nineteenth-century literature", before: [], now: ["unresolved_number"],
+   why: "as above: '19th-century' was refused before"}
+- {line: "Gave leadership the thirty-thousand-foot view", before: [], now: ["unresolved_number"],
+   why: "a number word before a hyphen is a quantity: '30,000-foot' was refused before"}
+- {line: "Kept five-nines availability", before: [], now: ["unresolved_number"],
+   why: "'five nines' without the hyphen was refused before; the hyphen no longer hides it"}
+- {line: "Fixed the outage at the eleventh hour", before: [], now: ["unresolved_number"],
+   why: "an ordinal from fourth up is held like its digits: '11th hour' was refused before"}
+- {line: "Worked a forty-hour week", before: [], now: ["unresolved_number"],
+   why: "a number word before a hyphen is a quantity: '40-hour' was refused before"}
+- {line: "Kept a top-ten ranking", before: [], now: ["unresolved_number"],
+   why: "a number word after a hyphen is a quantity: 'top-10' was refused before"}
+- {line: "Ran tier-two support", before: [], now: ["unresolved_number"],
+   why: "as above: 'tier-2' was refused before"}
+
+# --- from the third review ------------------------------------------------------------------
+- {line: "Volunteered at the Veterans’ Hospital", fact: "Volunteered at the Veterans’ Hospital", before: []}
+- {line: "Volunteered at the Veterans' Hospital", fact: "Volunteered at the Veterans' Hospital", before: ["unsupported_name"], now: [],
+   why: "a true line that was refused: an apostrophe with no letter after it ends a word"}
+- {line: "Ran a stall at the Farmers’ Market", fact: "Ran a stall at the Farmers’ Market", before: []}
+- {line: "Kept minutes for the Teachers’ Union", fact: "Kept minutes for the Teachers’ Union", before: []}
+- {line: "Spoke to the Nurses’ Association", fact: "Spoke to the Nurses’ Association", before: []}
+- {line: "Wrote for ‘Wired’ each month", fact: "Wrote for ‘Wired’ each month", before: []}
+- {line: "Wrote for 'Wired' each month", fact: "Wrote for 'Wired' each month", before: ["unsupported_name"], now: [],
+   why: "a true line that was refused: a word in single quotes is the word"}
+- {line: "Managed O'Brien's accounts", fact: "Managed accounts for O'Brien", before: ["unsupported_name", "unsupported_name"], now: [],
+   why: "a true line that was refused: \"O'Brien's\" is looked up as \"O'Brien\""}
+- {line: "Raised over a million dollars", fact: "Raised $1,003,000", numbers: [{"value": 1003000}], before: []}
+- {line: "Served more than two hundred clients", fact: "Served 201 clients", numbers: [{"value": 201}], before: ["unresolved_number", "unresolved_number"], now: [],
+   why: "a true line that was refused: after 'more than' the words are rounded as '200' is"}
+- {line: "Reported revenue by quarter", before: []}
+- {line: "Sorted spend by quarter and region", before: []}
+- {line: "Built a pipeline of new accounts in a quarter", before: []}
+- {line: "Shipped the redesign in under a quarter", before: []}
+- {line: "Passed a check by a third reviewer", before: []}
+- {line: "Had the figures confirmed by a third independent auditor", before: []}
+- {line: "Joined a study led by a third year student", before: []}
+- {line: "Published the guide in a third language", before: []}
+- {line: "Opened a branch in a third country", before: []}
+- {line: "Ran the clinic in half days during the move", before: []}
+- {line: "Booked rooms in half hour blocks", before: []}
+- {line: "Sold prints in half sizes", before: []}
+- {line: "Synced the radios in half duplex", before: []}
+- {line: "Cut page weight in half using smaller images", fact: "Halved page weight with smaller images", before: []}
+- {line: "Cut print costs by a third using shared printers", fact: "Cut print costs by a third with shared printers", before: []}

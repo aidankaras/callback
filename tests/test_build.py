@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from core.buildcmd import BuildError, build
 from core.paths import ensure_home
@@ -416,3 +417,95 @@ def test_a_resume_is_copied_from_a_data_folder_that_cannot_be_locked(
         build(source, "northwind-de")
     list(delete_all())
     assert list(home.iterdir()) == []
+
+
+# --- a number however it is written, and a name in any script (evals/number-forms) --------
+
+_FORMS = yaml.safe_load(
+    (Path(__file__).resolve().parent.parent / "evals" / "number-forms" / "forms.yaml").read_text(
+        encoding="utf-8"
+    )
+)
+PLACES = [row for row in _FORMS if row.get("places")]
+NAMED = ["Built reports with Élan", "Built reports with Яндекс"]
+
+
+def _forms_doc() -> ResumeDoc:
+    """Every form of `PLACES` and two names as bullets, each citing a fact of its own."""
+    doc = sample_doc()
+    lines = [row["line"] for row in PLACES] + NAMED
+    doc.sections[0].entries[0].bullets = [
+        Bullet(text=line, sources=[f"form{i}"]) for i, line in enumerate(lines)
+    ]
+    return doc
+
+
+def _form_facts(*, backed: bool) -> dict[str, Fact]:
+    """A fact for each bullet of `_forms_doc`: with the figure or the name, or with neither."""
+    facts = dict(FACTS)
+    for i, row in enumerate(PLACES):
+        numbers = {
+            f"n{j}": Quantity.model_validate(b if isinstance(b, dict) else {"value": b})
+            for j, b in enumerate(row["backs"])
+        }
+        facts[f"form{i}"] = Fact(
+            id=f"form{i}",
+            kind=FactKind.EXPERIENCE_DETAIL,
+            parent="role",
+            text="Did the work",
+            numbers=numbers if backed else {},
+            provenance=CONFIRMED,
+        )
+    for i, line in enumerate(NAMED, start=len(PLACES)):
+        facts[f"form{i}"] = Fact(
+            id=f"form{i}",
+            kind=FactKind.EXPERIENCE_DETAIL,
+            parent="role",
+            text=line if backed else "Built reports",
+            provenance=CONFIRMED,
+        )
+    return facts
+
+
+@pytest.mark.slow
+def test_a_build_and_the_receipts_page_hold_every_form_and_name_to_the_facts(
+    tmp_path: Path,
+) -> None:
+    """The final review's finding: "Ran a twenty-person team with a .5M budget and grew usage
+    x40 at Élan" built, and the receipts page called such a line backed."""
+    from core.receipts import view
+
+    assert len(PLACES) >= 10
+    count = len(PLACES) + len(NAMED)
+    save_facts(_form_facts(backed=False))
+    result = build(_write(tmp_path, _forms_doc()), "forms")
+    assert result.report.verdict == "fail" and result.exit_code == 2
+    refused = next(o.findings for o in result.report.outcomes if o.gate == "grounding")
+    for i, row in enumerate(PLACES, start=1):
+        mine = [f for f in refused if f"bullet {i}:" in f]
+        assert mine and all("unresolved_number" in f for f in mine), (row["line"], refused)
+    for i, line in enumerate(NAMED, start=len(PLACES) + 1):
+        mine = [f for f in refused if f"bullet {i}:" in f]
+        assert len(mine) == 1 and "unsupported_name" in mine[0], (line, refused)
+    page = view.page_data(view.load("forms"))
+    assert [line["state"] for line in page["lines"][:count]] == ["refused"] * count
+
+    save_facts(_form_facts(backed=True))
+    result = build(_write(tmp_path, _forms_doc()), "forms")
+    # A warning is left: thirteen bullets under one role. Nothing is refused.
+    assert result.report.verdict != "fail", [o.findings for o in result.report.outcomes]
+    assert next(o for o in result.report.outcomes if o.gate == "grounding").findings == ()
+    built = view.load("forms")
+    assert "refused" not in [line["state"] for line in view.page_data(built)["lines"]]
+    # A line reworded on the page is judged by the same check: the review's own example
+    # was called backed.
+    for wording in (
+        "Ran a thirty-five-person team",
+        "Grew usage x41",
+        "Managed a .6M budget",
+        "Cut costs by two-thirds",
+        "Moved two trillion rows",
+    ):
+        assert view.check(built, 0, wording)["line"]["state"] == "refused", wording
+    again = view.check(built, len(PLACES), "Built reports with Élan and Škoda")
+    assert again["line"]["state"] == "refused"

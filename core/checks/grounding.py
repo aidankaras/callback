@@ -16,11 +16,13 @@ pass on "S3" alone.
 
 **Names.** Any other capitalised word that doesn't open a sentence must stand as a whole word
 in a cited fact's text, entities, organization, title or location. Bullets open with a
-capitalised verb, so a sentence's first word is exempt.
+capitalised verb, so a sentence's first word is exempt. A capital of any script counts
+("Élan", "Яндекс"); a script without capitals (Chinese, Arabic, Hindi) has no names to it.
 
-**Claim words and spelled-out numbers.** A word or phrase of `_CLAIM_PHRASES` ("award",
-"doubled", "led a team") must be stated in a cited fact, and "twelve" must match a cited
-quantity or stand in a fact's words.
+**Claim words and numbers in words.** A word or phrase of `_CLAIM_PHRASES` ("award",
+"doubled", "led a team") must be stated in a cited fact. A number in words ("twelve",
+"twenty-five-person", "a third", "fivefold"; `core.checks.numbers.read_words`) must match a
+cited quantity, or be the amount a fact's own words state.
 
 What it can't see:
 
@@ -39,8 +41,15 @@ from enum import StrEnum
 
 from core.aliases import ALIAS_TABLE, canonicalize
 from core.checks.derive import DerivationError, compute, date_hull
-from core.checks.numbers import parse_numbers, values_match
-from core.profile.models import Fact
+from core.checks.numbers import (
+    SPACED_LETTERS,
+    WordNumber,
+    parse_numbers,
+    read_said,
+    read_words,
+    values_match,
+)
+from core.profile.models import Fact, Quantity
 from core.resume.models import carries_content
 
 _MONTHS = {
@@ -55,8 +64,57 @@ _YEAR_MONTH = re.compile(
 )
 
 # Candidate entity tokens: any letter-led run of word characters plus the
-# punctuation an identifier can legitimately contain ("C++", "3.12").
-_TOKEN = re.compile(r"[A-Za-z][\w+#.-]*")
+# punctuation an identifier can legitimately contain ("C++", "3.12"). A letter of any
+# script written with spaces may lead: "Élan" is one token, not "lan". A Chinese or
+# Japanese character may not: "使用Python" holds the token "Python".
+_TOKEN = re.compile(rf"[{SPACED_LETTERS}][\w+#.-]*")
+# Characters with no width, which a word processor or a paste may leave in a line: the soft
+# hyphen, the zero-width space and joiners, direction marks, the byte order mark.
+_NO_WIDTH = re.compile(
+    "[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]"
+)
+# One sign for several letters: "\ufb01fty" prints as "fifty".
+_LIGATURES = str.maketrans(
+    {
+        "\ufb00": "ff",
+        "\ufb01": "fi",
+        "\ufb02": "fl",
+        "\ufb03": "ffi",
+        "\ufb04": "ffl",
+        "\ufb05": "st",
+        "\ufb06": "st",
+        "\u2019": "'",
+        "\u02bc": "'",
+    }
+)
+# A name written with an apostrophe: "O'Brien", "l'Oréal", "D'Angelo".
+_WITH_APOSTROPHE = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)+")
+_POSSESSIVE = re.compile(r"'s$", re.IGNORECASE)
+# Where a word starts and ends. An apostrophe with a letter on its other side is inside a
+# word ("O'Brien"); any other is a quotation mark or ends a plural possessive ("Veterans'").
+_STARTS = r"(?<!\w)(?<!\w')"
+_ENDS = r"(?!\w|'\w)"
+
+
+def _plain(text: str) -> str:
+    """`text` as it prints: accents composed with their letters, a ligature as its letters,
+    one kind of apostrophe, and nothing without width."""
+    return _NO_WIDTH.sub("", unicodedata.normalize("NFC", text.translate(_LIGATURES)))
+
+
+def _readings(text: str) -> list[str]:
+    """`text` as it prints, in each way a reader may take it. A character without width
+    either sits inside a word ("twen\u00adty") or parts two ("of\u200b20"), and the line
+    has to stand both ways."""
+    if not _NO_WIDTH.search(text):
+        return [_plain(text)]
+    return [_plain(text), _plain(_NO_WIDTH.sub(" ", text))]
+
+
+def _capital(word: str) -> bool:
+    """Whether `word` opens with a capital, in any script that has them ("É", "Я", "ǅ")."""
+    return word[:1].isupper() or unicodedata.category(word[0]) == "Lt"
+
 
 # "Identifier-shaped": opens with a capital and holds a digit, '+', '#' or '.' ("S3", "C++"), or is
 # 2-6 capitals ("GREET"). Without the capital, "p99" in a true line about latency would count as
@@ -174,10 +232,13 @@ def _checkable_tokens(text: str) -> list[tuple[int, str]]:
     # match no entity. Internal dots ("3.12", "Node.js") are kept.
     found = list(_TOKEN.finditer(text))
     tokens = [m.group().rstrip(".") for m in found]
+    # The letters of a magnitude belong to their number: "MM" in "5MM", "BN" in "5BN".
+    amounts = [n.span for n in parse_numbers(text)]
     return [
         (found[position].start(), t)
         for position, t in enumerate(tokens)
         if t
+        and not _inside(found[position].start(), found[position].start() + len(t), amounts)
         and not _abbreviation_letter(text, found, position)
         and (t.lower() in ALIAS_TABLE or _SHAPED.match(t) or _names_a_technology(t))
     ]
@@ -216,7 +277,7 @@ def _abbreviation_letter(text: str, found: Sequence[re.Match[str]], position: in
 def _whole(name: str) -> re.Pattern[str]:
     """`name` as a whole run of text: neither neighbour is a letter or a digit,
     so "8-K" is not found inside "18-K" nor "SHA-256" inside "SHA-2560"."""
-    return re.compile(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9])", re.IGNORECASE)
+    return re.compile(rf"(?<![^\W_]){re.escape(name)}(?![^\W_])", re.IGNORECASE)
 
 
 # A name that opens with a digit is spelled like a quantity, so more is asked of it. It can't be
@@ -466,13 +527,19 @@ _CLAIM_PHRASES = (
     r"doubled",
     r"tripled",
     r"quadrupled",
+    r"quintupled",
+    r"trebled",
     r"halved",
     r"tenfold",
+    r"(?:single|double|triple)[- ]digits?",
+    r"tens of",
+    r"multi-?(?:million|billion)",
     r"dozens",
     r"hundreds",
     r"thousands",
     r"millions",
     r"billions",
+    r"trillions",
     # Rank words only in the phrases that make them a rank: "first-pass" and
     # "best practices" are ordinary wording.
     r"first to",
@@ -496,55 +563,7 @@ _CLAIM_PHRASES = (
     r"mutual",
     r"reach(?:ed)? out",
 )
-_CLAIM_WORDS = re.compile(
-    r"(?<![\w'])(?:" + "|".join(_CLAIM_PHRASES) + r")(?![\w'])", re.IGNORECASE
-)
-
-_NUMBER_WORDS: dict[str, float] = {
-    w: float(n)
-    for n, w in enumerate(
-        [
-            "zero",
-            "one",
-            "two",
-            "three",
-            "four",
-            "five",
-            "six",
-            "seven",
-            "eight",
-            "nine",
-            "ten",
-            "eleven",
-            "twelve",
-            "thirteen",
-            "fourteen",
-            "fifteen",
-            "sixteen",
-            "seventeen",
-            "eighteen",
-            "nineteen",
-            "twenty",
-        ]
-    )
-} | {
-    "thirty": 30.0,
-    "forty": 40.0,
-    "fifty": 50.0,
-    "sixty": 60.0,
-    "seventy": 70.0,
-    "eighty": 80.0,
-    "ninety": 90.0,
-    "dozen": 12.0,
-    "hundred": 100.0,
-    "thousand": 1_000.0,
-    "million": 1_000_000.0,
-}
-# "one" is excluded: "one of the", "one-off" and "no one" are not quantities.
-_NUMBER_WORD = re.compile(
-    r"(?<![\w-])(" + "|".join(w for w in _NUMBER_WORDS if w != "one") + r")(?![\w-])",
-    re.IGNORECASE,
-)
+_CLAIM_WORDS = re.compile(_STARTS + "(?:" + "|".join(_CLAIM_PHRASES) + ")" + _ENDS, re.IGNORECASE)
 
 _MONTH_AND_DAY_NAMES = frozenset(
     [
@@ -591,14 +610,19 @@ _SENTENCE_BREAK = ".!?"
 _LEADING_MARKERS = frozenset("-*\u2013\u2014\u2022")
 
 
-def _support_corpus(sources: Sequence[Fact]) -> str:
-    """Everything the cited facts state in words, normalised for matching."""
+def _support_parts(sources: Sequence[Fact]) -> list[str]:
+    """Each thing the cited facts state in words, normalised for matching."""
     parts: list[str] = []
     for f in sources:
         parts.append(f.text)
         parts.extend(f.entities)
         parts.extend(v for v in (f.organization, f.title, f.location) if v)
-    return " ".join(" ".join(parts).casefold().split())
+    return [" ".join(_plain(part).casefold().split()) for part in parts]
+
+
+def _support_corpus(sources: Sequence[Fact]) -> str:
+    """Everything the cited facts state in words, as one text."""
+    return " ".join(part for part in _support_parts(sources) if part)
 
 
 def _has_words(phrase: str, corpus: str) -> bool:
@@ -606,9 +630,7 @@ def _has_words(phrase: str, corpus: str) -> bool:
     # while the corpus keeps it, so a lookahead forbidding an apostrophe would
     # reject a name the cited fact states verbatim. A possessive "'s" is
     # therefore allowed to follow the match.
-    pattern = (
-        r"(?<![\w'])" + re.escape(" ".join(phrase.casefold().split())) + r"(?:['\u2019]s)?(?![\w'])"
-    )
+    pattern = _STARTS + re.escape(" ".join(phrase.casefold().split())) + rf"(?:['\u2019]s)?{_ENDS}"
     return re.search(pattern, corpus) is not None
 
 
@@ -640,11 +662,23 @@ def _unsupported_names(
     and day names (the date rule's) are left to those rules.
     """
     unsupported: list[str] = []
+    # "Million" in "$5 Million" is its number's, which the number rule judges.
+    amounts = [n.span for n in parse_numbers(text)]
+    # "O'Brien's" is looked up as "O'Brien".
+    apostrophed = [
+        (m.span(), _POSSESSIVE.sub("", m.group())) for m in _WITH_APOSTROPHE.finditer(text)
+    ]
     for match in _TOKEN.finditer(text):
         word = match.group().rstrip(".")
-        if not word or not word[0].isupper():
+        if not word or not _capital(word):
             continue
-        if _inside(match.start(), match.start() + len(word), listed):
+        place = (match.start(), match.start() + len(word))
+        if _inside(*place, listed) or _inside(*place, amounts):
+            continue
+        # The halves of "O'Brien" stand in no fact by themselves; the whole name may.
+        if any(
+            _inside(*place, [span]) and _has_words(whole, corpus) for span, whole in apostrophed
+        ):
             continue
         if match.start() and text[match.start() - 1].isalnum():
             # Glued to what precedes it: a magnitude ("1.2M") or part of an
@@ -653,7 +687,7 @@ def _unsupported_names(
         before = text[: match.start()].rstrip()
         if not before or before[-1] in _SENTENCE_BREAK or set(before) <= _LEADING_MARKERS:
             continue
-        for part in (p for p in word.split("-") if p and p[0].isupper()):
+        for part in (p for p in word.split("-") if p and _capital(p)):
             if is_name_exempt(part):
                 continue
             if _has_words(part, corpus) or canonicalize(part) in cited_entities:
@@ -694,8 +728,10 @@ def _number_findings(text: str, sources: Sequence[Fact], index: int) -> tuple[li
     names = listed_name_spans(text, sources)
     given = {n for f in sources for n in (*f.entities, f.organization) if n}
     known = {n for n in given if any(c.isalpha() for c in n)}
+    # "2 and a half" and "2½" are one number, which `_word_findings` judges.
+    in_words = [w.span for w in read_words(text)]
     for number in parse_numbers(text):
-        if _inside(*number.span, names):
+        if _inside(*number.span, names) or _inside(*number.span, in_words):
             continue
         # A quantity recorded as a percent never backs a plain count, so
         # "42 direct reports" cannot rest on a fact that says 42%.
@@ -805,7 +841,6 @@ def _word_findings(text: str, sources: Sequence[Fact], index: int) -> list[Findi
     """Names, claim words and spelled-out numbers the cited facts do not state."""
     findings: list[Finding] = []
     cited_entities = {canonicalize(e) for f in sources for e in f.entities}
-    all_values = {q.value for f in sources for q in f.numbers.values()}
     corpus = _support_corpus(sources)
     listed = listed_name_spans(text, sources)
     for word in _unsupported_names(text, corpus, cited_entities, listed):
@@ -822,22 +857,47 @@ def _word_findings(text: str, sources: Sequence[Fact], index: int) -> list[Findi
                 )
             )
     # "1.2 million" is one number, not a number and the word one million:
-    # `parse_numbers` folds the word into the value, and its span covers it.
-    folded = [n.span for n in parse_numbers(text)]
-    for match in _NUMBER_WORD.finditer(text):
-        if any(start <= match.start() and match.end() <= end for start, end in folded):
+    # `parse_numbers` folds the word into the value, and its span covers it. A claim word
+    # ("tenfold") has been judged above.
+    judged = [n.span for n in parse_numbers(text)]
+    judged += [m.span() for m in _CLAIM_WORDS.finditer(text)]
+    quantities = [q for f in sources for q in f.numbers.values()]
+    # Read fact by fact and field by field: joined, the end of one would change how the
+    # next reads ("... by a third" before a name is no "a third office").
+    said = [number for part in _support_parts(sources) for number in read_said(part)]
+    for number in read_words(text):
+        if _inside(*number.span, judged) or _word_backed(number, quantities, said, corpus):
             continue
-        word = match.group(0)
-        value = _NUMBER_WORDS[word.casefold()]
-        if not _has_words(word, corpus) and not any(values_match(value, v) for v in all_values):
-            findings.append(
-                Finding(
-                    index,
-                    FindingKind.UNRESOLVED_NUMBER,
-                    f"{word!r} ({value:g}) is not derivable from the cited facts",
-                )
+        findings.append(
+            Finding(
+                index,
+                FindingKind.UNRESOLVED_NUMBER,
+                f"{number.raw!r} ({number.values[0]:g}) is not derivable from the cited facts; "
+                "if a cited fact states this number, record it in the fact's numbers or "
+                "write it as the fact does",
             )
+        )
     return findings
+
+
+def _word_backed(
+    number: WordNumber, quantities: Sequence[Quantity], said: Sequence[WordNumber], corpus: str
+) -> bool:
+    """Whether a number in words is a cited quantity, or the amount a fact's words state.
+
+    Units count as they do for digits: "fifty percent" rests on no count of things, and
+    "twenty engineers" on no percentage; a quantity with no unit backs either. A fraction
+    is also backed as a share, "half" by 50%. Where the words have more than one honest
+    reading ("three quarters of", "thirty-second"), any one of them backed is enough.
+    """
+    fits = _is_count if number.percent else _is_percent
+    if any(number.backed_by(q.value) for q in quantities if not fits(q.unit)):
+        return True
+    if any(number.backed_by(q.value, share=True) for q in quantities if _is_percent(q.unit)):
+        return True
+    if any(number.said_by(other) for other in said):
+        return True
+    return any(_has_words(name, corpus) for name in number.names)
 
 
 def _date_findings(text: str, sources: Sequence[Fact], index: int) -> list[Finding]:
@@ -885,11 +945,17 @@ def check_bullet(
             )
         ]
 
-    findings, used_derivation = _number_findings(text, sources, index)
-    entity_findings, used_alias = _entity_findings(text, sources, index)
-    findings += entity_findings
-    findings += _word_findings(text, sources, index)
-    findings += _date_findings(text, sources, index)
+    findings: list[Finding] = []
+    used_derivation = used_alias = False
+    for reading in _readings(text):
+        found, derived = _number_findings(reading, sources, index)
+        entity_findings, alias = _entity_findings(reading, sources, index)
+        found += entity_findings
+        found += _word_findings(reading, sources, index)
+        found += _date_findings(reading, sources, index)
+        findings += [f for f in found if f not in findings]
+        used_derivation |= derived
+        used_alias |= alias
 
     if findings:
         return Verdict.FAIL, findings

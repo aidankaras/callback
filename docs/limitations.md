@@ -17,9 +17,9 @@ by design rather than merely unimplemented.
 - **Whether a confirmed fact is true.** The checks hold the numbers, dates, tools and names
   in a document to facts the candidate confirmed. A fact the candidate confirmed but that is false
   passes everything.
-- **Ordinary wording.** Bullets and cover-letter sentences are checked for numbers, dates,
-  technologies, mid-sentence capitalised names, a fixed list of claim words, and spelled-out
-  numbers. A technology is recognised by the alias table or by its spelling; one written in
+- **Ordinary wording.** Bullets and cover-letter sentences are checked for numbers in digits and
+  in words, dates, technologies, mid-sentence capitalised names and a fixed list of claim words.
+  A technology is recognised by the alias table or by its spelling; one written in
   lowercase letters only and absent from the table (`xgboost`, `dbt`, `pytest`) reads as an
   ordinary word and is not checked, while `XGBoost` is. A capitalised word straight after `.`,
   `!` or `?` is taken as the start of a sentence and not checked as a name, so a bullet written
@@ -44,6 +44,29 @@ by design rather than merely unimplemented.
   above all where a fact leaves out something the line says. The program takes only entries that quote the line and
   its fact, so text in a fact can't add an entry of its own; text written to the model there could still
   talk it out of naming one. It covers the resume, not letters or form answers.
+- **What a resume line can say that the check doesn't read.** These pass with nothing behind them,
+  and resumes say them often:
+  - a span of time said with "a" or "an": "over a decade of experience", "a month early", "an hour a
+    day";
+  - "ranked first", "number one", and "second" and "third" as ranks ("1st" and "3rd" are held);
+  - "several", "a few", "many", "most of", "the majority of";
+  - a band: "top quartile", "top third", "mid-teens";
+  - a name at the start of a sentence ("Google engineers used the tool"), a name in small letters
+    ("eBay", "adidas"), and a name after a small-letter prefix and a hyphen ("ex-Google");
+  - a name in a script without capitals: Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai.
+
+  What is read as a number: digits with a magnitude or a sign (`.5M`, `5bn`, `x40`, `1e6`, `½`), and
+  words ("twenty-five", "a twenty-person team", "two and a half", "a dozen", "a third", "ranked
+  fifth", "fivefold", "twice as fast"). A number in words passes when a cited fact has that amount in
+  `numbers`, with a unit that fits ("fifty percent" on no count of things, "twenty engineers" on no
+  percentage), or says the same number in the same kind of words. A fraction also passes on a
+  percentage ("a third" on 33%). A number in digits still needs an entry in `numbers`. Where words
+  have more than one honest reading, one backed reading is enough: "three quarters of" is 75% or
+  three, "a thirty-second pitch" is 30 or 32. A few set phrases with a number word are held like
+  their digits and can be refused though true, until the fact says them: "forty-hour week",
+  "eleventh-hour", "five-nines".
+  [`evals/number-forms/README.md`](../evals/number-forms/README.md) has every form that is read,
+  held or left open, with the reason.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,
   not by position, and a number matches any cited value that rounds to it at its last printed
   digit: "1.2M" passes for 1,234,000, and so does "1M" for 1,400,000. A figure within 0.5% of a cited one matches too.

@@ -77,7 +77,8 @@ differing words in at least 75% (ties count half). Otherwise the list stays in p
 
 ## Changes
 
-Rules: none changed after the test split was scored.
+Rules: none changed after the test split was scored. The check itself did change, on 2026-12-26 and
+27; the last entry below has both results.
 
 Added after the results were known:
 
@@ -100,6 +101,15 @@ Added after the results were known:
   corrections in that section after a second reader's recount, neither touching a rule or a rate: the
   old spans not kept are 310 and 156, not 309 and 155, which counted a span listed twice as one; and
   the inventions still unmarked for sure are those in answers that were not reviewed.
+- On 2026-12-26 and 27 the check changed, though "Splits" above and "Rules kept" below say that it
+  would not. First it learned to read names such as 3M, 7-Eleven and AT&T, then more numbers in
+  words. The test split was counted again with the new check, and 10 of 20,330 verdicts changed, one
+  by the names and nine by the numbers: nine sentences are refused that weren't, and one no longer
+  is. Caught went from 24.1% to 24.4% on the first marks and from 18.6% to 18.7% on the fuller ones;
+  refusals that held one went from 17.5% to 17.6% on the first marks and are 29.6% both times on the
+  fuller ones. Against the lookup the reading is the same, "no better" on both. The tables that stay
+  on the first marks were counted again too, callback's row beside the small model included; the
+  model itself was not run again. `README.md` holds the new counts.
 
 ## Addition of 2026-12-15: what the extra rules let in, and other wordings
 

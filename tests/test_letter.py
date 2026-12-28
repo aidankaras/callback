@@ -3,9 +3,12 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
+import yaml
 
+from core.answers import Answer, AnswerSet, check_answers
 from core.briefs import Brief
 from core.checks.style import copied_run
 from core.letter.checks import check_letter
@@ -572,3 +575,81 @@ def test_a_letter_report_records_the_facts_it_graded_not_an_edit_made_during_the
     record = json.loads((draft / "letter-report.json").read_text())
     assert store.read_bytes() != graded  # premise: the store changed during the build
     assert record["facts_sha256"] == hashlib.sha256(graded).hexdigest()
+
+
+# --- a number however it is written, and a name in any script (evals/number-forms) --------
+
+_FORMS = yaml.safe_load(
+    (Path(__file__).resolve().parent.parent / "evals" / "number-forms" / "forms.yaml").read_text(
+        encoding="utf-8"
+    )
+)
+PLACES = [row for row in _FORMS if row.get("places")]
+
+
+def _with_figures(backs: list[object]) -> dict[str, Fact]:
+    """The facts, with `backs` recorded on the detail the sentences cite."""
+    numbers = {
+        f"n{i}": Quantity.model_validate(b if isinstance(b, dict) else {"value": b})
+        for i, b in enumerate(backs)
+    }
+    detail = FACTS["nw-model"]
+    return {**FACTS, "nw-model": detail.model_copy(update={"numbers": numbers})}
+
+
+def _sentence(line: str) -> Sentence:
+    # "Ran a twenty-person team" as a letter says it.
+    return c(f"At Northwind Analytics I {line[0].lower()}{line[1:]}.", "nw", "nw-model")
+
+
+@pytest.mark.parametrize("row", PLACES, ids=lambda row: str(row["line"]))
+def test_a_letter_holds_a_number_to_a_figure_however_it_is_written(row: dict[str, Any]) -> None:
+    doc = letter([HONEST[0], _sentence(row["line"]), HONEST[-1]])
+    found = check_letter(doc, FACTS, POSTING).findings
+    assert found and all("unresolved_number" in f for f in found), found
+    assert check_letter(doc, _with_figures(row["backs"]), POSTING).findings == ()
+
+
+@pytest.mark.parametrize("row", PLACES, ids=lambda row: str(row["line"]))
+def test_form_answers_hold_a_number_to_a_figure_however_it_is_written(
+    row: dict[str, Any],
+) -> None:
+    doc = AnswerSet(
+        job_id="acme-ml-intern",
+        company="Acme Robotics",
+        role="Machine Learning Intern",
+        candidate_name="Dana Vex",
+        answers=[Answer(question="What have you done?", sentences=[_sentence(row["line"])])],
+    )
+    found = check_answers(doc, FACTS, POSTING).findings
+    assert found and all("unresolved_number" in f for f in found), found
+    assert check_answers(doc, _with_figures(row["backs"]), POSTING).findings == ()
+
+
+@pytest.mark.parametrize("name", ["Élan", "Яндекс"])
+def test_a_letter_and_form_answers_check_a_name_in_any_script(name: str) -> None:
+    sentence = c(f"At Northwind Analytics I built reports with {name}.", "nw", "nw-model")
+    found = check_letter(letter([HONEST[0], sentence, HONEST[-1]]), FACTS, POSTING).findings
+    assert len(found) == 1 and "unsupported_name" in found[0] and name in found[0]
+    answers = AnswerSet(
+        job_id="acme-ml-intern",
+        company="Acme Robotics",
+        role="Machine Learning Intern",
+        candidate_name="Dana Vex",
+        answers=[Answer(question="What have you done?", sentences=[sentence])],
+    )
+    found = check_answers(answers, FACTS, POSTING).findings
+    assert len(found) == 1 and "unsupported_name" in found[0] and name in found[0]
+    detail = FACTS["nw-model"]
+    said = {**FACTS, "nw-model": detail.model_copy(update={"text": f"Built reports with {name}"})}
+    assert check_letter(letter([HONEST[0], sentence, HONEST[-1]]), said, POSTING).findings == ()
+    assert check_answers(answers, said, POSTING).findings == ()
+
+
+def test_an_employer_sentence_holds_a_number_in_words_to_the_posting() -> None:
+    sentence = e("Acme Robotics has a twenty-five-person team.")
+    found = findings(letter([HONEST[0], sentence, HONEST[-1]]))
+    assert len(found) == 1 and "unresolved_number" in found[0] and "twenty-five" in found[0]
+    for said in ("The team has twenty-five people.", "The team has 25 people."):
+        doc = letter([HONEST[0], sentence, HONEST[-1]])
+        assert check_letter(doc, FACTS, POSTING + said + "\n").findings == (), said
