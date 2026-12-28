@@ -1,0 +1,297 @@
+# Ways of writing a quantity in a resume line, and what the check does with each.
+#
+# does: held  the line is refused when no cited fact has a figure for it, and passes when the
+#             fact holds the figures under `backs` (a number, or {value, unit})
+#       said  a claim word: refused unless a cited fact says it in words; no figure backs it
+#       open  left open on purpose: the line passes with nothing behind it. `why` says why,
+#             and docs/limitations.md says it to the reader
+#
+# A row with `words: true` is a form in words: it also passes when the cited fact's own text
+# is the line. tests/test_numbers.py reads every row; tests/test_grounding.py runs the rows
+# marked `places: true` through a resume build, a letter, form answers and the receipts page.
+
+# --- compounds -----------------------------------------------------------------------------
+- {kind: compound, line: "Led twenty-five engineers", does: held, backs: [25], words: true, places: true,
+   why: "a compound with a hyphen is one number, the commonest spelling above twenty"}
+- {kind: compound, line: "Led twenty five engineers", does: held, backs: [25], words: true,
+   why: "the same without the hyphen; read as 25, not as 20 and 5"}
+- {kind: compound, line: "Led twenty‑five engineers", does: held, backs: [25], words: true,
+   why: "a non-breaking hyphen is what a word processor puts there"}
+- {kind: compound, line: "Trained thirty-five analysts", does: held, backs: [35], words: true, places: true,
+   why: "the final review's own sentence"}
+- {kind: compound, line: "Served three hundred clients", does: held, backs: [300], words: true,
+   why: "a unit times a hundred; 3 alone doesn't back it"}
+- {kind: compound, line: "Served three hundred and fifty clients", does: held, backs: [350], words: true,
+   why: "'and' after hundred joins the rest"}
+- {kind: compound, line: "Served one hundred twenty clients", does: held, backs: [120], words: true,
+   why: "'one' counts inside a larger number"}
+- {kind: compound, line: "Served a hundred clients", does: held, backs: [100], words: true,
+   why: "'a hundred' is 100"}
+- {kind: compound, line: "Handled fifteen hundred tickets", does: held, backs: [1500], words: true,
+   why: "a teen times a hundred"}
+- {kind: compound, line: "Handled two thousand five hundred tickets", does: held, backs: [2500], words: true,
+   why: "thousands and hundreds add up"}
+- {kind: compound, line: "Handled forty thousand tickets", does: held, backs: [40000], words: true,
+   why: "tens times a thousand"}
+- {kind: compound, line: "Twenty engineers reported to me", does: held, backs: [20], words: true,
+   why: "a capital at the start of a line changes nothing"}
+- {kind: compound, line: "Led twelve engineers", does: held, backs: [12], words: true,
+   why: "the plain case, held before this table too"}
+- {kind: compound, line: "Shipped with zero defects", does: held, backs: [0], words: true,
+   why: "zero standing alone is a count, as before"}
+- {kind: compound, line: "Led one engineer", does: open,
+   why: "'one' alone is mostly not a count ('one of the', 'no one'), so it is not read"}
+- {kind: compound, line: "Led a single engineer", does: open,
+   why: "'single', 'sole' and 'both' are ordinary words far more often than counts"}
+
+# --- before and after a hyphen -------------------------------------------------------------
+- {kind: hyphen, line: "Ran a twenty-person team", does: held, backs: [20], words: true, places: true,
+   why: "the form that stopped the release: a number word before a hyphen"}
+- {kind: hyphen, line: "Ran a twenty-five-person team", does: held, backs: [25], words: true, places: true,
+   why: "a compound before a hyphen"}
+- {kind: hyphen, line: "Ran a twelve-person team", does: held, backs: [12], words: true,
+   why: "'12-person' was refused and 'twelve-person' passed"}
+- {kind: hyphen, line: "Finished a five-year plan", does: held, backs: [5], words: true,
+   why: "a duration is a number like any other"}
+- {kind: hyphen, line: "Kept a top-ten ranking", does: held, backs: [10], words: true,
+   why: "a number word after a hyphen"}
+- {kind: hyphen, line: "Ran a 20-person team", does: held, backs: [20],
+   why: "digits before a hyphen, held before this table too"}
+- {kind: hyphen, line: "Managed a six-figure budget", does: held, backs: [6], words: true,
+   why: "held as six, like '6-figure'; a fact has to say six figures in words or as a number"}
+- {kind: hyphen, line: "Led twenty-odd engineers", does: held, backs: [20], words: true,
+   why: "'-odd', '-plus' and '-something' still give the number"}
+- {kind: hyphen, line: "Led twenty-plus engineers", does: held, backs: [20], words: true,
+   why: "as above"}
+- {kind: hyphen, line: "Led twentyish engineers", does: held, backs: [20], words: true,
+   why: "'-ish' still gives the number"}
+
+# --- and a half, a couple, a dozen ---------------------------------------------------------
+- {kind: half, line: "Worked there two and a half years", does: held, backs: [2.5], words: true,
+   why: "'and a half' adds a half to the number before it; 2 alone doesn't back it"}
+- {kind: half, line: "Worked there 2 and a half years", does: held, backs: [2.5],
+   why: "the same after digits"}
+- {kind: half, line: "Worked there a year and a half", does: held, backs: [1.5], words: true,
+   why: "one of a thing and a half is 1.5"}
+- {kind: half, line: "Reached two and a half million readers", does: held, backs: [2500000], words: true,
+   why: "a magnitude after 'and a half' scales the whole"}
+- {kind: half, line: "Reached half a million readers", does: held, backs: [500000], words: true,
+   why: "half of a magnitude"}
+- {kind: couple, line: "Mentored a couple of interns", does: held, backs: [2], words: true,
+   why: "'a couple' says two"}
+- {kind: dozen, line: "Bought a dozen servers", does: held, backs: [12], words: true,
+   why: "a dozen is 12"}
+- {kind: dozen, line: "Bought two dozen servers", does: held, backs: [24], words: true,
+   why: "a number times a dozen"}
+- {kind: dozen, line: "Bought half a dozen servers", does: held, backs: [6], words: true,
+   why: "half a dozen is 6"}
+- {kind: dozen, line: "Bought 3 dozen servers", does: held, backs: [36],
+   why: "digits times a dozen"}
+- {kind: dozen, line: "Wrote dozens of reports", does: said,
+   why: "a vague plural is a claim word, as before: a fact has to say 'dozens'"}
+- {kind: dozen, line: "Served tens of thousands of users", does: said,
+   why: "'tens of' and 'thousands' are claim words"}
+- {kind: dozen, line: "Moved trillions of rows", does: said,
+   why: "'trillions' joins 'millions' and 'billions' on the claim list"}
+- {kind: vague, line: "Hired a few engineers", does: open,
+   why: "'a few', 'several', 'many' and 'a handful' state no number a fact could back or refute"}
+- {kind: vague, line: "Hired several engineers", does: open,
+   why: "as above"}
+
+# --- ordinals ------------------------------------------------------------------------------
+- {kind: ordinal, line: "Ranked fifth in the regional final", does: held, backs: [5], words: true,
+   why: "a rank from fourth up is held like '5th'"}
+- {kind: ordinal, line: "Ranked twenty-fifth in the regional final", does: held, backs: [25], words: true,
+   why: "a compound ordinal"}
+- {kind: ordinal, line: "Ranked 5th in the regional final", does: held, backs: [5],
+   why: "an ordinal in digits, held before this table too"}
+- {kind: ordinal, line: "Shipped the hundredth release", does: held, backs: [100], words: true,
+   why: "an ordinal of a magnitude"}
+- {kind: ordinal, line: "Shipped the twentieth release", does: held, backs: [20], words: true,
+   why: "an ordinal of a ten"}
+- {kind: ordinal, line: "Ranked third in the regional final", does: open,
+   why: "'first', 'second' and 'third' are in too many ordinary phrases ('first-year', 'second-largest', 'third-party') to refuse; '1st', '2nd' and '3rd' are held"}
+- {kind: ordinal, line: "Opened a third office", does: open,
+   why: "'a third' before a noun is the ordinal, left open as above"}
+
+# --- fractions -----------------------------------------------------------------------------
+- {kind: fraction, line: "Cut costs by ½", does: held, backs: [{value: 50, unit: "%"}], places: true,
+   why: "a fraction sign is a number; half is backed by 0.5 or by 50%"}
+- {kind: fraction, line: "Kept ¾ of the accounts", does: held, backs: [{value: 75, unit: "%"}],
+   why: "as above"}
+- {kind: fraction, line: "Grew the list 2½ times", does: held, backs: [2.5],
+   why: "digits and a fraction sign are one number"}
+- {kind: fraction, line: "Cut costs by a third", does: held, backs: [{value: 33, unit: "%"}], words: true, places: true,
+   why: "'a third' with no noun after it is the fraction: backed by 33%, or by a third in the fact's words"}
+- {kind: fraction, line: "Cut costs by one-third", does: held, backs: [{value: 33.3, unit: "%"}], words: true,
+   why: "one and an ordinal is a fraction"}
+- {kind: fraction, line: "Cut costs by two-thirds", does: held, backs: [{value: 67, unit: "%"}], words: true,
+   why: "a number and a plural ordinal is a fraction"}
+- {kind: fraction, line: "Won over two thirds of the accounts", does: held, backs: [0.67], words: true,
+   why: "the same without the hyphen, backed by the fraction as a plain number"}
+- {kind: fraction, line: "Cut costs by a quarter", does: held, backs: [{value: 25, unit: "%"}], words: true,
+   why: "'by a quarter' is the fraction"}
+- {kind: fraction, line: "Kept a quarter of the accounts", does: held, backs: [{value: 25, unit: "%"}], words: true,
+   why: "'a quarter of' is the fraction"}
+- {kind: fraction, line: "Kept three quarters of the accounts", does: held, backs: [{value: 75, unit: "%"}], words: true,
+   why: "'three quarters of' is the fraction, not three"}
+- {kind: fraction, line: "Kept three-quarters of the accounts", does: held, backs: [{value: 75, unit: "%"}], words: true,
+   why: "as above"}
+- {kind: fraction, line: "Grew revenue for three quarters", does: held, backs: [3], words: true,
+   why: "without 'of' or a hyphen the quarters are a time, and three is the count"}
+- {kind: fraction, line: "Kept half of the accounts", does: held, backs: [{value: 50, unit: "%"}], words: true,
+   why: "'half' as an amount"}
+- {kind: fraction, line: "Kept nearly half the accounts", does: held, backs: [0.5], words: true,
+   why: "as above, backed by 0.5"}
+- {kind: fraction, line: "Cut the backlog in half", does: held, backs: [{value: 50, unit: "%"}], words: true,
+   why: "'in half' says what 'halved' says"}
+- {kind: fraction, line: "Cut costs by a fifth", does: held, backs: [{value: 20, unit: "%"}], words: true,
+   why: "'a fifth' is a fraction or a rank; either figure backs it"}
+- {kind: fraction, line: "Kept four-fifths of the accounts", does: held, backs: [{value: 80, unit: "%"}], words: true,
+   why: "a number and a plural ordinal"}
+- {kind: fraction, line: "Cut errors by one tenth", does: held, backs: [{value: 10, unit: "%"}], words: true,
+   why: "one and an ordinal"}
+- {kind: fraction, line: "Cut costs by 1/3", does: held, backs: [1, 3],
+   why: "a fraction in digits is held as its two numbers, as before; a fact with 33% doesn't back it"}
+- {kind: fraction, line: "Closed the first half early", does: open,
+   why: "'first half' and 'second half' are spans of time"}
+- {kind: fraction, line: "Reported each quarter", does: open,
+   why: "'quarter' alone is a span of time"}
+
+# --- multiples -----------------------------------------------------------------------------
+- {kind: multiple, line: "Grew usage x40", does: held, backs: [40], places: true,
+   why: "a small x before digits is a multiple; the review's own form"}
+- {kind: multiple, line: "Grew usage 40x", does: held, backs: [40],
+   why: "held before this table too"}
+- {kind: multiple, line: "Grew usage ×40", does: held, backs: [40],
+   why: "the multiplication sign"}
+- {kind: multiple, line: "Grew usage 40×", does: held, backs: [40],
+   why: "as above"}
+- {kind: multiple, line: "Grew usage fivefold", does: held, backs: [5], words: true, places: true,
+   why: "a number word with '-fold'"}
+- {kind: multiple, line: "Grew usage five-fold", does: held, backs: [5], words: true,
+   why: "as above, with a hyphen"}
+- {kind: multiple, line: "Grew usage twentyfold", does: held, backs: [20], words: true,
+   why: "as above"}
+- {kind: multiple, line: "Grew usage 5-fold", does: held, backs: [5],
+   why: "held before this table too"}
+- {kind: multiple, line: "Grew usage tenfold", does: said,
+   why: "on the claim list before this table, and kept there: a fact has to say 'tenfold'"}
+- {kind: multiple, line: "Made the job twice as fast", does: held, backs: [2], words: true,
+   why: "'twice' says two"}
+- {kind: multiple, line: "Made the job thrice as fast", does: held, backs: [3], words: true,
+   why: "'thrice' says three"}
+- {kind: multiple, line: "Made the job three times faster", does: held, backs: [3], words: true,
+   why: "the number is read; 'times' adds nothing"}
+- {kind: multiple, line: "Doubled usage", does: said,
+   why: "a claim word, as before"}
+- {kind: multiple, line: "Kept doubling usage", does: said,
+   why: "'doubling', 'tripling', 'quadrupling' and 'halving' join their past forms"}
+- {kind: multiple, line: "Saw double-digit growth", does: said,
+   why: "'single-digit', 'double-digit' and 'triple-digit' state a size"}
+
+# --- ranges --------------------------------------------------------------------------------
+- {kind: range, line: "Led five to ten engineers", does: held, backs: [5, 10], words: true,
+   why: "both ends of a range are held"}
+- {kind: range, line: "Led between five and ten engineers", does: held, backs: [5, 10], words: true,
+   why: "'and' joins numbers only after a hundred or a magnitude"}
+- {kind: range, line: "Led 5-10 engineers", does: held, backs: [5, 10],
+   why: "held before this table too; the hyphen is no minus"}
+- {kind: range, line: "Led 5–10 engineers", does: held, backs: [5, 10],
+   why: "the same with an en dash"}
+- {kind: range, line: "Raised 10-15K in grants", does: held, backs: [10, 15000],
+   why: "each end is held as written: the K is not carried to the 10, so this is refused unless a fact has 10"}
+- {kind: range, line: "Led 20+ engineers", does: held, backs: [20],
+   why: "a plus after the digits"}
+- {kind: range, line: "Led over twenty engineers", does: held, backs: [20], words: true,
+   why: "'over', 'nearly' and 'about' don't loosen the number"}
+
+# --- magnitudes in words and letters -------------------------------------------------------
+- {kind: magnitude, line: "Managed a .5M budget", does: held, backs: [500000], places: true,
+   why: "a decimal with no zero before the point; the review's own form"}
+- {kind: magnitude, line: "Managed a 0.5M budget", does: held, backs: [500000],
+   why: "held before this table too"}
+- {kind: magnitude, line: "Reached a million readers", does: held, backs: [1000000], words: true,
+   why: "a magnitude in words"}
+- {kind: magnitude, line: "Reached two million readers", does: held, backs: [2000000], words: true,
+   why: "a number times a magnitude"}
+- {kind: magnitude, line: "Reached a billion requests", does: held, backs: [1000000000], words: true,
+   why: "'billion' in words was not read"}
+- {kind: magnitude, line: "Moved a trillion rows", does: held, backs: [1000000000000], words: true, places: true,
+   why: "'trillion' was not read; the review's own form"}
+- {kind: magnitude, line: "Moved 3 trillion rows", does: held, backs: [3000000000000],
+   why: "the same after digits; 3 alone backed it before"}
+- {kind: magnitude, line: "Handled 3 hundred tickets", does: held, backs: [300],
+   why: "'hundred' after digits scales them"}
+- {kind: magnitude, line: "Handled 40 thousand tickets", does: held, backs: [40000],
+   why: "held before this table too"}
+- {kind: magnitude, line: "Handled 40K tickets", does: held, backs: [40000],
+   why: "held before this table too"}
+- {kind: magnitude, line: "Managed a 5bn portfolio", does: held, backs: [5000000000],
+   why: "'bn' is a billion; 5 alone backed it before"}
+- {kind: magnitude, line: "Managed a 5 bn portfolio", does: held, backs: [5000000000],
+   why: "the same after a space"}
+- {kind: magnitude, line: "Managed a 5mn portfolio", does: held, backs: [5000000],
+   why: "'mn', 'mio' and 'mil' are a million"}
+- {kind: magnitude, line: "Managed a 5MM portfolio", does: held, backs: [5000000],
+   why: "capital 'MM' against the digits is the finance spelling of a million; small 'mm' stays millimetres"}
+- {kind: magnitude, line: "Managed a 5tn portfolio", does: held, backs: [5000000000000],
+   why: "'tn' is a trillion"}
+- {kind: magnitude, line: "Raised 5 lakh rupees", does: held, backs: [500000],
+   why: "'lakh' is a hundred thousand and 'crore' ten million"}
+- {kind: magnitude, line: "Handled 1.200.000 tickets", does: held, backs: [1200000],
+   why: "two or more groups of three after points are thousands, as written in much of Europe"}
+- {kind: magnitude, line: "Trained on 1e6 samples", does: held, backs: [1000000],
+   why: "scientific notation; 1 alone backed it before"}
+- {kind: magnitude, line: "Trained on 10^6 samples", does: held, backs: [10, 6],
+   why: "left as two numbers, each held as written, so a fact with 1,000,000 doesn't back it"}
+- {kind: magnitude, line: "Trained on 10⁶ samples", does: held, backs: [10],
+   why: "left open on purpose: raised digits are not read, so this is held as 10"}
+- {kind: magnitude, line: "Handled 1 200 tickets", does: held, backs: [1, 200],
+   why: "a space inside a number splits it; both parts are held, so it is refused in practice"}
+- {kind: magnitude, line: "Handled ４０ tickets", does: held, backs: [40],
+   why: "full-width digits are digits"}
+
+# --- currencies ----------------------------------------------------------------------------
+- {kind: currency, line: "Saved $40,000 a year", does: held, backs: [40000],
+   why: "held before this table too"}
+- {kind: currency, line: "Saved $.5M a year", does: held, backs: [500000],
+   why: "a sign before a bare decimal point"}
+- {kind: currency, line: "Saved €40k a year", does: held, backs: [40000],
+   why: "held before this table too"}
+- {kind: currency, line: "Saved ¥40k a year", does: held, backs: [40000],
+   why: "any currency sign may stand before the digits"}
+- {kind: currency, line: "Saved ₹40k a year", does: held, backs: [40000],
+   why: "as above"}
+- {kind: currency, line: "Saved 40k dollars a year", does: held, backs: [40000],
+   why: "the currency as a word after the number"}
+- {kind: currency, line: "Saved forty thousand dollars a year", does: held, backs: [40000], words: true, places: true,
+   why: "the whole amount in words"}
+- {kind: currency, line: "Saved $ 40k a year", does: held, backs: [40000],
+   why: "one space after the sign, held before this table too"}
+
+# --- digits glued to a sign ----------------------------------------------------------------
+- {kind: sign, line: "Cut errors by +40%", does: held, backs: [{value: 40, unit: "%"}],
+   why: "a plus before the digits"}
+- {kind: sign, line: "Cut errors by -40%", does: held, backs: [{value: 40, unit: "%"}],
+   why: "a percentage is compared by its size"}
+- {kind: sign, line: "Led ~40 engineers", does: held, backs: [40],
+   why: "a tilde before the digits"}
+- {kind: sign, line: "Led >40 engineers", does: held, backs: [40],
+   why: "a comparison sign before the digits"}
+- {kind: sign, line: "Led ≥40 engineers", does: held, backs: [40],
+   why: "as above"}
+- {kind: sign, line: "Led ≈40 engineers", does: held, backs: [40],
+   why: "as above"}
+- {kind: sign, line: "Led ±40 engineers", does: held, backs: [40],
+   why: "as above"}
+- {kind: sign, line: "Ranked #40 in the regional final", does: held, backs: [40],
+   why: "a number sign before the digits"}
+- {kind: sign, line: "Led (40) engineers", does: held, backs: [40],
+   why: "brackets around the digits"}
+- {kind: sign, line: "Led n=40 engineers", does: held, backs: [40],
+   why: "an equals sign before the digits"}
+- {kind: sign, line: "Cut errors by 40 percent", does: held, backs: [{value: 40, unit: "%"}],
+   why: "the percent sign as a word, held before this table too"}
+- {kind: sign, line: "Cut errors by forty percent", does: held, backs: [{value: 40, unit: "%"}], words: true,
+   why: "the number in words before 'percent'"}

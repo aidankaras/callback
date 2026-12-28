@@ -1,6 +1,8 @@
+from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from core.checks.grounding import (
     FindingKind,
@@ -1426,3 +1428,92 @@ def test_an_abbreviation_that_ends_a_sentence_is_still_an_abbreviation(text: str
     assert checkable_entity_tokens(text.replace("&", " and ")) == ["R"]
 
     assert checkable_entity_tokens(text) == []
+
+
+# --- every way of writing a quantity (evals/number-forms) ---------------------------------
+
+_FORMS_FOLDER = Path(__file__).resolve().parent.parent / "evals" / "number-forms"
+FORMS: list[dict[str, Any]] = yaml.safe_load(
+    (_FORMS_FOLDER / "forms.yaml").read_text(encoding="utf-8")
+)
+# What the card asked the table to hold, by the `kind` of its rows.
+_FORM_KINDS = {
+    "compound",
+    "hyphen",
+    "half",
+    "couple",
+    "dozen",
+    "vague",
+    "ordinal",
+    "fraction",
+    "multiple",
+    "range",
+    "magnitude",
+    "currency",
+    "sign",
+}
+
+
+def _quantities(backs: list[Any]) -> dict[str, Quantity]:
+    return {
+        f"n{i}": Quantity.model_validate(b if isinstance(b, dict) else {"value": b})
+        for i, b in enumerate(backs)
+    }
+
+
+def _form_id(row: dict[str, Any]) -> str:
+    return str(row["line"])
+
+
+def test_the_table_of_forms_is_whole() -> None:
+    assert len(FORMS) >= 80
+    assert {row["kind"] for row in FORMS} == _FORM_KINDS
+    assert len({row["line"] for row in FORMS}) == len(FORMS), "a line stands twice"
+    for row in FORMS:
+        assert row["does"] in {"held", "said", "open"}, row
+        assert len(row["why"]) > 10, row
+        assert (row["does"] == "held") == ("backs" in row), row
+    assert sum(row["does"] == "open" for row in FORMS) >= 5, "the open forms are in it too"
+
+
+@pytest.mark.parametrize("row", [r for r in FORMS if r["does"] == "held"], ids=_form_id)
+def test_a_quantity_is_held_to_a_figure_however_it_is_written(row: dict[str, Any]) -> None:
+    line = row["line"]
+    verdict, findings = check_bullet(line, [fact("bare")])
+    assert verdict is Verdict.FAIL, "passes with nothing behind it"
+    assert {x.kind for x in findings} == {FindingKind.UNRESOLVED_NUMBER}, findings
+    backed = fact("backed", numbers=_quantities(row["backs"]))
+    assert check_bullet(line, [backed]) == (Verdict.PASS, []), "refused with the figure behind it"
+    # Each figure is needed: without any one of them the line is refused.
+    for missing in range(len(row["backs"])):
+        rest = [b for i, b in enumerate(row["backs"]) if i != missing]
+        short = fact("short", numbers=_quantities(rest))
+        assert check_bullet(line, [short])[0] is Verdict.FAIL, row["backs"][missing]
+    # A figure next to the right one backs nothing.
+    off = [
+        {**b, "value": b["value"] * 2 + 1} if isinstance(b, dict) else b * 2 + 1
+        for b in row["backs"]
+    ]
+    assert check_bullet(line, [fact("off", numbers=_quantities(off))])[0] is Verdict.FAIL
+
+
+@pytest.mark.parametrize("row", [r for r in FORMS if r.get("words")], ids=_form_id)
+def test_a_line_that_repeats_its_facts_words_passes(row: dict[str, Any]) -> None:
+    line = row["line"]
+    assert check_bullet(line, [fact("said", text=line)]) == (Verdict.PASS, [])
+
+
+@pytest.mark.parametrize("row", [r for r in FORMS if r["does"] == "said"], ids=_form_id)
+def test_a_vague_amount_has_to_be_said_by_a_fact(row: dict[str, Any]) -> None:
+    line = row["line"]
+    verdict, findings = check_bullet(line, [fact("bare")])
+    assert verdict is Verdict.FAIL
+    assert {x.kind for x in findings} == {FindingKind.UNSUPPORTED_CLAIM_WORD}, findings
+    assert check_bullet(line, [fact("said", text=line)]) == (Verdict.PASS, [])
+
+
+@pytest.mark.parametrize("row", [r for r in FORMS if r["does"] == "open"], ids=_form_id)
+def test_the_forms_left_open_pass_and_the_table_says_so(row: dict[str, Any]) -> None:
+    """Pinned so that a form can't be closed, or opened, without the table and
+    docs/limitations.md following."""
+    assert check_bullet(row["line"], [fact("bare")]) == (Verdict.PASS, [])
