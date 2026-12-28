@@ -311,10 +311,17 @@ def template_list() -> dict[str, object]:
 @_tool
 def template_use(name: str, job_id: str, overwrite: bool = False) -> dict[str, object]:
     """Copy a saved resume into a job's draft, to edit and then `build`. A draft already
-    there is refused unless `overwrite` is set."""
+    there is refused unless `overwrite` is set. Then `edits_kept` is the file that now holds
+    the replaced version, and `passed_kept` the one with the last version that passed; tell the
+    candidate if any of those edits were theirs."""
     from core.templates import use
 
-    return {"file": str(use(name, job_id, overwrite=overwrite))}
+    used = use(name, job_id, overwrite=overwrite)
+    return {
+        "file": str(used.path),
+        "edits_kept": str(used.replaced) if used.replaced else None,
+        "passed_kept": str(used.passed) if used.passed else None,
+    }
 
 
 @_tool

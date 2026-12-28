@@ -1,16 +1,20 @@
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 
 import pytest
 
 from core.paths import (
     FILE_MODE,
+    BusyError,
     OutsideHomeError,
     callback_home,
     delete_all,
     ensure_home,
+    job_lock,
+    locked,
     resolve_inside,
     write_private,
 )
@@ -257,3 +261,71 @@ def test_write_private_uses_an_unpredictable_temporary_name(
 
     write_private(home / "report.md", "# PASS")
     assert victim.read_text(encoding="utf-8") == "SECRET"
+
+
+def test_a_lock_is_one_at_a_time_and_free_to_take_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    with locked("facts", "your facts"):
+        assert not (tmp_path / "cb").exists(), "nothing to protect, so nothing is created"
+    ensure_home()
+    refused: list[str] = []
+
+    def another() -> None:
+        try:
+            with locked("facts", "your facts", wait=0):
+                pass
+        except BusyError as exc:
+            refused.append(str(exc))
+
+    with locked("facts", "your facts"), locked("facts", "your facts"):
+        thread = threading.Thread(target=another)
+        thread.start()
+        thread.join()
+        with locked("other", "something else", wait=0):
+            pass
+    assert len(refused) == 1 and "still changing your facts" in refused[0]
+    another()
+    assert len(refused) == 1
+
+
+def test_everything_can_be_deleted_after_a_lock_was_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    home = ensure_home()
+    with locked("facts", "your facts"):
+        pass
+    list(delete_all())
+    assert list(home.iterdir()) == []
+    with locked("facts", "your facts", wait=0):
+        pass
+
+
+def test_nothing_is_deleted_while_another_command_is_writing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mutation: remove without the locks -- the key is gone and the facts are not."""
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    monkeypatch.setattr("core.paths._LOCK_WAIT", 0)
+    home = ensure_home()
+    (home / ".key").write_text("k")
+    refused: list[BusyError] = []
+
+    def delete() -> None:
+        try:
+            list(delete_all())
+        except BusyError as exc:
+            refused.append(exc)
+
+    for lock in (locked("facts", "your facts"), job_lock("acme")):
+        with lock:
+            before = sorted(p for p in home.rglob("*") if p.suffix != ".lock")
+            thread = threading.Thread(target=delete)
+            thread.start()
+            thread.join()
+            assert sorted(p for p in home.rglob("*") if p.suffix != ".lock") == before
+    assert len(refused) == 2 and "changed nothing" in str(refused[0])
+    delete()
+    assert list(home.iterdir()) == []

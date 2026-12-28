@@ -8,7 +8,7 @@ import pytest
 
 from core.paths import ensure_home
 from core.templates import TemplateError, listing, save, use
-from tests._platform import expected_mode, mode_of
+from tests._platform import WINDOWS, expected_mode, mode_of
 
 DOC = "identity: {name: Dana Vex, email: d@example.com}\nsections: []\n"
 
@@ -37,7 +37,7 @@ def test_a_gated_draft_is_saved_and_reused_as_a_draft(home: Path) -> None:
     assert [t.name for t in listing()] == ["ml-intern"]
     assert mode_of(saved) == expected_mode(saved, 0o600)
 
-    target = use("ml-intern", "globex-ml")
+    target = use("ml-intern", "globex-ml").path
     assert target == home / "outputs" / "globex-ml" / "draft" / "resume.yaml"
     assert target.read_text(encoding="utf-8") == DOC
     # It is a draft, not a result: nothing claims it passed anything.
@@ -131,3 +131,69 @@ def test_a_report_that_is_not_an_object_is_refused(home: Path) -> None:
     (draft / "report.json").write_text("null", encoding="utf-8")
     with pytest.raises(TemplateError, match="not readable"):
         save("acme-ml", "ml-intern")
+
+
+def test_replacing_a_draft_keeps_what_it_held(home: Path) -> None:
+    """Mutation: write over it -- the person's edits are gone, and so is the version that
+    passed."""
+    save("acme-ml", "ml-intern") if _draft(home, "acme-ml") else None
+    other = _draft(home, "globex-ml", doc="identity: {name: Built}\n")
+    job = other.parent
+    (job / "passed.yaml").write_bytes(b"identity: {name: Built}\n")
+    (other / "resume.yaml").write_bytes(b"identity: {name: Edited by hand}\n")
+
+    use("ml-intern", "globex-ml", overwrite=True)
+
+    kept = {p.name: p.read_bytes() for p in job.glob("*.yaml")}
+    assert kept == {
+        "replaced.yaml": b"identity: {name: Edited by hand}\n",
+        "replaced-2.yaml": b"identity: {name: Built}\n",
+    }
+    use("ml-intern", "globex-ml", overwrite=True)
+    assert {p.name for p in job.glob("*.yaml")} == set(kept), "the same version is not kept twice"
+
+
+@pytest.mark.skipif(not WINDOWS, reason="only Windows refuses to delete an open file")
+def test_a_template_is_not_used_while_the_draft_is_open(home: Path) -> None:
+    """The draft keeps its own document. Mutation: write the document first."""
+    _draft(home, "acme-ml")
+    save("acme-ml", "ml-intern")
+    mine = "identity: {name: Mine}\n"
+    other = _draft(home, "globex-ml", doc=mine)
+    with (other / "resume.pdf").open("rb"), pytest.raises(PermissionError):
+        use("ml-intern", "globex-ml", overwrite=True)
+    assert (other / "resume.yaml").read_text(encoding="utf-8") == mine
+
+
+def test_the_command_and_the_tool_say_where_the_replaced_versions_are(
+    home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Mutation: leave out either line, or either key -- fails."""
+    from core.cli import main
+    from core.mcp_server import template_use
+
+    _draft(home, "acme-ml")
+    save("acme-ml", "ml-intern")
+    replacing = ["template", "use", "ml-intern", "--job", "globex-ml", "--overwrite"]
+    assert main(replacing) == 0
+    assert "is kept in" not in capsys.readouterr().out, "there was nothing to replace"
+
+    job = (home / "outputs" / "globex-ml").resolve()
+    (job / "draft" / "resume.yaml").write_bytes(b"identity: {name: Edited}\n")
+    (job / "passed.yaml").write_bytes(b"identity: {name: Built}\n")
+    assert main(replacing) == 0
+    said = capsys.readouterr().out
+    assert f"the version this replaced is kept in {job / 'replaced.yaml'}\n" in said
+    assert f"the last version that passed is kept in {job / 'replaced-2.yaml'}\n" in said
+
+    # One version that is both is named once.
+    for name in ("draft/resume.yaml", "passed.yaml"):
+        (job / name).write_bytes(b"identity: {name: Built}\n")
+    assert main(replacing) == 0
+    assert capsys.readouterr().out.count("is kept in") == 1
+
+    (job / "draft" / "resume.yaml").write_bytes(b"identity: {name: Edited}\n")
+    told = template_use("ml-intern", "globex-ml", overwrite=True)
+    assert told["edits_kept"] == str(job / "replaced.yaml") and told["passed_kept"] is None
+    told = template_use("ml-intern", "globex-ml", overwrite=True)
+    assert told["edits_kept"] is None, "the template's own text is not kept"

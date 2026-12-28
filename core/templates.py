@@ -24,8 +24,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from core.draft import GATE_RECORDS, ORIGIN, PASSED
-from core.paths import private_dir, resolve_inside, write_private
+from core.draft import GATE_RECORDS, ORIGIN, PASSED, keep_version, remove
+from core.paths import job_lock, private_dir, resolve_inside, write_private
 
 TEMPLATE_DIR = "templates"
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
@@ -40,6 +40,17 @@ class Template:
     name: str
     path: Path
     bytes_: int
+
+
+@dataclass(frozen=True)
+class Used:
+    """The draft a template was copied to, and where what stood there before is kept."""
+
+    path: Path
+    # The document the draft held, and the last version that failed nothing; None where there
+    # was none, or it was the template's own text.
+    replaced: Path | None = None
+    passed: Path | None = None
 
 
 def _named(name: str) -> str:
@@ -90,28 +101,45 @@ def listing() -> list[Template]:
     ]
 
 
-def use(name: str, job_id: str, *, overwrite: bool = False) -> Path:
+def use(name: str, job_id: str, *, overwrite: bool = False) -> Used:
     """Copy the template into the job's draft, ready to edit.
 
     The copy is a draft, not a result: `callback build` must still be run, and
     every gate judges it as though it had been written by hand.
+
+    With `overwrite`, the draft it replaces is kept as `replaced.yaml` beside the draft
+    folder, as a build keeps one, and so is the last version that passed.
     """
     source = resolve_inside(f"{TEMPLATE_DIR}/{_named(name)}.yaml")
     if not source.is_file():
         raise TemplateError(f"no template {name!r}: run `callback template list`")
-    target = private_dir(f"outputs/{_named(job_id)}/draft") / "resume.yaml"
+    with job_lock(_named(job_id)):
+        return _use(name, source.read_text(encoding="utf-8"), job_id, overwrite=overwrite)
+
+
+def _use(name: str, document: str, job_id: str, *, overwrite: bool) -> Used:
+    target = private_dir(f"outputs/{job_id}/draft") / "resume.yaml"
+    passed = target.parent.parent / PASSED
     if target.exists() and not overwrite:
         raise TemplateError(
             f"{job_id!r} already has a draft document; pass --overwrite to replace it"
         )
-    write_private(target, source.read_text(encoding="utf-8"))
+
+    def kept(old: Path) -> Path | None:
+        if old.is_symlink() or not old.is_file() or old.read_bytes() == document.encode():
+            return None
+        return keep_version(passed.parent, old.read_bytes())
+
+    used = Used(target, replaced=kept(target), passed=kept(passed))
     # Every record in the draft judged a different document -- the letter and
     # the form answers are checked against `resume.yaml` too -- and left here
-    # they would read as this document's, which `apply` believes.
+    # they would read as this document's, which `apply` believes. So they go first: one
+    # that is open in another program then leaves the draft with its own document.
     for record in GATE_RECORDS:
-        (target.parent / record).unlink(missing_ok=True)
+        remove(target.parent / record)
     # The version kept to go back to was the replaced document's.
-    (target.parent.parent / PASSED).unlink(missing_ok=True)
+    remove(passed)
+    write_private(target, document)
     # So an application from this draft can say which template it began as.
     write_private(target.parent / ORIGIN, json.dumps({"template": name}) + "\n")
-    return target
+    return used

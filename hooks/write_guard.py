@@ -15,6 +15,10 @@ What is protected, under `$CALLBACK_HOME` (default `~/.callback`):
   propose or retire a note through `callback`; only the candidate activates
   one, with `callback notes activate` at their own terminal.
 - anything under an `outputs/<job>/final/` or `packet/` directory.
+- in an `outputs/<job>/draft/` directory, the records of what callback found
+  (`DRAFT_RECORDS`). `callback copy` and `callback apply` go by them, so whoever
+  edits one decides what counts as checked. The documents beside them stay
+  writable: a changed one no longer matches its record.
 - `applications.yaml`, the application record the volume limits read.
 - key, ledger and database files.
 - and, wherever the plugin lives, this guard, its launcher `run_guard.sh` and its
@@ -43,6 +47,8 @@ How a Bash command is judged:
   `ls`, `stat` and `du` only look, unless the command substitutes another
   (`$(...)`, a backtick, `<(...)`) or redirects into a file. The argument of a
   `-m` commit message is text, unless it substitutes a command.
+- A file named like a draft's record, in a command that also names or runs in a
+  draft folder, is taken for that record: `cp /tmp/report.json <draft>/`.
 - `callback facts confirm`, `callback facts retire`, `callback notes activate`
   and `callback delete-all` are the candidate's to run. They are refused anywhere
   in a command, except as text given to a search or `git`.
@@ -62,6 +68,7 @@ This is defence in depth, not containment. It stops an assistant that writes a
 protected file by accident, or is steered into running a candidate-only command.
 It does not stop one determined to. Not caught (docs/limitations.md has more):
 
+- a folder copied over a draft, records and all (`cp -r x/. <draft>/`);
 - a command that builds a path at run time: from a variable other than
   `CALLBACK_HOME`, from `find`, from an encoded string;
 - a candidate-only command split across words (`conf''irm`, a variable holding
@@ -98,6 +105,13 @@ PROTECTED_NAMES = {
     "callback.db-wal",
 }
 SEALED_DIRS = {"final", "packet"}
+# What callback found in a draft: the build, the second reading, the letter, the answers.
+DRAFT_RECORDS = {
+    "report.json",
+    "reading.json",
+    "letter-report.json",
+    "answers-report.json",
+}
 GUARD_FILES = {
     Path(__file__).resolve(),
     Path(__file__).resolve().with_name("hooks.json"),
@@ -238,6 +252,11 @@ def _holds_home(target: Path) -> bool:
     return len(t) < len(h) and h[: len(t)] == t
 
 
+def _is_draft(inside: tuple[str, ...] | None) -> bool:
+    """Whether these parts below the data home are a job's draft folder."""
+    return inside is not None and len(inside) == 3 and inside[::2] == ("outputs", "draft")
+
+
 def protected(path: Path) -> str | None:
     """Why `path` may not be written, or `None` if it may.
 
@@ -270,6 +289,11 @@ def protected(path: Path) -> str | None:
         return f"{target.name} is written only by callback itself"
     if SEALED_DIRS & set(inside):
         return "a finalised document is never rewritten"
+    if _is_draft(inside[:-1]) and inside[-1] in DRAFT_RECORDS:
+        return (
+            f"{target.name} records what callback found, and only callback writes it; "
+            "report.md beside it and the Read tool show what it says"
+        )
     # `os.path.isdir` says no where `Path.is_dir` raises: on a name too long to exist.
     if os.path.isdir(target) and any(  # noqa: PTH112
         p.name.casefold() in PROTECTED_NAMES or p.name.casefold() in SEALED_DIRS
@@ -607,9 +631,32 @@ def _candidates(word: str) -> set[str]:
     return {word, *_PATH_IN_WORD.findall(word)}
 
 
+def _check_draft_records(words: list[str], local: list[Path]) -> None:
+    """Refuse `words` if one names a file like a draft's record and the command names a draft
+    folder or runs in one: a copy or a move puts the file there under its own name."""
+    named = {Path(c).name.casefold() for w in words for c in _candidates(w)} & DRAFT_RECORDS
+    if not named:
+        return
+    home = data_home()
+    places = {_resolved(base) for base in local}
+    places |= {
+        _resolved(Path(_canonical(str(base / _expand(c)))))
+        for w in words
+        for c in _candidates(w)
+        for base in local
+        if not _GLOB.search(c)
+    }
+    if any(_is_draft(_inside_home(place, home)) for place in places):
+        deny(
+            f"command names {sorted(named)[0]} and a draft folder: that file records what "
+            "callback found there, and only callback writes it. To read it, use the Read tool"
+        )
+
+
 def _check_paths(words: list[str], bases: list[Path]) -> None:
     """Refuse `words` if one of them names a protected path."""
     local = _with_named_folders(words, bases)
+    _check_draft_records(_without_messages(words), local)
     for word in _without_messages(words):
         for candidate in _candidates(word):
             expanded = _expand(candidate)

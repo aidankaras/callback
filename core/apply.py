@@ -11,15 +11,18 @@ whose PDF, document or facts have changed since it was gated. It also enforces
 three volume rules: no second application for the same job, none to the same
 employer, title and location within 90 days, and at most 10 in any 24 hours.
 Each application is recorded with the SHA-256 of what the packet held, and
-outcomes (an interview, a rejection) are recorded against it.
+outcomes (an interview, a rejection) are recorded against it. Every change to the
+record is made under one lock (`core.finalize.record_lock`), from reading it to saving it.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
-import shutil
+import secrets
+import warnings
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, cast
@@ -28,10 +31,26 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from core.draft import ORIGIN
-from core.errors import load_yaml
+from core.errors import RecordMended, load_yaml
 from core.export.text import to_text
-from core.finalize import FinalizeError, record_event
-from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
+from core.finalize import (
+    FinalizeError,
+    moment,
+    not_before,
+    record_event,
+    record_lock,
+    signed_events,
+)
+from core.paths import (
+    discard_dir,
+    job_lock,
+    patient,
+    private_dir,
+    resolve_inside,
+    staging_dir,
+    write_private,
+    write_private_bytes,
+)
 from core.profile.store import facts_sha256
 from core.resume.io import DocumentError, parse_doc
 from core.resume.models import ResumeDoc
@@ -207,27 +226,118 @@ class Application(Target):
 def load_applications() -> list[Application]:
     """Every recorded application. A missing or empty file is none. Anything
     else that is not a list is refused: read as "no applications", a corrupted
-    record would lift the volume rules."""
+    record would lift the volume rules.
+
+    One fault is read past, with a `RecordMended` warning: sends whose times are out of
+    order, which earlier versions could write (`_in_order`). Nothing is written here; the
+    next change to the record saves it put right."""
     path = resolve_inside(APPLICATIONS_FILE)
     if not path.exists():
         return []
     try:
-        text = path.read_text(encoding="utf-8")
-        parsed: object = load_yaml(text)
-        if parsed is None and not text.strip():
-            return []
-        if not isinstance(parsed, list):
-            raise ValueError(f"expected a list, found {type(parsed).__name__}")
-        # The boundary where this starts trusting the file's shape;
-        # `model_validate` is what checks each entry.
-        return [Application.model_validate(item) for item in cast("list[object]", parsed)]
+        return _parsed(patient(lambda: path.read_text(encoding="utf-8")), path)
     except (OSError, yaml.YAMLError, ValueError, ValidationError) as exc:
         raise ApplyError(f"{path} is not a readable application record: {exc}") from exc
 
 
-def _save(applications: list[Application]) -> None:
+def _parsed(text: str, path: Path) -> list[Application]:
+    parsed: object = load_yaml(text)
+    if parsed is None and not text.strip():
+        return []
+    if not isinstance(parsed, list):
+        raise ValueError(f"expected a list, found {type(parsed).__name__}")
+    # The boundary where this starts trusting the file's shape;
+    # `model_validate` is what checks each entry.
+    applications: list[Application] = []
+    for item in cast("list[object]", parsed):
+        try:
+            applications.append(Application.model_validate(item))
+        except ValidationError:
+            mended = _in_order(item)
+            if mended is None:
+                raise
+            warnings.warn(
+                f"{path}: the times of the packets for {mended.job_id!r} were out of order. "
+                "Every packet stands in the signed ledger as recorded, so each time was moved "
+                "up to the one before it where it was earlier, and nothing else was changed. "
+                "The next change to your applications saves it so",
+                RecordMended,
+                stacklevel=3,
+            )
+            applications.append(mended)
+    return applications
+
+
+_HASHES = ("resume_sha256", "letter_sha256", "answers_sha256", "resume_txt_sha256")
+
+
+def _in_order(item: object) -> Application | None:
+    """The application `item` holds with its sends' times put in order, or None when that is
+    not all that is wrong with it.
+
+    The order of the sends themselves is right: each was added at the end, and outcomes name
+    them by place. Two refreshes that waited for one lock wrote the times they had started
+    at, and a clock can be set back. Each send must also stand in the ledger, signed, with
+    the time and the hashes it has here, so that a file changed by hand is not mended."""
+    if not isinstance(item, dict):
+        return None
+    body = cast("dict[str, object]", item)
+    sends = body.get("sent")
+    if not isinstance(sends, list) or not sends:
+        return None
+    try:
+        sent = [Sent.model_validate(s) for s in cast("list[object]", sends)]
+        bare = Application.model_validate({**body, "sent": [], "outcomes": []})
+        events = signed_events(bare.job_id)
+    except (ValidationError, FinalizeError, OSError, ValueError):
+        return None
+    signed = iter(events)
+    for send in sent:
+        if not any(_is_entry_of(send, event) for event in signed):
+            return None
+    after = bare.submitted_at
+    if sent[0].at < after:
+        if any(e.get("event") == "apply" and moment(e) == sent[0].at for e in events):
+            return None  # it is the application's own send, so `submitted_at` was changed
+        # The first send of an application recorded before sends were kept: a refresh, and
+        # equal times would make it the application's own.
+        after += timedelta(microseconds=1)
+    ordered: list[dict[str, object]] = []
+    for send in sent:
+        after = max(after, send.at)
+        ordered.append({**send.model_dump(), "at": after})
+    try:
+        return Application.model_validate({**body, "sent": ordered})
+    except ValidationError:
+        return None
+
+
+def _is_entry_of(send: Sent, event: dict[str, object]) -> bool:
+    return (
+        event.get("event") in {"apply", "refresh"}
+        and moment(event) == send.at
+        and all(event.get(name) == getattr(send, name) for name in _HASHES)
+    )
+
+
+def _checked(applications: list[Application]) -> str:
+    """The record as it is written, once it has been read back the way `load_applications`
+    will: one it would refuse must never replace one it can read."""
     body = yaml.safe_dump([a.model_dump(mode="json") for a in applications], sort_keys=False)
-    write_private(resolve_inside(APPLICATIONS_FILE), body)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RecordMended)
+            _parsed(body, Path(APPLICATIONS_FILE))
+    except (yaml.YAMLError, ValueError, ValidationError, RecordMended) as exc:
+        raise ApplyError(
+            f"this change would leave an application record that cannot be read ({exc}), so "
+            "nothing was changed"
+        ) from exc
+    return body
+
+
+def _save(applications: list[Application]) -> None:
+    write_private(resolve_inside(APPLICATIONS_FILE), _checked(applications))
 
 
 def _sha256(path: Path) -> str:
@@ -383,6 +493,85 @@ def _role_family(requested: str | None, prior: Application | None) -> str | None
     return requested
 
 
+def _open_in(folder: Path) -> Path:
+    """The file in `folder` that another program has open, or `folder` if none says so.
+
+    Windows refuses to rename such a file, to its own name too."""
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        try:
+            os.rename(path, path)  # noqa: PTH104 -- nothing moves; only the refusal is wanted
+        except PermissionError:
+            return path
+        except OSError:
+            continue
+    return folder
+
+
+def _set_aside(packet: Path) -> Path | None:
+    """Move the packet that is there out of the way, whole, and return where it went."""
+    if not packet.exists():
+        return None
+    aside = packet.with_name(f".packet.{secrets.token_hex(8)}")
+    try:
+        patient(lambda: packet.rename(aside))
+    except PermissionError as exc:
+        if os.name != "nt":
+            raise
+        raise ApplyError(
+            f"{_open_in(packet)} is open in another program, so the packet cannot be replaced. "
+            "Nothing was changed. Close it there, then run this again"
+        ) from exc
+    return aside
+
+
+def _whole(packet: Path, application: Application) -> bool:
+    """Whether `packet` holds, byte for byte, what `application` says was handed over last."""
+    names = ("resume.pdf", "cover-letter.pdf", "answers.md", "resume.txt")
+    return all(
+        expected is None or ((packet / name).is_file() and _sha256(packet / name) == expected)
+        for name, expected in zip(
+            names, (getattr(application, field) for field in _HASHES), strict=True
+        )
+    )
+
+
+def _put_back(job_id: str) -> None:
+    """Put the job's packet in its place again, if a process killed while it replaced the
+    packet left none there: the one the record names, else the one that was moved aside."""
+    job_dir = resolve_inside(f"outputs/{job_id}")
+    packet = job_dir / "packet"
+    aside = sorted(job_dir.glob(".packet.*"))
+    if packet.exists() or not aside:
+        return
+    application = next((a for a in load_applications() if a.job_id == job_id), None)
+    left = [*sorted(job_dir.glob(".staging.*")), *aside]
+    found = next((d for d in left if application is not None and _whole(d, application)), None)
+    if found is None and len(aside) == 1:
+        found = aside[0]
+    if found is not None:
+        back = found
+        patient(lambda: back.rename(packet))
+
+
+def restore_packet(job_id: str) -> None:
+    """`_put_back` for a command that is about to read the packet."""
+    job_dir = resolve_inside(f"outputs/{job_id}")
+    if (job_dir / "packet").exists() or not any(job_dir.glob(".packet.*")):
+        return
+    with job_lock(job_id), record_lock():
+        _put_back(job_id)
+
+
+def _clear_leftovers(job_dir: Path, application: Application) -> None:
+    """Remove the packet that was replaced, and what killed processes left beside it. Under
+    the job's lock nothing else is using them; without a whole packet they are kept."""
+    if not _whole(job_dir / "packet", application):
+        return
+    for name in (".packet.*", ".staging.*"):
+        for left in job_dir.glob(name):
+            discard_dir(left)
+
+
 def apply(
     target: Target,
     *,
@@ -402,19 +591,53 @@ def apply(
     `notes.yaml`; on a refresh, leaving it out keeps the one already recorded.
 
     Returns the packet directory. Raises `ApplyError`, with no packet and no
-    record written, when the draft is not ready, a volume rule refuses it or the
-    ledger cannot take the entry.
+    record written, when the draft is not ready, a volume rule refuses it, the
+    ledger cannot take the entry or the packet there is can't be replaced. Whatever
+    fails, the packet and the record are both the old ones or both the new ones.
     """
     _aware(now)
+    with job_lock(target.job_id), record_lock():
+        _put_back(target.job_id)
+        return _apply(
+            target,
+            now=now,
+            accept_warnings=accept_warnings,
+            refresh=refresh,
+            role_family=role_family,
+        )
+
+
+def _after(application: Application, now: datetime) -> datetime:
+    """`now`, or the time of the last thing recorded about `application` when that is later:
+    see `core.finalize.not_before`."""
+    try:
+        now = not_before(application.job_id, now)
+    except (FinalizeError, OSError, ValueError) as exc:
+        raise ApplyError(f"cannot record the application in the ledger: {exc}") from exc
+    if application.sent:
+        return max(now, application.sent[-1].at)
+    # Its own time would make this the first send, which nobody recorded.
+    return max(now, application.submitted_at + timedelta(microseconds=1))
+
+
+def _apply(
+    target: Target,
+    *,
+    now: datetime,
+    accept_warnings: bool,
+    refresh: bool,
+    role_family: str | None,
+) -> Path:
     draft = resolve_inside(f"outputs/{target.job_id}/draft")
     resume, letter = _check_draft(draft, accept_warnings=accept_warnings)
     answers = _check_answers(draft)
-    existing = load_applications()
+    recorded = existing = load_applications()
     prior = next((a for a in existing if a.job_id == target.job_id), None)
     if refresh:
         if prior is None:
             raise ApplyError(f"no application recorded for {target.job_id!r} to refresh")
         existing = [a for a in existing if a.job_id != target.job_id]
+        now = _after(prior, now)
     else:
         _check_volume(target, existing, now)
     try:
@@ -425,13 +648,24 @@ def apply(
     based_on = _based_on(draft)
 
     # Built in a staging directory and moved into place only once the record
-    # is saved: the volume rules would not count a packet with no record.
+    # is saved: the volume rules would not count a packet with no record. The packet
+    # that is there is moved aside before that, since it is the step an open PDF refuses.
     job_dir = private_dir(f"outputs/{target.job_id}")
+    packet = job_dir / "packet"
     staging = staging_dir(job_dir)
+    aside: Path | None = None
+    saved = False
     try:
         write_private_bytes(staging / "resume.pdf", resume.read_bytes())
         if letter is not None:
             write_private_bytes(staging / "cover-letter.pdf", letter.read_bytes())
+            # `callback letter` holds no lock, so it may have made another one since the check.
+            now_judged = _read_record(
+                draft / "letter-report.json", "cover letter", ("verdict", "pdf_sha256")
+            )
+            staged = {"verdict": "pass", "pdf_sha256": _sha256(staging / "cover-letter.pdf")}
+            if now_judged != staged:
+                raise ApplyError("the cover letter was made again just now: run this again")
         if answers is not None:
             write_private(staging / "answers.md", answers)
         write_private(staging / "resume.txt", to_text(doc))
@@ -445,8 +679,8 @@ def apply(
         }
         write_private(staging / "fields.json", json.dumps(fields, indent=2) + "\n")
         hashes: dict[str, str | None] = {
-            "resume_sha256": _sha256(resume),
-            "letter_sha256": _sha256(letter) if letter is not None else None,
+            "resume_sha256": _sha256(staging / "resume.pdf"),
+            "letter_sha256": _sha256(staging / "cover-letter.pdf") if letter else None,
             "answers_sha256": _sha256(staging / "answers.md") if answers is not None else None,
             "resume_txt_sha256": _sha256(staging / "resume.txt"),
         }
@@ -465,6 +699,9 @@ def apply(
             record = Application.model_validate(
                 {**target.model_dump(), "submitted_at": now, **hashes, "sent": [sent]}
             )
+        # Before the ledger too: what it signs should be what the record then says.
+        _checked([*existing, record])
+        aside = _set_aside(packet)
         # The ledger first: an entry for an application whose record then failed
         # to save is visible, where a saved record with no entry would not be.
         try:
@@ -479,12 +716,17 @@ def apply(
         except (FinalizeError, OSError, ValueError, KeyError) as exc:
             raise ApplyError(f"cannot record the application in the ledger: {exc}") from exc
         _save([*existing, record])
+        saved = True
+        patient(lambda: staging.rename(packet))
     except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
+        discard_dir(staging)
+        if saved:
+            _save(recorded)
+        if aside is not None:
+            old = aside
+            patient(lambda: old.rename(packet))
         raise
-    packet = job_dir / "packet"
-    shutil.rmtree(packet, ignore_errors=True)
-    staging.rename(packet)
+    _clear_leftovers(job_dir, record)
     return packet
 
 
@@ -504,6 +746,11 @@ def void_application(job_id: str, *, now: datetime) -> None:
     word decides.
     """
     _aware(now)
+    with record_lock():
+        _void(job_id, now=now)
+
+
+def _void(job_id: str, *, now: datetime) -> None:
     applications = load_applications()
     match = [a for a in applications if a.job_id == job_id]
     if not match:
@@ -512,12 +759,15 @@ def void_application(job_id: str, *, now: datetime) -> None:
         raise ApplyError(
             f"{job_id!r} has a recorded outcome, so it was submitted; use `outcome withdrew`"
         )
+    left = [a for a in applications if a.job_id != job_id]
+    _checked(left)
+    now = _after(match[0], now)
     try:
         record_event({"event": "void", "job_id": job_id, "at": now.isoformat()})
     except (FinalizeError, OSError, ValueError, KeyError) as exc:
         raise ApplyError(f"cannot record the void in the ledger: {exc}") from exc
     try:
-        _save([a for a in applications if a.job_id != job_id])
+        _save(left)
     except OSError as exc:
         raise ApplyError(
             f"the ledger records the void but the record could not be removed: {exc}; "
@@ -526,12 +776,19 @@ def void_application(job_id: str, *, now: datetime) -> None:
 
 
 def record_outcome(job_id: str, kind: OutcomeKind, *, now: datetime) -> None:
-    """Record what happened to the application for `job_id`."""
-    applications = load_applications()
-    for application in applications:
-        if application.job_id == job_id:
-            index = len(application.sent) - 1 if application.sent else None
-            application.outcomes.append(Outcome(kind=kind, occurred_at=now, sent_index=index))
-            _save(applications)
-            return
+    """Record what happened to the application for `job_id`, never dated before the packet it
+    answers or the outcome before it."""
+    _aware(now)
+    with record_lock():
+        applications = load_applications()
+        for application in applications:
+            if application.job_id == job_id:
+                index = len(application.sent) - 1 if application.sent else None
+                before = [application.submitted_at]
+                before += [s.at for s in application.sent[-1:]]
+                before += [o.occurred_at for o in application.outcomes[-1:]]
+                at = max(now, *before)
+                application.outcomes.append(Outcome(kind=kind, occurred_at=at, sent_index=index))
+                _save(applications)
+                return
     raise ApplyError(f"no application recorded for {job_id!r}")

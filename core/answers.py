@@ -9,7 +9,8 @@ on the exact text that will be pasted.
 
 `callback answers` writes `answers.md`, the paste-ready text with each
 answer's count beside its limit, and a JSON record with its SHA-256, so a
-packet can carry only answers that passed.
+packet can carry only answers that passed. Refused answers are written too, to
+be corrected, under a first line that says so.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ from core.letter.checks import (
     question_findings,
 )
 from core.letter.models import Sentence
-from core.paths import private_dir, resolve_inside, write_private
+from core.paths import job_lock, private_dir, resolve_inside, write_private
 from core.profile.models import Fact
 from core.resume.io import DocumentError, load_doc
 
@@ -124,6 +125,12 @@ def render_answers(doc: AnswerSet) -> str:
     return "\n".join(lines)
 
 
+REFUSED = (
+    "NOT READY: callback refused these answers, so do not paste them. Correct what "
+    "`callback answers` reported and run it again."
+)
+
+
 class AnswersError(ValueError):
     """Answers that could not be checked: an unreadable file or no saved posting."""
 
@@ -159,12 +166,15 @@ def build_answers(
         raise AnswersError(str(exc)) from exc
     result = check_answers(doc, facts, posting, resume_bullets=bullets, brief=brief)
     rendered = render_answers(doc)
-    write_private(out_dir / "answers.md", rendered)
+    if result.verdict == "fail":
+        rendered = f"{REFUSED}\n\n{rendered}"
     record = {
         "verdict": result.verdict,
         "sha256": hashlib.sha256(rendered.encode("utf-8")).hexdigest(),
         "facts_sha256": judged,
         "findings": list(result.findings),
     }
-    write_private(out_dir / "answers-report.json", json.dumps(record, indent=2) + "\n")
+    with job_lock(doc.job_id):
+        write_private(out_dir / "answers.md", rendered)
+        write_private(out_dir / "answers-report.json", json.dumps(record, indent=2) + "\n")
     return result, out_dir

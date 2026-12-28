@@ -13,6 +13,10 @@ cleared by adding them in one place.
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from core.paths import patient, write_private_bytes
+
 # `callback build`
 # (`READING` is `callback read-again`'s: what Claude noticed in that build's lines)
 READING = "reading.json"
@@ -31,8 +35,27 @@ ORIGIN = "origin.json"
 # back. It stands beside the draft directory, not in it: a build that fails clears the draft
 # of every judgement and must leave this.
 PASSED = "passed.yaml"
-# What a version put back took the place of; later ones are numbered from 2.
+# What another version took the place of; later ones are numbered from 2.
 REPLACED = "replaced"
 
 # Everything in a draft that records a judgement of a particular document.
 GATE_RECORDS = (*RESUME_ARTIFACTS, *LETTER_ARTIFACTS, *ANSWERS_ARTIFACTS)
+
+
+def keep_version(job: Path, data: bytes) -> Path:
+    """The file in the job's folder that holds the replaced document `data`, written if there
+    is none yet."""
+    n = 1
+    while True:
+        path = job / (f"{REPLACED}.yaml" if n == 1 else f"{REPLACED}-{n}.yaml")
+        if path.is_file() and path.read_bytes() == data:
+            return path
+        if not path.exists() and not path.is_symlink():
+            write_private_bytes(path, data)
+            return path
+        n += 1
+
+
+def remove(path: Path) -> None:
+    """Delete one file of a draft, if it is there."""
+    patient(lambda: path.unlink(missing_ok=True))

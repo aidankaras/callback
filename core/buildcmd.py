@@ -11,6 +11,9 @@ fails none, and `put_back` returns to it when an edit went wrong. A build that r
 The report records the SHA-256 of the exact document file and PDF it judged,
 so a report can always be tied to the bytes it describes -- a PDF edited or
 re-rendered after the build no longer matches its report.
+
+Two builds of one job take turns (`core.paths.job_lock`), so what stands in the draft at the
+end is one build's document, PDF and report.
 """
 
 from __future__ import annotations
@@ -26,10 +29,17 @@ from typing import cast
 
 from core.briefs import BriefError, load_checked_brief
 from core.copyout import standing
-from core.draft import PASSED, REPLACED, RESUME_ARTIFACTS
+from core.draft import PASSED, RESUME_ARTIFACTS, keep_version, remove
 from core.factscmd import none_usable
 from core.gates import GateOutcome, GateReport, headline, run_gates
-from core.paths import private_dir, resolve_inside, staging_dir, write_private, write_private_bytes
+from core.paths import (
+    job_lock,
+    private_dir,
+    resolve_inside,
+    staging_dir,
+    write_private,
+    write_private_bytes,
+)
 from core.profile.store import load_facts_judged
 from core.render.typst import RenderError, render, stamp_draft
 from core.resume.io import parse_doc
@@ -104,19 +114,6 @@ def _check_job_id(job_id: str) -> None:
         )
 
 
-def _keep(folder: Path, data: bytes) -> Path:
-    """The file in `folder` that holds the replaced version `data`, written if there is none."""
-    n = 1
-    while True:
-        path = folder / (f"{REPLACED}.yaml" if n == 1 else f"{REPLACED}-{n}.yaml")
-        if path.is_file() and path.read_bytes() == data:
-            return path
-        if not path.exists() and not path.is_symlink():
-            write_private_bytes(path, data)
-            return path
-        n += 1
-
-
 def _last_build(report: Path) -> tuple[object, object]:
     """The file the draft was last built from, and the hash of what it held then."""
     try:
@@ -141,7 +138,7 @@ def _keep_replaced(
         return None
     if source != str(document.resolve()) and last == (source, hashlib.sha256(old).hexdigest()):
         return None
-    return _keep(document.parent.parent, old)
+    return keep_version(document.parent.parent, old)
 
 
 def put_back(job_id: str) -> BuildResult:
@@ -159,6 +156,11 @@ def put_back(job_id: str) -> BuildResult:
 def build(doc_path: Path, job_id: str) -> BuildResult:
     """Render `doc_path`, run every gate, and write the PDF and reports to the job's draft."""
     _check_job_id(job_id)
+    with job_lock(job_id):
+        return _build(doc_path, job_id)
+
+
+def _build(doc_path: Path, job_id: str) -> BuildResult:
     doc_bytes = doc_path.read_bytes()
     doc = parse_doc(doc_bytes, origin=doc_path)
     facts, judged = load_facts_judged()
@@ -180,7 +182,7 @@ def build(doc_path: Path, job_id: str) -> BuildResult:
     # itself, never its target.
     last = _last_build(out_dir / "report.json")
     for name in RESUME_ARTIFACTS:
-        (out_dir / name).unlink(missing_ok=True)
+        remove(out_dir / name)
 
     try:
         brief = load_checked_brief(doc.brief, now=datetime.now(tz=UTC)) if doc.brief else None

@@ -24,7 +24,14 @@ from typing import Any, cast
 
 from core.apply import ApplyError, judged_resume
 from core.meaning import Reading, reading_of, section
-from core.paths import callback_home, expanded, new_beside, resolve_inside, write_private
+from core.paths import (
+    callback_home,
+    expanded,
+    job_lock,
+    new_beside,
+    resolve_inside,
+    write_private,
+)
 from core.places import entry_names
 from core.profile.models import HEADER_KINDS, Fact, FactKind
 from core.profile.store import load_facts
@@ -332,10 +339,17 @@ def copy_out(job_id: str, to: Path | None = None) -> CopiedOut:
 
     `to` is a folder, or a file whose folder is meant; by default, the folder
     the resume was imported from. A draft that failed a gate, or whose PDF,
-    document or facts have changed since it was judged, is not copied.
+    document or facts have changed since it was judged, is not copied. A build of
+    the job that is running is waited for, except in a data home this process may
+    only read.
     """
     if not _JOB_ID.fullmatch(job_id):
         raise CopyError(f"no job is called {job_id!r}")
+    with job_lock(job_id, optional=True):
+        return _copy_out(job_id, to)
+
+
+def _copy_out(job_id: str, to: Path | None) -> CopiedOut:
     draft = resolve_inside(f"outputs/{job_id}/draft")
     outcomes, pdf_sha256, doc_sha256 = _record(draft / "report.json")
     to_fix = [

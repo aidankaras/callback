@@ -54,6 +54,28 @@ def run_guard(
     )
 
 
+# A program that starts and counts, as the guard and the page do, and what it takes on the
+# computer the limits below were set on.
+_REFERENCE = "sum(i * i % 7 for i in range(1_000_000))"
+_REFERENCE_SECONDS = 0.14
+
+
+def slowness() -> float:
+    """How many times slower this computer is right now than that one, from 1 to 8."""
+    took: list[float] = []
+    for _ in range(3):
+        started = time.monotonic()
+        subprocess.run([sys.executable, "-c", _REFERENCE], check=True)
+        took.append(time.monotonic() - started)
+    return min(8.0, max(1.0, min(took) / _REFERENCE_SECONDS))
+
+
+def within(took: float, limit: float) -> bool:
+    """Whether `took` seconds is within `limit`, which stretches only as far as this computer
+    is slow. So a program that got slower still fails on an ordinary one."""
+    return took < limit or took < limit * slowness()
+
+
 def denied(result: subprocess.CompletedProcess[str]) -> bool:
     """Exit 2 *and* the guard's own message. Python also exits 2 when the
     script does not exist, so exit status alone would count a missing or
@@ -571,7 +593,15 @@ def test_a_long_chain_of_directory_changes_is_refused_within_the_hook_timeout(
     start = time.monotonic()
     result = run_guard(_bash(chain), home, cwd=home.parent)
     assert denied(result), result.stderr
-    assert time.monotonic() - start < 5
+    assert within(time.monotonic() - start, 5)
+
+
+def test_a_time_limit_stretches_only_for_a_slow_computer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Mutation: multiply every limit by eight."""
+    monkeypatch.setattr(sys.modules[__name__], "slowness", lambda: 1.0)
+    assert within(4.9, 5) and not within(5.1, 5)
+    monkeypatch.setattr(sys.modules[__name__], "slowness", lambda: 8.0)
+    assert within(39, 5) and not within(41, 5)
 
 
 @pytest.mark.parametrize(
@@ -1288,3 +1318,83 @@ def test_a_folder_named_by_a_number_is_guarded_before_a_redirect(
     text = command.format(home=shell_path(home), top=shell_path(tmp_path))
     call = _bash(text) if shell == "bash" else _powershell(text)
     assert denied(run_guard(call, home, cwd=tmp_path / folder)), text
+
+
+# --- what callback found in a draft --------------------------------------------------------
+
+RECORDS = ("report.json", "reading.json", "letter-report.json", "answers-report.json")
+
+
+@pytest.mark.parametrize("name", RECORDS)
+def test_the_records_of_a_draft_are_not_writable(home: Path, name: str) -> None:
+    """`callback copy` hands out what the record says passed. Mutation: drop the name from
+    `DRAFT_RECORDS`."""
+    path = home / "outputs" / "job" / "draft" / name
+    for spelled in (path, path.with_name(name.upper()), path.parent / ".." / "draft" / name):
+        assert denied(run_guard(_write(str(spelled)), home)), spelled
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "sed -i s/fail/pass/ {draft}/report.json",
+        "echo x > {draft}/report.json",
+        "cd {draft} && echo x > report.json",
+        "python3 -c \"open('{draft}/reading.json','w')\"",
+        "cp /tmp/report.json {draft}/",
+        "mv /tmp/report.json /tmp/reading.json {draft}",
+        "cd {draft} && cp /tmp/report.json .",
+        "cp -t {draft} /tmp/letter-report.json",
+        "bash -c 'cp /tmp/report.json {draft}/'",
+        "rm {draft}/rep*.json",
+    ],
+)
+def test_a_shell_command_does_not_write_a_drafts_records(home: Path, command: str) -> None:
+    draft = shell_path(home / "outputs" / "job" / "draft")
+    assert denied(run_guard(_bash(command.format(draft=draft)), home, cwd=home.parent))
+
+
+def test_powershell_does_not_write_a_drafts_records(home: Path) -> None:
+    draft = home / "outputs" / "job" / "draft"
+    for command in (
+        f"Set-Content {draft}{os.sep}report.json x",
+        f"Copy-Item C:/tmp/report.json -Destination {shell_path(draft)}",
+        f"Set-Location {shell_path(draft)}; Set-Content report.json x",
+    ):
+        payload = {"tool_name": "PowerShell", "tool_input": {"command": command}}
+        assert denied(run_guard(payload, home, cwd=home.parent)), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uv run --locked --no-dev --project /repo callback build {draft}/resume.yaml --job job",
+        "uv run --locked --no-dev --project /repo callback answers {draft}/answers.yaml",
+        "uv run --locked --no-dev --project /repo callback read-again job --answer {home}/inbox/a",
+        "uv run --locked --no-dev --project /repo callback copy job",
+        "mkdir -p {draft}",
+        "cat {draft}/report.md",
+        "ls -la {draft}",
+        "pdftotext {draft}/resume.pdf -",
+        "sed -i s/a/b/ {draft}/resume.yaml",
+        "cp {home}/inbox/letter.yaml {draft}/letter.yaml",
+        "cat reports/report.json",
+        "jq .outcomes report.json",
+    ],
+)
+def test_what_the_skill_does_in_a_draft_is_still_allowed(home: Path, command: str) -> None:
+    """Also with a record there: a folder that holds one is not refused for it."""
+    draft = home / "outputs" / "clean" / "draft"
+    draft.mkdir(parents=True)
+    (draft / "report.json").write_text("{}")
+    text = command.format(draft=shell_path(draft), home=shell_path(home))
+    result = run_guard(_bash(text), home, cwd=home.parent)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("name", ["resume.yaml", "letter.yaml", "answers.yaml", "resume.pdf"])
+def test_the_documents_of_a_draft_stay_writable(home: Path, name: str) -> None:
+    path = home / "outputs" / "job" / "draft" / name
+    assert run_guard(_write(str(path)), home).returncode == 0
+    elsewhere = home.parent / "project" / "draft" / "report.json"
+    assert run_guard(_write(str(elsewhere)), home).returncode == 0

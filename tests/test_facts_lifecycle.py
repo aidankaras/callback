@@ -439,3 +439,63 @@ def test_a_rejected_fact_names_its_schema_fields_but_not_the_files_own_keys(
     reason = rejected[0][1]
     assert "numbers.<key>" in reason, reason  # premise: it is the numbers label that failed
     assert private not in reason and "Acme" not in reason, reason
+
+
+def test_a_job_put_in_anothers_place_shows_the_lines_already_confirmed_under_it(
+    tmp_path: Path,
+) -> None:
+    """The line was confirmed under the clerk's job; confirming the engineer's would let a
+    bullet there cite it. Mutation: print only what is asked about."""
+
+    def job(title: str, employer: str) -> dict[str, object]:
+        body = _draft("job", f"{title}, {employer}", title=title, organization=employer)
+        return {**body, "kind": "experience"}
+
+    line = _draft("saved", "Saved $40,000 a year", parent="job")
+    skill = _draft("other", "Kept the books", parent="elsewhere")
+    add_from_file(_file(tmp_path, [job("Clerk", "Tiny Shop"), line, skill]))
+    first = _Asked("y\ny\n")
+    assert confirm(["saved", "other"], open_tty=first) == ["saved", "other"]
+    assert "already confirmed" not in first.shown.getvalue().casefold()
+
+    replaced = _file(tmp_path, [job("Data Engineer", "Google")])
+    assert add_from_file(replaced, replace=True) == (["job"], [])
+    asked = _Asked("n\n")
+    assert confirm([], open_tty=asked) == []
+
+    shown = asked.shown.getvalue()
+    assert "Already confirmed, and filed under this job:\n    - Saved $40,000 a year\n" in shown
+    assert "If one of them does not belong to this job, answer n." in shown
+    assert "Kept the books" not in shown
+    assert load_facts()["job"].declined_on is not None
+
+
+def test_a_line_moved_to_another_job_shows_what_is_confirmed_under_it(tmp_path: Path) -> None:
+    """A line can hold lines of its own, and be replaced by one filed under another job."""
+    google = _draft("google", "Google", organization="Google", kind="experience")
+    middle = _draft("middle", "Ran the shop's books", parent="shop")
+    under = _draft("under", "Saved $40,000 a year", parent="middle")
+    add_from_file(_file(tmp_path, [google, middle, under]))
+    confirm(["google", "under"], open_tty=_Asked("y\ny\n"))
+    moved = _draft("middle", "Ran the ad budget", parent="google")
+    new = _draft("new", "Wrote the runbook", parent="google")
+    add_from_file(_file(tmp_path, [new, moved]), replace=True)
+
+    asked = _Asked("y\n")
+    assert confirm([], open_tty=asked) == ["middle", "new"]
+
+    shown = asked.shown.getvalue()
+    assert "filed under this line:\n    - Saved $40,000 a year\n" in shown
+    assert "If one of them does not belong to this line, type 1." in shown
+
+
+def test_a_file_of_facts_nested_too_deeply_is_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    deep = tmp_path / "deep.yaml"
+    deep.write_text("[" * 5000, encoding="utf-8")
+    assert main(["facts", "add", str(deep)]) == 3
+    assert "nested too deeply" in capsys.readouterr().err
+    _three(tmp_path)
+    assert main(["build", str(deep), "--job", "acme"]) == 3
+    assert "nested too deeply" in capsys.readouterr().err

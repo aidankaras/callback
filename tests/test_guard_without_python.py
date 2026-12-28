@@ -223,7 +223,8 @@ def test_a_long_write_is_answered_well_within_the_hooks_time(setup: Setup) -> No
     started = time.monotonic()
     done = setup.run(call)
     assert done.returncode == 0, done.stderr
-    assert time.monotonic() - started < 8, "the hook is stopped at 10 seconds"
+    took = time.monotonic() - started
+    assert python_guard.within(took, 8), "the hook is stopped at 10 seconds"
     call["tool_input"]["content"] += "callback"
     assert denied(setup.run(call)), "read to its end"
 

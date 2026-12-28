@@ -22,6 +22,11 @@ from pydantic import ValidationError
 from pydantic_core import ErrorDetails
 
 
+class RecordMended(UserWarning):
+    """Something callback stored was out of order and is read as it must have been. The
+    command line prints it; the message says what was put right."""
+
+
 def validation_problems(exc: ValidationError) -> str:
     """Each error as `location: message`, without the input it rejected.
 
@@ -45,7 +50,8 @@ def load_yaml(text: str, loader: type[yaml.SafeLoader] = yaml.SafeLoader) -> Any
     """`text` parsed as YAML; every way that can fail is a `yaml.YAMLError`.
 
     PyYAML builds a date from anything shaped like one, so an unquoted
-    `2024-02-30` escapes it as a bare `ValueError`.
+    `2024-02-30` escapes it as a bare `ValueError`. It reads nested lists by
+    calling itself, so thousands of them escape as a `RecursionError`.
     """
     try:
         return yaml.load(text, Loader=loader)  # a SafeLoader, by the parameter's type
@@ -53,6 +59,11 @@ def load_yaml(text: str, loader: type[yaml.SafeLoader] = yaml.SafeLoader) -> Any
         raise yaml.MarkedYAMLError(
             problem="it holds a date or number that does not exist, such as 2024-02-30"
         ) from exc
+    except RecursionError:
+        # Without its cause: that is a traceback a thousand calls long.
+        raise yaml.MarkedYAMLError(
+            problem="it has lists or brackets nested too deeply to read"
+        ) from None
 
 
 def yaml_problem(exc: yaml.YAMLError) -> str:

@@ -16,6 +16,10 @@ chain, so the entry count and last hash are also kept in a signed
 `ledger.head`, which catches entries removed from the end. Restoring an
 earlier copy of both files together is not caught.
 
+The ledger is written first and the head after it, so a write that fails between
+the two leaves the head one signed entry behind. That much is accepted, and the
+next write brings the head up to date before it adds anything.
+
 This shows tampering, it does not prevent it, and anyone who can read the key
 can forge a signature.
 """
@@ -26,11 +30,23 @@ import hashlib
 import hmac
 import json
 import secrets
+import shutil
+from collections.abc import Generator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import cast
 
-from core.paths import resolve_inside, write_private, write_private_bytes
+from core.paths import (
+    discard_dir,
+    job_lock,
+    locked,
+    patient,
+    resolve_inside,
+    staging_dir,
+    write_private,
+    write_private_bytes,
+)
 
 KEY_FILE = ".key"
 LEDGER_FILE = "ledger.log"
@@ -77,13 +93,44 @@ def _sealed_jobs() -> list[str]:
     return sorted(d.parent.name for d in outputs.glob("*/final") if (d / "manifest.json").exists())
 
 
+@contextmanager
+def record_lock() -> Generator[None]:
+    """Hold the application record and the ledger from reading them to saving them."""
+    with locked("applications", "your application record"):
+        yield
+
+
 def record_event(event: dict[str, object]) -> None:
     """Append `event` to the hash-chained ledger."""
     _append_ledger(event)
 
 
-def _check_appendable() -> None:
-    """Refuse to extend a ledger that no longer verifies.
+def signed_events(job_id: str) -> list[dict[str, object]]:
+    """The ledger's entries about one job, oldest first; `FinalizeError` if any part of the
+    ledger does not verify."""
+    return [e for e in _check_appendable() if e.get("job_id") == job_id]
+
+
+def moment(event: dict[str, object]) -> datetime | None:
+    """When a ledger entry says it was made, if it does."""
+    try:
+        at = datetime.fromisoformat(str(event.get("at")))
+    except ValueError:
+        return None
+    return at if at.tzinfo is not None else None
+
+
+def not_before(job_id: str, now: datetime) -> datetime:
+    """The later of `now` and the last time the ledger gives for the job.
+
+    `now` was read before the lock was waited for, and a clock can be set back, so what is
+    recorded next would else seem to come before what it follows. Held to one job: a clock
+    that ran ahead once does not date everything after it."""
+    return max([now, *(at for e in signed_events(job_id) if (at := moment(e)) is not None)])
+
+
+def _check_appendable() -> list[dict[str, object]]:
+    """The ledger's entries, once it is known to verify; one that doesn't is refused.
 
     Appending writes a new head from the ledger as it stands, so appending to
     a chain cut short would sign the shortened chain and erase the only
@@ -94,7 +141,7 @@ def _check_appendable() -> None:
     path = resolve_inside(LEDGER_FILE)
     has_entries = path.exists() and bool(path.read_text(encoding="utf-8").strip())
     if not has_entries and not resolve_inside(HEAD_FILE).exists():
-        return
+        return []
     key = _key()
     if key is None:
         raise FinalizeError(
@@ -109,10 +156,20 @@ def _check_appendable() -> None:
             f"the ledger does not verify ({problems[0]}); nothing was recorded. "
             "Run `callback verify` and restore the ledger before recording more"
         )
+    return entries
 
 
 def _append_ledger(event: dict[str, object]) -> None:
-    _check_appendable()
+    with record_lock():
+        entries = _check_appendable()
+        if entries:
+            # Before the new entry: were the head behind and this write to fail as well, it
+            # would be two entries behind, which reads as a ledger someone added to.
+            _write_head(len(entries), entries[-1]["entry_sha256"])
+        _write_entry(event)
+
+
+def _write_entry(event: dict[str, object]) -> None:
     path = resolve_inside(LEDGER_FILE)
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     previous = json.loads(lines[-1])["entry_sha256"] if lines else _GENESIS
@@ -124,7 +181,11 @@ def _append_ledger(event: dict[str, object]) -> None:
         path.chmod(0o600)
     write_private(path, "\n".join([*lines, json.dumps(entry, sort_keys=True)]) + "\n")
     path.chmod(0o400)
-    head_body: dict[str, object] = {"count": len(lines) + 1, "entry_sha256": entry["entry_sha256"]}
+    _write_head(len(lines) + 1, entry["entry_sha256"])
+
+
+def _write_head(count: int, last: object) -> None:
+    head_body: dict[str, object] = {"count": count, "entry_sha256": last}
     head = resolve_inside(HEAD_FILE)
     if head.exists():
         head.chmod(0o600)
@@ -152,6 +213,10 @@ def _head_problems(key: bytes, entries: list[dict[str, object]]) -> list[str]:
     mac = body.pop("mac", None)
     if not isinstance(mac, str) or not hmac.compare_digest(mac, _mac(key, body)):
         return ["the ledger head was not written with this data home's key"]
+    # One entry past the head, signed with this key like the rest: its write came through
+    # and the head's did not.
+    if len(entries) > 1 and body.get("count") == len(entries) - 1:
+        entries = entries[:-1]
     last = entries[-1].get("entry_sha256") if entries else None
     if body.get("count") != len(entries) or body.get("entry_sha256") != last:
         return [
@@ -175,10 +240,18 @@ def _verdicts(report: object) -> dict[str, object]:
 
 
 def finalize(job_id: str, *, now: datetime, accept_warnings: bool = False) -> Path:
-    """Seal the job's gated draft into `final/` and record it in the ledger."""
+    """Seal the job's gated draft into `final/` and record it in the ledger.
+
+    The seal is made beside `final/` and moved there once it is whole and recorded, so one
+    that failed can simply be made again."""
+    with job_lock(job_id), record_lock():
+        return _seal(job_id, now=now, accept_warnings=accept_warnings)
+
+
+def _seal(job_id: str, *, now: datetime, accept_warnings: bool) -> Path:
     draft = resolve_inside(f"outputs/{job_id}/draft")
     final = resolve_inside(f"outputs/{job_id}/final")
-    if final.exists():
+    if final.exists() and not _left_unfinished(job_id, final):
         raise FinalizeError(f"{job_id!r} is already sealed; a sealed document is never rewritten")
     try:
         data = {name: (draft / name).read_bytes() for name in SEALED_FILES}
@@ -204,9 +277,8 @@ def finalize(job_id: str, *, now: datetime, accept_warnings: bool = False) -> Pa
         raise FinalizeError(
             "the facts have changed since this draft was built: rebuild before sealing"
         )
-    # Before `final/` exists: a seal the ledger then refused would be a sealed
-    # document with no entry, which `verify_ledger` reports as tampering.
-    _check_appendable()
+    # A ledger that can't take the entry refuses the seal here, before anything is written.
+    now = not_before(job_id, now)
     body: dict[str, object] = {
         "job_id": job_id,
         "sealed_at": now.isoformat(),
@@ -216,21 +288,48 @@ def finalize(job_id: str, *, now: datetime, accept_warnings: bool = False) -> Pa
     }
     manifest = {**body, "signature": _sign(body)}
 
-    final.mkdir(mode=0o700)
-    for name, content in data.items():
-        write_private_bytes(final / name, content)
-    write_private(final / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-    for item in final.iterdir():
-        item.chmod(0o444)
-    _append_ledger(
-        {
-            "event": "finalize",
-            "job_id": job_id,
-            "at": now.isoformat(),
-            "manifest": manifest["signature"],
-        }
-    )
+    staging = staging_dir(draft.parent)
+    try:
+        for name, content in data.items():
+            write_private_bytes(staging / name, content)
+        write_private(
+            staging / "manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+        )
+        for item in staging.iterdir():
+            item.chmod(0o444)
+        if final.exists():
+            shutil.rmtree(final)
+        # The ledger first: an entry whose seal then failed to move is harmless, where a sealed
+        # document with no entry is what `verify_ledger` reports as tampering.
+        _append_ledger(
+            {
+                "event": "finalize",
+                "job_id": job_id,
+                "at": now.isoformat(),
+                "manifest": manifest["signature"],
+            }
+        )
+        patient(lambda: staging.rename(final))
+    except BaseException:
+        discard_dir(staging)
+        raise
+    # What a seal that was killed left; only a seal's folder holds a manifest.
+    for left in final.parent.glob(".staging.*"):
+        if (left / "manifest.json").exists():
+            discard_dir(left)
     return final
+
+
+def _left_unfinished(job_id: str, final: Path) -> bool:
+    """Whether `final` is what an earlier version left when a seal failed halfway: some of the
+    files, no manifest, and no entry in a ledger that is otherwise in order."""
+    if final.is_symlink() or not final.is_dir():
+        return False
+    if not {p.name for p in final.iterdir()} <= set(SEALED_FILES):
+        return False
+    return all(
+        e.get("event") != "finalize" or e.get("job_id") != job_id for e in _check_appendable()
+    )
 
 
 def verify(job_id: str) -> list[str]:

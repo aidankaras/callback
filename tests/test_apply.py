@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import yaml
 
 from core.apply import (
     ApplyError,
@@ -13,11 +17,13 @@ from core.apply import (
     apply,
     load_applications,
     record_outcome,
+    restore_packet,
     same_url,
     void_application,
 )
+from core.finalize import record_event, verify_ledger
 from core.paths import ensure_home
-from tests._platform import expected_mode, mode_of
+from tests._platform import WINDOWS, expected_mode, mode_of
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 
@@ -520,3 +526,275 @@ def test_a_route_fragment_tells_postings_apart(a: str, b: str, same: bool) -> No
     """A single-page board routes by fragment, so `#/job/123` and `#/job/456`
     are two postings, while an anchor (`#apply`) is still the same page."""
     assert same_url(a, b) is same
+
+
+# --- a refresh that cannot finish ---------------------------------------------------------
+
+
+def _all_of(home: Path) -> dict[str, bytes]:
+    """The record, the ledger and every job's documents. The locks hold nothing."""
+    return {
+        p.relative_to(home).as_posix(): p.read_bytes()
+        for p in home.rglob("*")
+        if p.is_file() and p.suffix != ".lock"
+    }
+
+
+def _rebuilt(home: Path, job: str) -> bytes:
+    draft = home / "outputs" / job / "draft"
+    pdf = b"%PDF-1.7 a better resume"
+    (draft / "resume.pdf").write_bytes(pdf)
+    record = json.loads((draft / "report.json").read_text())
+    record["pdf_sha256"] = hashlib.sha256(pdf).hexdigest()
+    (draft / "report.json").write_text(json.dumps(record))
+    return pdf
+
+
+def test_a_refresh_with_the_old_pdf_open_changes_all_or_nothing(home: Path) -> None:
+    """Windows moves no folder with an open file in it; the other systems do. Mutation: save
+    the record before the old packet is moved -- the record names a packet that is not there."""
+    _built(home, "acme-ml")
+    packet = apply(_target(), now=NOW)
+    better = _rebuilt(home, "acme-ml")
+    before = _all_of(home)
+    later = NOW + timedelta(hours=1)
+
+    with (packet / "resume.pdf").open("rb"):
+        if WINDOWS:
+            with pytest.raises(ApplyError, match=r"resume\.pdf is open in another program"):
+                apply(_target(), now=later, refresh=True)
+            assert _all_of(home) == before
+        else:
+            apply(_target(), now=later, refresh=True)
+    if WINDOWS:
+        apply(_target(), now=later, refresh=True)
+
+    assert (packet / "resume.pdf").read_bytes() == better
+    assert load_applications()[0].resume_sha256 == hashlib.sha256(better).hexdigest()
+    assert sorted(p.name for p in packet.parent.iterdir()) == ["draft", "packet"]
+
+
+@pytest.mark.parametrize("step", ["_save", "record_event", "move"])
+def test_a_refresh_that_fails_leaves_the_old_packet_and_record(
+    home: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    import core.apply
+
+    _built(home, "acme-ml")
+    packet = apply(_target(), now=NOW)
+    _rebuilt(home, "acme-ml")
+    old = {p.name: p.read_bytes() for p in packet.iterdir()}
+    record = (home / "applications.yaml").read_bytes()
+    real_rename = Path.rename
+
+    def fail(*_: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    def rename(path: Path, to: Path) -> Path:
+        if path.name.startswith(".staging"):
+            fail()
+        return real_rename(path, to)
+
+    with monkeypatch.context() as broken:
+        if step == "move":
+            broken.setattr(Path, "rename", rename)
+        else:
+            broken.setattr(core.apply, step, fail)
+        with pytest.raises((OSError, ApplyError), match="No space left"):
+            apply(_target(), now=NOW + timedelta(hours=1), refresh=True)
+
+    assert {p.name: p.read_bytes() for p in packet.iterdir()} == old
+    assert (home / "applications.yaml").read_bytes() == record
+    assert sorted(p.name for p in packet.parent.iterdir()) == ["draft", "packet"]
+
+
+def test_a_record_nested_too_deeply_is_named(home: Path) -> None:
+    (home / "applications.yaml").write_text("[" * 5000, encoding="utf-8")
+    with pytest.raises(ApplyError, match="nested too deeply"):
+        load_applications()
+
+
+# --- times, when a clock was set back or a lock was waited for ---------------------------
+
+
+def _ledger(home: Path) -> list[dict[str, str]]:
+    return [json.loads(line) for line in (home / "ledger.log").read_text().splitlines()]
+
+
+def test_a_clock_set_back_leaves_a_record_in_order(home: Path) -> None:
+    """Mutation: use `now` as it came in `_apply`, `_void` or `record_outcome` -- fails."""
+    _built(home, "acme-ml")
+    apply(_target(), now=NOW)
+    earlier = NOW - timedelta(seconds=5)
+    apply(_target(), now=earlier, refresh=True)
+    record_outcome("acme-ml", "withdrew", now=earlier)
+
+    (application,) = load_applications()
+    assert [s.at for s in application.sent] == [NOW, NOW]
+    assert [o.occurred_at for o in application.outcomes] == [NOW]
+    void_application("acme-ml", now=earlier)
+    assert [e["at"] for e in _ledger(home)] == [NOW.isoformat()] * 3
+
+
+def test_an_application_from_before_sends_were_kept_can_be_refreshed_early(home: Path) -> None:
+    """Its first packet is unknown, so a refresh must not take the application's own time.
+    Mutation: use that time -- the outcome recorded without a send makes it unreadable."""
+    _built(home, "acme-ml")
+    apply(_target(), now=NOW)
+    body = yaml.safe_load((home / "applications.yaml").read_text())
+    body[0]["sent"] = []
+    body[0]["outcomes"] = [{"kind": "viewed", "occurred_at": NOW.isoformat()}]
+    (home / "applications.yaml").write_text(yaml.safe_dump(body))
+    apply(_target(), now=NOW - timedelta(days=1), refresh=True)
+    assert load_applications()[0].sent[0].at > NOW
+
+
+def test_a_change_that_would_make_the_record_unreadable_is_not_written(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Mutation: save it unread, or sign it first."""
+    import core.apply
+
+    _built(home, "acme-ml")
+    apply(_target(), now=NOW)
+    before = _all_of(home)
+
+    def as_given(_: object, now: datetime) -> datetime:
+        return now
+
+    monkeypatch.setattr(core.apply, "_after", as_given)
+    with pytest.raises(ApplyError, match="cannot be read"):
+        apply(_target(), now=NOW - timedelta(hours=1), refresh=True)
+    assert _all_of(home) == before
+
+
+def _out_of_order(home: Path) -> Path:
+    """A record as an earlier version left it: three signed sends, the last one dated before
+    the second. The interview was heard of after the second."""
+    _built(home, "acme-ml")
+    apply(_target(), now=NOW)
+    path = home / "applications.yaml"
+    body = yaml.safe_load(path.read_text())
+    (first,) = body[0]["sent"]
+    for minutes in (60, 30):
+        at = (NOW + timedelta(minutes=minutes)).isoformat()
+        body[0]["sent"].append({**first, "at": at})
+        hashes = {k: v for k, v in first.items() if k.endswith("_sha256")}
+        record_event({"event": "refresh", "job_id": "acme-ml", "at": at, **hashes})
+    body[0]["outcomes"] = [{"kind": "interview", "occurred_at": at, "sent_index": 1}]
+    path.write_text(yaml.safe_dump(body))
+    return path
+
+
+def test_a_record_with_only_its_times_out_of_order_opens_and_says_so(
+    home: Path, capsys: pytest.CaptureFixture[str], recwarn: pytest.WarningsRecorder
+) -> None:
+    from core.cli import main
+
+    path = _out_of_order(home)
+    broken = path.read_bytes()
+    assert main(["applications"]) == 0
+    said = capsys.readouterr().err
+    assert said.count("the times of the packets for 'acme-ml' were out of order") == 1
+    assert path.read_bytes() == broken, "reading writes nothing"
+
+    apply(_target(), now=NOW + timedelta(hours=2), refresh=True)
+    recwarn.clear()
+    (application,) = load_applications()
+    assert not recwarn.list, "the next change saved it put right"
+    hour = NOW + timedelta(hours=1)
+    assert [s.at for s in application.sent] == [NOW, hour, hour, NOW + timedelta(hours=2)]
+    assert [o.sent_index for o in application.outcomes] == [1]
+    assert verify_ledger() == []
+
+
+@pytest.mark.parametrize("sends", [1, 3])
+def test_an_application_date_moved_by_hand_is_not_mended(home: Path, sends: int) -> None:
+    """The ledger has the application itself at the first send's time, so that send isn't late.
+    Mutation: move the sends to after whatever date stands there -- the record opens."""
+    path = _out_of_order(home)
+    body = yaml.safe_load(path.read_text())
+    del body[0]["sent"][sends:]
+    if sends == 1:
+        body[0]["outcomes"] = []
+    body[0]["submitted_at"] = (NOW + timedelta(hours=3)).isoformat()
+    path.write_text(yaml.safe_dump(body))
+    with pytest.raises(ApplyError, match="none before the application"):
+        load_applications()
+
+
+@pytest.mark.parametrize("wrong", ["hash", "time", "order", "outcome", "ledger", "unsigned"])
+def test_a_record_with_anything_else_wrong_stays_refused(home: Path, wrong: str) -> None:
+    """Mutation: mend whatever a new order makes valid -- a file changed by hand opens."""
+    path = _out_of_order(home)
+    body = yaml.safe_load(path.read_text())
+    sent = body[0]["sent"]
+    if wrong == "hash":
+        sent[1]["resume_sha256"] = "f" * 64
+    elif wrong == "time":
+        sent[2]["at"] = (NOW + timedelta(minutes=20)).isoformat()
+    elif wrong == "order":
+        sent[0], sent[1] = sent[1], sent[0]
+    elif wrong == "outcome":
+        body[0]["outcomes"][0]["sent_index"] = 7
+    elif wrong == "unsigned":
+        (home / ".key").unlink()
+    else:
+        ledger = home / "ledger.log"
+        ledger.chmod(0o600)
+        ledger.write_text(ledger.read_text().replace("refresh", "Refresh"))
+    path.write_text(yaml.safe_dump(body))
+    with pytest.raises(ApplyError, match="not a readable application record"):
+        load_applications()
+
+
+# --- a refresh that was killed ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("step", "new"),
+    [
+        ("core.apply._save = stop", False),
+        ("Path.rename = lambda s, to: stop() if s.name.startswith('.st') else rename(s, to)", True),
+        ("core.apply._clear_leftovers = stop", True),
+    ],
+)
+def test_a_refresh_that_was_killed_leaves_a_packet_to_find(
+    home: Path, step: str, new: bool
+) -> None:
+    """The packet put back is the one the record names. Mutation: put the old one back
+    whatever was recorded, or leave what the killed process made."""
+    from core.cli import main
+
+    _built(home, "acme-ml")
+    packet = apply(_target(), now=NOW)
+    old = (packet / "resume.pdf").read_bytes()
+    better = _rebuilt(home, "acme-ml")
+    code = f"""
+import os, core.apply
+from datetime import UTC, datetime
+from pathlib import Path
+rename = Path.rename
+def stop(*_): os._exit(9)
+{step}
+core.apply.apply(core.apply.Target.model_validate({_target().model_dump()!r}),
+    now=datetime(2026, 10, 1, 16, tzinfo=UTC), refresh=True)
+"""
+    repo = Path(__file__).resolve().parents[1]
+    killed = subprocess.run(
+        [sys.executable, "-c", code], cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}
+    )
+    assert killed.returncode == 9
+    assert len(list(packet.parent.iterdir())) > (2 if packet.exists() else 1), "premise"
+
+    restore_packet("acme-ml")
+    assert (packet / "resume.pdf").read_bytes() == (better if new else old)
+    assert (
+        load_applications()[0].resume_sha256 == hashlib.sha256(better if new else old).hexdigest()
+    )
+    if new:
+        assert main(["interview", "acme-ml"]) == 0
+
+    apply(_target(), now=NOW + timedelta(hours=2), refresh=True)
+    left = {p.name for p in packet.parent.iterdir()} - {"interview"}
+    assert left == {"draft", "packet"}

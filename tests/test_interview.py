@@ -78,6 +78,24 @@ def test_a_packet_changed_since_applying_is_refused(applied: Path) -> None:
         prepare("acme-ml")
 
 
+def test_a_packet_that_a_killed_refresh_moved_aside_is_put_back_first(applied: Path) -> None:
+    """The MCP tool calls `prepare` and nothing before it. Mutation: read the packet as it
+    lies -- it is said to have changed, or to be missing."""
+    packet = applied / "outputs" / "acme-ml" / "packet"
+    packet.rename(packet.with_name(".packet.0123456789abcdef"))
+    assert "What you sent" in prepare("acme-ml").read_text(encoding="utf-8")
+    assert [p.name for p in packet.parent.glob("*packet*")] == ["packet"]
+
+
+def test_a_packet_that_cannot_be_put_back_is_an_interview_error(applied: Path) -> None:
+    """Mutation: let `ApplyError` through, which nobody who prepares a pack looks for."""
+    packet = applied / "outputs" / "acme-ml" / "packet"
+    packet.rename(packet.with_name(".packet.0123456789abcdef"))
+    (applied / "applications.yaml").write_text("- not an application\n", encoding="utf-8")
+    with pytest.raises(InterviewError, match="not a readable application record"):
+        prepare("acme-ml")
+
+
 def test_a_draft_that_no_longer_matches_what_was_sent_is_not_used_for_stories(
     applied: Path,
 ) -> None:

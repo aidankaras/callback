@@ -10,7 +10,9 @@ can later back must be visible before it is answered about. A bullet may rest
 on a fact's text, its figures, the names it lists, its dates, its header
 fields, what it is filed under, and a value worked out from its figures, so
 `fact_lines` prints each of those the fact carries. A field is left out only
-where the same words already stand on the line above it.
+where the same words already stand on the line above it. Lines confirmed
+earlier and filed under a fact come with it: a bullet under that job can cite
+them once the job is confirmed, so they are printed too, marked as confirmed.
 """
 
 from __future__ import annotations
@@ -195,6 +197,36 @@ def _entry_of(fact: Fact, facts: Mapping[str, Fact]) -> Fact | None:
     return next((f for f in above if f.kind in HEADER_KINDS), None)
 
 
+def confirmed_under(fact: Fact, facts: Mapping[str, Fact]) -> list[Fact]:
+    """The confirmed facts filed under `fact`, at any depth, in the order they are stored.
+
+    Confirming `fact` puts them under whatever it now says. A draft can be replaced, so that
+    may be another job than the one they were confirmed under."""
+    return [
+        f
+        for f in facts.values()
+        if f.id != fact.id and f.selectable() and fact.id in lineage(f.id, facts)
+    ]
+
+
+def _taken_along(group: Group, facts: Mapping[str, Fact], entry: Fact | None) -> list[str]:
+    """The lines confirmed earlier that a yes to `group` puts under one of its facts."""
+    lines: list[str] = []
+    for n, above in enumerate(group.facts, 1):
+        found = confirmed_under(above, facts)
+        if not found:
+            continue
+        noun = _NOUN.get(above.kind, "line")
+        lines.append(f"  Already confirmed, and filed under this {noun}:")
+        for fact in found:
+            first, *rest = fact_lines(fact, facts, under=entry)
+            lines.append(f"    - {first}")
+            lines += [f"       {line}" for line in rest]
+        wrong = f"type {n}" if len(group.facts) > 1 else "answer n"
+        lines.append(f"  If one of them does not belong to this {noun}, {wrong}.")
+    return lines
+
+
 def _context(entry: Fact) -> str:
     if entry.retired_on is not None:
         return "You took this one out of use."
@@ -267,4 +299,5 @@ def group_text(group: Group, facts: Mapping[str, Fact], *, position: str) -> str
         first, *rest = fact_lines(fact, facts, under=entry)
         lines.append(f"  {n}. {first}" if several else f"  {first}")
         lines += [f"       {line}" for line in rest]
+    lines += _taken_along(group, facts, entry)
     return "\n".join(lines) + "\n"

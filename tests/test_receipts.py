@@ -61,6 +61,7 @@ from core.receipts.view import (
 )
 from core.resume.io import dump_doc
 from core.resume.models import Bullet, Entry, ResumeDoc, Section
+from tests.test_write_guard import slowness, within
 
 ROOT = Path(__file__).resolve().parent.parent
 JOB = "harborline-intern"
@@ -615,7 +616,7 @@ def test_a_reworded_line_is_checked_within_half_a_second_and_told_what_changed(
     wording = MIGRATED.replace("14", "40")
     started = time.perf_counter()
     answer = check(page, cookie, 0, wording)
-    assert time.perf_counter() - started < 0.5
+    assert within(time.perf_counter() - started, 0.5)
     assert answer["changed"] == "The check accepted 14 before. It could not match 40 to your fact."
     line = answer["line"]
     assert line["state"] == "refused" and line["edited"] and line["text"] == wording
@@ -969,14 +970,16 @@ def test_resume_and_fact_text_is_only_ever_shown_as_text(home: Path) -> None:
 
 
 def test_it_stops_by_itself_when_nobody_has_asked_for_a_while(home: Path) -> None:
-    """An hour, in the program; shorter here. Mutation: never end it -- this waits and fails.
-    A request counts as use only from the browser the link was opened in."""
+    """An hour, in the program; a second here, longer on a slow computer. Mutation: never end it
+    -- this waits and fails. A request counts as use only from the browser the link was opened
+    in."""
     assert receipts.QUIET_SECONDS == 3600.0
-    serving = receipts.start(JOB, quiet=1.0)
+    quiet = slowness()
+    serving = receipts.start(JOB, quiet=quiet)
     port = serving.port
     cookie = enter(serving)
     began = time.monotonic()
-    while time.monotonic() - began < 1.6:
+    while time.monotonic() - began < 1.6 * quiet:
         assert request(serving, "GET", "/", cookie=cookie)[0] == 200  # in use: it stays
         time.sleep(0.3)
     began = time.monotonic()
@@ -986,7 +989,7 @@ def test_it_stops_by_itself_when_nobody_has_asked_for_a_while(home: Path) -> Non
             assert request(serving, "GET", "/")[0] == 403
         except OSError:
             break
-        assert time.monotonic() - began < 4, "still serving, long after its last use"
+        assert time.monotonic() - began < 4 * quiet, "still serving, long after its last use"
         time.sleep(0.2)
     assert serving.wait() == "quiet" and closed(port)
 

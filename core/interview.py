@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pdfplumber
 
-from core.apply import Application, ApplyError, load_applications
-from core.paths import private_dir, resolve_inside, write_private
+from core.apply import Application, ApplyError, load_applications, restore_packet
+from core.paths import OutsideHomeError, private_dir, resolve_inside, write_private
 from core.profile.store import StoreError, load_facts
 from core.resume.io import DocumentError, parse_doc
 
@@ -55,6 +55,10 @@ def _pdf_text(path: Path) -> str:
 
 def prepare(job_id: str) -> Path:
     """Write `outputs/<job>/interview/prep.md` and return its path."""
+    try:
+        restore_packet(job_id)
+    except (ApplyError, OutsideHomeError) as exc:
+        raise InterviewError(str(exc)) from exc
     application = _application(job_id)
     job = resolve_inside(f"outputs/{job_id}")
     packet, draft = job / "packet", job / "draft"

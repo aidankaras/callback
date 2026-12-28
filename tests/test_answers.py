@@ -233,3 +233,44 @@ def test_answers_record_the_hash_taken_before_their_facts_were_loaded(
     _, out_dir = build_answers(source, FACTS, "hash-taken-before-loading")
     record = json.loads((out_dir / "answers-report.json").read_text())
     assert record["facts_sha256"] == "hash-taken-before-loading"
+
+
+def test_refused_answers_say_so_in_their_first_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The file is made to be pasted from. Mutation: write the text alone."""
+    import hashlib
+    import json
+
+    import yaml
+
+    from core.cli import main
+
+    home, source = _answers_file(tmp_path, monkeypatch)
+    body = yaml.safe_load(source.read_text(encoding="utf-8"))
+    del body["brief"]
+    source.write_text(yaml.safe_dump(body), encoding="utf-8")
+    draft = home / "outputs" / "acme-ml-intern" / "draft"
+    assert main(["answers", str(source)]) == 0
+    assert (draft / "answers.md").read_text(encoding="utf-8").startswith("# ")
+
+    body["answers"][0]["sentences"][1]["text"] = "I saved 900 lives."
+    source.write_text(yaml.safe_dump(body), encoding="utf-8")
+    assert main(["answers", str(source)]) == 2
+
+    written = (draft / "answers.md").read_bytes()
+    first = written.decode().splitlines()[0]
+    assert "refused" in first and "do not paste" in first
+    record = json.loads((draft / "answers-report.json").read_text(encoding="utf-8"))
+    assert record["sha256"] == hashlib.sha256(written).hexdigest()
+
+
+def test_answers_nested_too_deeply_are_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from core.cli import main
+
+    _, source = _answers_file(tmp_path, monkeypatch)
+    source.write_text("[" * 5000, encoding="utf-8")
+    assert main(["answers", str(source)]) == 3
+    assert "nested too deeply" in capsys.readouterr().err

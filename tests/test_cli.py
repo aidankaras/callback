@@ -196,3 +196,35 @@ def test_no_damaged_store_echoes_what_it_holds(
     assert out.returncode == 3, out.stderr
     assert out.stderr.startswith("callback: ")
     assert "Private" not in out.stderr
+
+
+@pytest.mark.parametrize(
+    ("command", "file"),
+    [
+        (["letter", "{file}"], "letter.yaml"),
+        (["outreach", "{file}"], "outreach.yaml"),
+        (["brief", "show", "ml"], "briefs/ml.yaml"),
+        (["brief", "check", "ml"], "briefs/ml.yaml"),
+        (["notes", "list"], "notes.yaml"),
+        (["profile"], "profile.yaml"),
+        (["targets", "list"], "targets.yaml"),
+        (["watch"], "criteria.yaml"),
+        (["triage"], "profile.yaml"),
+    ],
+)
+def test_a_file_nested_too_deeply_is_refused_in_words(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: list[str],
+    file: str,
+) -> None:
+    """Mutation: let the `RecursionError` out of `load_yaml` -- a traceback each time."""
+    from core.cli import main
+    from core.paths import ensure_home
+
+    monkeypatch.setenv("CALLBACK_HOME", str(tmp_path / "cb"))
+    deep = ensure_home() / file
+    deep.write_text("[" * 5000, encoding="utf-8")
+    assert main([part.format(file=deep) for part in command]) == 3
+    assert "nested too deeply to read" in capsys.readouterr().err

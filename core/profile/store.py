@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Hashable, Iterator
+from collections.abc import Generator, Hashable, Iterator
+from contextlib import contextmanager
 from typing import Any, cast
 
 import yaml
@@ -16,7 +17,14 @@ from pydantic import ValidationError
 
 from core.aliases import canonicalize
 from core.errors import load_yaml, yaml_problem
-from core.paths import OutsideHomeError, resolve_inside, write_private
+from core.paths import (
+    DataHomeError,
+    OutsideHomeError,
+    locked,
+    patient,
+    resolve_inside,
+    write_private,
+)
 from core.profile.models import Dates, Derivation, Fact, Provenance, Quantity, Trust
 
 FACTS_FILE = "facts.yaml"
@@ -92,6 +100,17 @@ class DuplicateFactError(StoreError):
     """Raised when a fact identifier already exists."""
 
 
+@contextmanager
+def facts_lock() -> Generator[None]:
+    """Hold the fact store from reading it to saving it, so that a change another process
+    makes meanwhile is neither lost nor undone. `StoreWriteError` if it can't be had."""
+    try:
+        with locked("facts", "your facts"):
+            yield
+    except (DataHomeError, OutsideHomeError) as exc:
+        raise StoreWriteError(str(exc)) from exc
+
+
 def screen_sensitive(text: str, field: str) -> None:
     """Raise `SensitiveFieldError` if `text` matches a denylisted attribute.
 
@@ -161,7 +180,7 @@ def load_facts() -> dict[str, Fact]:
     if not path.exists():
         return {}
     try:
-        text = path.read_text(encoding="utf-8")
+        text = patient(lambda: path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise StoreError(f"could not read {path}: {exc}") from exc
     try:
@@ -221,7 +240,7 @@ def facts_sha256() -> str | None:
     document is known to pass only against the facts it was judged with.
     """
     path = resolve_inside(FACTS_FILE)
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+    return hashlib.sha256(patient(path.read_bytes)).hexdigest() if path.exists() else None
 
 
 def load_facts_judged() -> tuple[dict[str, Fact], str | None]:
@@ -241,6 +260,9 @@ def save_facts(facts: dict[str, Fact]) -> None:
     The review shows them in that order, which is the resume's own when they
     were drafted from one. A replaced fact keeps its place.
 
+    Whoever changes facts it has loaded holds `facts_lock` from the load to here: this
+    writes the whole store, so it would undo what another process saved in between.
+
     Raises `StoreError` if the data home cannot be resolved or the write fails.
     """
     try:
@@ -252,13 +274,23 @@ def save_facts(facts: dict[str, Fact]) -> None:
         for fid, fact in facts.items()
     }
     try:
-        write_private(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
+        with facts_lock():
+            write_private(path, yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
     except OSError as exc:
         raise StoreWriteError(f"could not write {path}: {exc}") from exc
 
 
 def add_fact(fact: Fact, *, replace: bool = False) -> None:
-    """Admit `fact` into the store after screening its free text and checking for a duplicate id.
+    """Store `fact` if `admit` takes it."""
+    with facts_lock():
+        facts = load_facts()
+        admit(fact, facts, replace=replace)
+        save_facts(facts)
+
+
+def admit(fact: Fact, facts: dict[str, Fact], *, replace: bool = False) -> None:
+    """Put `fact` among `facts`, the loaded store, once its free text is screened and its id
+    is known to be free.
 
     With `replace`, a stored fact of the same id gives way to `fact` while it
     is still a draft: never confirmed and not retired. A confirmed fact is what
@@ -267,7 +299,6 @@ def add_fact(fact: Fact, *, replace: bool = False) -> None:
     for field, value in _free_text_fields(fact):
         screen_sensitive(value, field)
     fact = fact.model_copy(update={"entities": [canonicalize(e) for e in fact.entities]})
-    facts = load_facts()
     if fact.id in facts:
         stored = facts[fact.id]
         if not replace:
@@ -291,4 +322,3 @@ def add_fact(fact: Fact, *, replace: bool = False) -> None:
                 f"fact {fact.id!r} was declined as written; change it before adding it again"
             )
     facts[fact.id] = fact
-    save_facts(facts)

@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import warnings
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn, TextIO, cast
 
 from core import __version__
-from core.errors import explain, load_yaml
+from core.errors import RecordMended, explain, load_yaml
 
 if TYPE_CHECKING:
     from core.discovery.fetch import Fetcher
@@ -917,11 +920,16 @@ def _cmd_template_use(args: argparse.Namespace) -> int:
     from core.templates import TemplateError, use
 
     try:
-        out = use(args.name, args.job, overwrite=args.overwrite)
+        used = use(args.name, args.job, overwrite=args.overwrite)
     except (TemplateError, OSError) as exc:
         print(f"callback template use: {explain(exc)}", file=sys.stderr)
         return 3
+    out = used.path
     print(f"{out}\nEdit it for this posting, then run `callback build {out} --job {args.job}`.")
+    if used.replaced:
+        print(f"the version this replaced is kept in {used.replaced}")
+    if used.passed and used.passed != used.replaced:
+        print(f"the last version that passed is kept in {used.passed}")
     return 0
 
 
@@ -994,11 +1002,12 @@ def _cmd_verify(args: argparse.Namespace) -> int:
 
 
 def _cmd_interview(args: argparse.Namespace) -> int:
+    from core.apply import ApplyError
     from core.interview import InterviewError, prepare
 
     try:
         path = prepare(args.job)
-    except (InterviewError, OSError) as exc:
+    except (ApplyError, InterviewError, OSError) as exc:
         print(f"callback interview: {explain(exc)}", file=sys.stderr)
         return 3
     print(f"prep pack: {path}")
@@ -1534,6 +1543,32 @@ def _cmd_delete_all(_args: argparse.Namespace) -> int:
     return 0
 
 
+@contextmanager
+def _mended_said() -> Generator[None]:
+    """Print each `RecordMended` once, as a sentence and not as a Python warning."""
+    said: set[str] = set()
+    with warnings.catch_warnings():
+        others = warnings.showwarning
+
+        def show(
+            message: Warning | str,
+            category: type[Warning],
+            filename: str,
+            lineno: int,
+            file: TextIO | None = None,
+            line: str | None = None,
+        ) -> None:
+            if not issubclass(category, RecordMended):
+                others(message, category, filename, lineno, file, line)
+            elif str(message) not in said:
+                said.add(str(message))
+                print(f"callback: {message}.", file=sys.stderr)
+
+        warnings.simplefilter("always", RecordMended)
+        warnings.showwarning = show
+        yield
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -1551,7 +1586,8 @@ def main(argv: list[str] | None = None) -> int:
         if reconfigure is not None:
             reconfigure(errors="backslashreplace")
     try:
-        result: int = args.handler(args)
+        with _mended_said():
+            result: int = args.handler(args)
     except (StoreError, OSError, OutsideHomeError, UnicodeDecodeError) as exc:
         # What a command did not expect to meet: a data folder or a file that
         # cannot be used. Any other exception is a bug and keeps its traceback.

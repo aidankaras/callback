@@ -76,7 +76,7 @@ def test_template_use_stamps_the_draft_and_apply_records_it(home: Path) -> None:
     templates = home / "templates"
     templates.mkdir()
     (templates / "ml-base.yaml").write_text(DOC, encoding="utf-8")
-    draft = use("ml-base", "acme-ml").parent
+    draft = use("ml-base", "acme-ml").path.parent
     _gate(draft, b"%PDF-1.7 from template")
     apply(_target(), now=NOW)
     (application,) = load_applications()

@@ -393,3 +393,26 @@ def test_a_document_saved_with_windows_line_endings_builds_and_seals(tmp_path: P
     draft.write_bytes(draft.read_bytes().replace(b"\r\n", b"\n"))
     with pytest.raises(FinalizeError, match="changed since it was gated"):
         finalize("translated", now=datetime(2026, 10, 1, tzinfo=UTC))
+
+
+@pytest.mark.slow
+def test_a_resume_is_copied_from_a_data_folder_that_cannot_be_locked(
+    tmp_path: Path, home: Path
+) -> None:
+    """Copying writes nothing there, so a folder it may only read is enough. A file where the
+    locks would stand is how every system refuses to make one. A build is still refused."""
+    from core.copyout import copy_out
+    from core.paths import DataHomeError, delete_all
+
+    source = _write(tmp_path, sample_doc())
+    build(source, "northwind-de")
+    for lock in (home / ".locks").iterdir():
+        lock.unlink()
+    (home / ".locks").rmdir()
+    (home / ".locks").write_text("")
+
+    assert copy_out("northwind-de", tmp_path).pdf.is_file()
+    with pytest.raises(DataHomeError, match="cannot write to its data folder"):
+        build(source, "northwind-de")
+    list(delete_all())
+    assert list(home.iterdir()) == []

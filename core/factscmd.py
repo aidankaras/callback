@@ -33,13 +33,13 @@ from core.errors import load_yaml, unparsed
 from core.profile.models import Fact, FactKind, Provenance, Trust
 from core.profile.store import (
     StoreError,
-    StoreWriteError,
-    add_fact,
+    admit,
     fact_validation_problems,
+    facts_lock,
     load_facts,
     save_facts,
 )
-from core.review import group_text, grouped, plain
+from core.review import confirmed_under, group_text, grouped, plain
 from core.terminal import (
     NoTerminalError,
     Terminal,
@@ -93,7 +93,8 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
     Returns the ids added and, for each fact refused, its id (or its position
     when it has none) and the reason. One bad fact never costs the others.
     With `replace`, a fact whose id is already stored replaces it while the
-    stored one is still a draft (`core.profile.store.add_fact`).
+    stored one is still a draft (`core.profile.store.admit`). They are
+    saved together at the end, so a write that fails adds none of them.
     """
     try:
         parsed: object = load_yaml(path.read_text(encoding="utf-8"))
@@ -105,7 +106,18 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
         )
     # The boundary where this starts trusting the file's shape;
     # `Fact.model_validate` below is what checks each entry.
-    bodies = cast("list[object]", parsed)
+    with facts_lock():
+        facts = load_facts()
+        added, rejected = _admitted(cast("list[object]", parsed), facts, replace=replace)
+        if added:
+            save_facts(facts)
+    return added, rejected
+
+
+def _admitted(
+    bodies: list[object], facts: dict[str, Fact], *, replace: bool
+) -> tuple[list[str], list[tuple[str, str]]]:
+    """Put each fact of `bodies` among `facts`; what `add_from_file` returns about them."""
     added: list[str] = []
     rejected: list[tuple[str, str]] = []
     for position, body in enumerate(bodies):
@@ -147,13 +159,11 @@ def add_from_file(path: Path, *, replace: bool = False) -> tuple[list[str], list
                     )
                 )
                 continue
-            add_fact(fact, replace=replace)
+            admit(fact, facts, replace=replace)
         except ValidationError as exc:
             # The reason, not the entry: the file may be any file on the machine.
             rejected.append((label, fact_validation_problems(exc)))
             continue
-        except StoreWriteError:
-            raise
         except StoreError as exc:
             rejected.append((label, str(exc)))
             continue
@@ -287,6 +297,9 @@ def confirm(
     others right; `q` stops, keeping the answers already given and offering
     the rest next time.
 
+    The store is not locked while they read. An answer counts only for what was on the
+    screen: a fact that reads otherwise by then is left as it is, and offered again.
+
     Refuses a web-sourced fact, which is research about someone else, and a
     retired one. `open_tty` defaults to the controlling terminal.
     """
@@ -325,11 +338,6 @@ def confirm(
     except NoTerminalError as exc:
         raise ConfirmError(own_terminal("Your facts are yours to confirm", exc)) from exc
 
-    # Lineage, not only the fact: which entry a fact may back follows from what
-    # it is filed under, and that was on the screen too.
-    def seen(fact: Fact, store: dict[str, Fact]) -> list[Fact]:
-        return [store[fid] for fid in lineage(fact.id, store)]
-
     right: dict[str, Fact] = {}
     declined: dict[str, Fact] = {}
     groups = grouped(targets, facts)
@@ -345,23 +353,91 @@ def confirm(
                 break
             for item, fact in enumerate(group.facts, 1):
                 (declined if item in wrong else right)[fact.id] = fact
+        if not right and not declined:
+            return []
+        with facts_lock():
+            current = load_facts()
+            confirmed = [fid for fid, f in right.items() if current.get(fid) == f]
+            shown = [*right.values(), *declined.values()]
+            confirmed = [fid for fid in confirmed if _as_shown(fid, facts, current, shown)]
+            refused = [fid for fid, f in declined.items() if current.get(fid) == f]
+            # Confirmed in another window meanwhile, in the same words: nothing is left to do.
+            settled = [
+                fid
+                for fid, f in right.items()
+                if fid in current
+                and current[fid].selectable()
+                and _content(current[fid]) == _content(f)
+            ]
+            now = dict(current)
+            for fid in confirmed:
+                now[fid] = _confirmed(current[fid])
+            for fid in refused:
+                now[fid] = current[fid].model_copy(update={"declined_on": _today()})
+            if now != current:
+                save_facts(now)
+        done = {*confirmed, *refused, *settled}
+        answered = right | declined
+        _say_changed(tty, [fid for fid in answered if fid not in done], answered)
     finally:
         tty.close()
-    if not right and not declined:
-        return []
-    # Read the store again: saving the copy read before the prompts would drop
-    # anything added meanwhile. A fact that changed or vanished since it was
-    # shown keeps no answer, yes or no: the candidate answered about what they
-    # saw.
-    current = load_facts()
-    confirmed = [fid for fid, f in right.items() if seen(f, current) == seen(f, facts)]
-    refused = [fid for fid, f in declined.items() if current.get(fid) == f]
-    for fid in confirmed:
-        current[fid] = _confirmed(current[fid])
-    for fid in refused:
-        current[fid] = current[fid].model_copy(update={"declined_on": _today()})
-    save_facts(current)
     return confirmed
+
+
+def _content(fact: Fact) -> Fact:
+    """`fact` without where it stands: whether it was confirmed or declined."""
+    return fact.model_copy(update={"provenance": _NOWHERE, "declined_on": None})
+
+
+_NOWHERE = Provenance(source="", trust=Trust.IMPORT_UNCONFIRMED)
+
+
+def _as_shown(fid: str, before: dict[str, Fact], now: dict[str, Fact], shown: list[Fact]) -> bool:
+    """Whether what the review printed around fact `fid` still holds.
+
+    What it is filed under decides which entry it may back, and was on the screen. So were
+    the confirmed lines filed under it: one that is there now must have been among them or
+    among the facts asked about, `shown`. Only the words count, not that one of them was
+    confirmed meanwhile."""
+
+    def above(store: dict[str, Fact]) -> list[Fact]:
+        return [_content(store[i]) for i in lineage(fid, store) if i != fid]
+
+    def under(store: dict[str, Fact]) -> list[Fact]:
+        return [_content(f) for f in confirmed_under(store[fid], store)]
+
+    seen = [*under(before), *map(_content, shown)]
+    return above(now) == above(before) and all(f in seen for f in under(now))
+
+
+def _meanwhile(shown: Fact, now: Fact | None) -> tuple[str, bool]:
+    """What another window did to the fact that was on the screen as `shown`, and whether a
+    review would offer it again."""
+    if now is None:
+        return "it is no longer on file", False
+    if now.retired_on is not None:
+        return "it was taken out of use", False
+    other = "" if _content(now) == _content(shown) else ", in other words"
+    if now.selectable():
+        return f"it was confirmed{other}, and backs documents until you take it out of use", False
+    if now.declined_on is not None:
+        return f"it was marked wrong{other}", False
+    if other:
+        return "it reads differently now", True
+    return "the entry it belongs to changed, or a line under it", True
+
+
+def _say_changed(tty: Terminal, ids: list[str], shown: Mapping[str, Fact]) -> None:
+    """Name the facts in `ids`, whose answers were not counted, in the words the person read."""
+    if not ids:
+        return
+    stored = load_facts()
+    told = [(shown[fid], *_meanwhile(shown[fid], stored.get(fid))) for fid in ids]
+    tty.write("\nNot counted, because something else changed them while you were reading:\n")
+    tty.write("".join(f"  - {plain(fact.text)}\n      {what}\n" for fact, what, _ in told))
+    if any(again for _, _, again in told):
+        waiting = "it" if len(told) == 1 else "what still waits for an answer"
+        tty.write(f"Run the same line again to see {waiting} as it is now.\n")
 
 
 def retire(ids: list[str], *, open_tty: Callable[[], Terminal] | None = None) -> list[str]:
@@ -397,13 +473,21 @@ def retire(ids: list[str], *, open_tty: Callable[[], Terminal] | None = None) ->
                 break
             if answer == "y":
                 chosen[fact.id] = fact
+        if not chosen:
+            return []
+        with facts_lock():
+            current = load_facts()
+            # Confirmed or declined meanwhile, it is still the fact they want out of use.
+            retired = [
+                fid
+                for fid, fact in chosen.items()
+                if fid in current and _content(current[fid]) == _content(fact)
+            ]
+            for fid in retired:
+                current[fid] = current[fid].model_copy(update={"retired_on": _today()})
+            if retired:
+                save_facts(current)
+        _say_changed(tty, [fid for fid in chosen if fid not in retired], chosen)
     finally:
         tty.close()
-    if not chosen:
-        return []
-    current = load_facts()
-    retired = [fid for fid, fact in chosen.items() if current.get(fid) == fact]
-    for fid in retired:
-        current[fid] = current[fid].model_copy(update={"retired_on": _today()})
-    save_facts(current)
     return retired

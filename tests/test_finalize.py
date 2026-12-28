@@ -311,3 +311,137 @@ def test_the_seal_records_the_facts_the_gates_judged_not_the_facts_now(home: Pat
     (home / "facts.yaml").write_text("changed: {}\n")
     with pytest.raises(FinalizeError, match="facts have changed"):
         finalize("a1", now=NOW)
+
+
+# --- a write that fails halfway -----------------------------------------------------------
+
+
+def _full_at(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the disk full for the one file called `name`."""
+    import core.finalize
+
+    real = core.finalize.write_private
+
+    def write(path: Path, text: str) -> None:
+        if path.name == name:
+            raise OSError(28, "No space left on device", str(path))
+        real(path, text)
+
+    monkeypatch.setattr(core.finalize, "write_private", write)
+
+
+def _event(job: str) -> dict[str, object]:
+    return {"event": "apply", "job_id": job, "at": NOW.isoformat()}
+
+
+def test_a_head_that_could_not_be_written_does_not_lock_the_record(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ledger holds one entry the head does not, as a failed write of the head leaves it.
+    It may fail again before it works. Mutation: write the head only after the new entry --
+    c is recorded, two past the head, and everything is refused for good."""
+    record_event(_event("a"))
+    head = home / "ledger.head"
+    old = head.read_bytes()
+    record_event(_event("b"))
+    head.chmod(0o600)
+    head.write_bytes(old)
+    assert verify_ledger() == []
+
+    with monkeypatch.context() as disk:
+        _full_at("ledger.head", disk)
+        with pytest.raises(OSError, match="No space left"):
+            record_event(_event("c"))
+    assert verify_ledger() == []
+    record_event(_event("d"))
+
+    assert verify_ledger() == []
+    entries = [json.loads(line) for line in (home / "ledger.log").read_text().splitlines()]
+    assert [e["job_id"] for e in entries] == ["a", "b", "d"]
+    assert json.loads(head.read_text())["count"] == 3
+
+
+def test_a_ledger_two_entries_past_its_head_is_refused(home: Path) -> None:
+    """Mutation: accept any longer ledger."""
+    record_event(_event("a"))
+    head = home / "ledger.head"
+    old = head.read_bytes()
+    record_event(_event("b"))
+    record_event(_event("c"))
+    head.chmod(0o600)
+    head.write_bytes(old)
+    with pytest.raises(FinalizeError, match="does not verify"):
+        record_event(_event("d"))
+
+
+def test_an_extra_entry_does_not_hide_a_changed_history(home: Path) -> None:
+    """One entry more than the head counts, but not after the entry the head names.
+    Mutation: compare only the counts."""
+    record_event(_event("a"))
+    head, ledger = home / "ledger.head", home / "ledger.log"
+    old = head.read_bytes()
+    for path in (head, ledger):
+        path.chmod(0o600)
+        path.unlink()
+    record_event(_event("x"))
+    record_event(_event("y"))
+    head.chmod(0o600)
+    head.write_bytes(old)
+    assert verify_ledger() != []
+    with pytest.raises(FinalizeError, match="does not verify"):
+        record_event(_event("z"))
+
+
+@pytest.mark.parametrize("name", ["manifest.json", "ledger.log", "ledger.head"])
+def test_a_seal_that_failed_can_be_made_again(
+    home: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Mutation: write into `final/` itself -- the retry says "already sealed"."""
+    _built(home, "acme")
+    job = home / "outputs" / "acme"
+    with monkeypatch.context() as disk:
+        _full_at(name, disk)
+        with pytest.raises(OSError, match="No space left"):
+            finalize("acme", now=NOW)
+    assert [p.name for p in job.iterdir()] == ["draft"]
+
+    finalize("acme", now=NOW)
+    assert verify("acme") == [] and verify_ledger() == []
+
+
+def test_half_a_seal_left_by_an_earlier_version_is_replaced(home: Path) -> None:
+    """Mutation: refuse whenever `final/` exists. A sealed one that lost its manifest is
+    still refused: the ledger names it."""
+    _built(home, "acme")
+    half = home / "outputs" / "acme" / "final"
+    half.mkdir()
+    (half / "resume.pdf").write_bytes(b"%PDF-1.7 gated acme")
+    finalize("acme", now=NOW)
+    assert verify("acme") == []
+
+    (half / "manifest.json").chmod(0o600)
+    (half / "manifest.json").unlink()
+    with pytest.raises(FinalizeError, match="already sealed"):
+        finalize("acme", now=NOW)
+
+
+def test_a_seal_is_never_dated_before_what_the_ledger_says_of_its_job(home: Path) -> None:
+    """Mutation: seal with the time as it came. Another job's times are its own."""
+    later = NOW.replace(hour=20)
+    record_event({**_event("acme"), "at": later.isoformat()})
+    for job, at in (("acme", later), ("globex", NOW)):
+        _built(home, job)
+        manifest = json.loads((finalize(job, now=NOW) / "manifest.json").read_text())
+        assert manifest["sealed_at"] == at.isoformat()
+    entries = [json.loads(line) for line in (home / "ledger.log").read_text().splitlines()]
+    assert [e["at"] for e in entries] == [later.isoformat(), later.isoformat(), NOW.isoformat()]
+
+
+def test_what_a_killed_seal_left_is_cleared_and_a_packets_is_not(home: Path) -> None:
+    job = _built(home, "acme").parent
+    for name, file in ((".staging.seal", "manifest.json"), (".staging.packet", "resume.pdf")):
+        (job / name).mkdir()
+        (job / name / file).write_text("{}")
+        (job / name / file).chmod(0o444)
+    finalize("acme", now=NOW)
+    assert {p.name for p in job.iterdir()} == {"draft", "final", ".staging.packet"}

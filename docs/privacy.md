@@ -12,12 +12,13 @@ permissions of the folder it is in. The files are not encrypted.
 |---|---|
 | `facts.yaml` | your facts: contact details, jobs, degrees, projects, skills, and which you confirmed |
 | `inbox/` | the text of the resume you imported, the facts drafted from it, saved postings |
-| `outputs/` | for each job: the resume, letter, answers and reports, what you applied with, interview notes; also `passed.yaml`, a copy of the last resume document that failed nothing, and `replaced.yaml`, a draft that a build put another version in place of |
+| `outputs/` | for each job: the resume, letter, answers and reports, what you applied with, interview notes; also `passed.yaml`, a copy of the last resume document that failed nothing, and `replaced.yaml`, a draft that a build or a saved resume took the place of |
 | `resume-folder.txt` | the folder your resume came from, so the finished one can go beside it |
 | `profile.yaml` | your page limit and, if you set them, work authorization, degree, graduation, internship terms and which kinds of posting you want first |
 | `notes.yaml` | preferences you gave ("one page always") |
 | `templates/`, `briefs/` | resumes saved to reuse, and notes on how a field hires |
 | `applications.yaml`, `ledger.log`, `ledger.head`, `.key` | what you applied to and what came back, and the seal that shows whether it was changed |
+| `.locks/` | empty files, one for each thing two commands must not change at the same time |
 | `targets.yaml`, `criteria.yaml`, `postings.json` | the companies you watch and the postings found |
 
 One thing goes elsewhere: when you ask for a finished resume, the PDF and a short report are put
