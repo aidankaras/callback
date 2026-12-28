@@ -3,6 +3,21 @@
 // Python. When it gets no answer it says "not checked", and never keeps an older state
 // beside a wording that state was not about.
 // Resume and fact text is only ever set as text (`textContent`), never as markup.
+//
+// Who answers a check can be swapped, and with it the few sentences that are only true of a
+// person's own resume on their own computer: a script that ran before this one may
+// set `window.receiptsChecker`. The browser demo does (browser-demo/checker.js), to ask the same
+// Python in a worker. It holds
+//   ask(line, text)  a promise of what the server would send: { line, changed }
+//   status()         what to say while it can't answer yet, or no longer can; "" when it can
+//   ready            a promise that is kept once it can, with a sentence to say so, or broken
+//                    if it never will, with what to say above the resume
+//   gone             what to say of a wording that got no answer
+//   asBuilt(line)    what to say of a line put back as it was built; "" for the usual sentence
+//   since            what stands before the reasons a line came with, in place of "As built:"
+//   back             the words on the button that puts a line back
+//   whose            whose facts these are, in place of "Your"
+//   listed           the title and the sentence over the list of new wordings
 (function () {
   "use strict";
 
@@ -12,7 +27,19 @@
   var slip = document.getElementById("slip");
   var changes = document.getElementById("changes");
   var wide = window.matchMedia("(min-width: 75rem)");
+  var checker = window.receiptsChecker || {
+    ask: askServer,
+    status: function () {
+      return "";
+    },
+  };
+  var whose = checker.whose || "Your";
+  var listed = checker.listed || [
+    "Your new wording",
+    "Nothing in your draft has changed. To use a wording, copy it, give it to Claude or put it in the document in place of the line, and build again.",
+  ];
   var GONE =
+    checker.gone ||
     "The page has stopped answering, so this wording was not checked. It is still here to copy. Run callback receipts again to check it.";
 
   var chosen = null; // the button of the line whose slip is open
@@ -108,7 +135,7 @@
     // The fact, then the line, with what they share lit in both.
     box.textContent = "";
     if (view.facts.length) {
-      box.appendChild(el("p", "label", view.facts.length > 1 ? "Your facts" : "Your fact"));
+      box.appendChild(el("p", "label", whose + (view.facts.length > 1 ? " facts" : " fact")));
     }
     view.facts.forEach(function (fact, at) {
       var text = box.appendChild(el("p", "words fact"));
@@ -133,7 +160,7 @@
     said.forEach(function (one, at) {
       var line = slip.appendChild(el("p", "reason"));
       if (!at) {
-        line.appendChild(el("b", "", "As built:"));
+        line.appendChild(el("b", "", checker.since || "As built:"));
         line.appendChild(document.createTextNode(" "));
       }
       line.appendChild(document.createTextNode(one));
@@ -238,9 +265,10 @@
       var acts = edit.appendChild(el("div", "acts"));
       copyIt = acts.appendChild(el("button", "act", "Copy the new wording"));
       copyIt.type = "button";
-      undo = acts.appendChild(el("button", "plainact", "Back to the line as built"));
+      undo = acts.appendChild(el("button", "plainact", checker.back || "Back to the line as built"));
       undo.type = "button";
       if (view.edited) tell(view, result);
+      else result.textContent = checker.status();
       undo.disabled = !view.edited;
       copyIt.disabled = !view.edited || !view.text;
       box.addEventListener("input", function () {
@@ -269,6 +297,7 @@
     if (line !== null) {
       drawn = {
         line: line,
+        result: result,
         redraw: function (view) {
           var focused = document.activeElement && document.activeElement.id;
           stateOf(view, stateBox);
@@ -359,22 +388,10 @@
       settle(line, unchecked(line, text), data.too_long);
       return;
     }
-    fetch("/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      cache: "no-store",
-      body: JSON.stringify({ line: line, text: text }),
-    })
-      .then(function (answer) {
-        if (answer.status === 409) {
-          return answer.json().then(function (got) {
-            return { stale: got.stale };
-          });
-        }
-        if (!answer.ok) throw new Error("refused");
-        return answer.json();
-      })
+    // Not to be answered yet: said at once, so that no older state stands beside this wording.
+    if (checker.status()) settle(line, unchecked(line, text), checker.status());
+    checker
+      .ask(line, text)
       .then(function (got) {
         if (mine !== asked[line]) return;
         if (got.stale) {
@@ -389,6 +406,29 @@
       });
   }
 
+  function askServer(line, text) {
+    return fetch("/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ line: line, text: text }),
+    }).then(function (answer) {
+      if (answer.status === 409) {
+        return answer.json().then(function (got) {
+          return { stale: got.stale };
+        });
+      }
+      if (!answer.ok) throw new Error("refused");
+      return answer.json();
+    });
+  }
+
+  function untouched(said) {
+    // For the open line, while it stands as it was built: a reworded one has its own answer.
+    if (drawn && !now[drawn.line]) drawn.result.textContent = said;
+  }
+
   function banner(said) {
     // The notice a reload would show above the resume. It is read out where the wording was
     // typed, so it is no alert here.
@@ -401,7 +441,7 @@
   }
 
   function settle(line, view, said) {
-    view.said = said;
+    view.said = (!view.edited && checker.asBuilt && checker.asBuilt(line)) || said;
     if (view.edited) now[line] = view;
     else delete now[line];
     onSheet(line, view);
@@ -464,11 +504,9 @@
     changes.textContent = "";
     changes.hidden = !ids.length;
     if (!ids.length) return;
-    var title = changes.appendChild(el("h2", "", "Your new wording"));
+    var title = changes.appendChild(el("h2", "", listed[0]));
     title.id = "changes-title";
-    changes.appendChild(
-      el("p", "said", "Nothing in your draft has changed. To use a wording, copy it, give it to Claude or put it in the document in place of the line, and build again.")
-    );
+    changes.appendChild(el("p", "said", listed[1]));
     var said = changes.appendChild(el("p", "copied"));
     said.setAttribute("role", "status");
     var list = changes.appendChild(el("ul"));
@@ -539,4 +577,10 @@
     document.querySelector('.line[data-state="look"]') ||
     document.querySelector(".line[data-line]");
   if (first) open(first);
+  if (checker.ready) {
+    checker.ready.then(untouched, function (error) {
+      banner(error.message);
+      untouched(checker.status());
+    });
+  }
 })();

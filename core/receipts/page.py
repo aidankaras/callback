@@ -6,12 +6,17 @@ resume or a fact is escaped here, and the data the script draws from is JSON wit
 brackets and ampersands written as escapes, so none of it can end the script it sits in.
 The script (`page.js`) draws what it is given and asks the server to check a wording; it
 holds no rule of its own.
+
+The same page is also built as a folder of files, with a made-up person, for anyone to try in a
+browser (`browser-demo/`). What differs there is a `Place`: a few sentences and addresses, and
+who answers a check.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -52,11 +57,43 @@ KEY = (
     ),
 )
 _WORDS = {"backed": "backed", "look": "look at this", "refused": "refused"}
-# The report's own words for what a build checks (`core.copyout.report_text`).
+# What a build checks, as its report says it (`core.copyout.report_text`); only the last
+# sentence differs, since this page is also shown to people whose resume it is not.
 _CHECKED = (
     "What was checked: numbers, dates, tools and names against the facts you confirmed, and "
     "whether the PDF reads back as text. What was not: whether a line means the same as its "
-    "fact. That part is yours."
+    "fact. That part is for a person to judge."
+)
+
+
+@dataclass(frozen=True)
+class Place:
+    """What the page says and loads that depends on where it is served from. All of it is HTML
+    written in this repository: nothing from a resume or a fact belongs here, except through
+    the `{name}`, `{job}` and `{standing}` that `render` fills in, escaped."""
+
+    lede: str
+    foot: str
+    title: str = "Receipts: {name}, {job}"
+    # Where the typeface is, as the style sheet should ask for it.
+    fonts: str = "/font/"
+    # More for the head, for under the lede, for the end of the style sheet, and a script that
+    # runs before the page's own.
+    head: str = ""
+    under: str = ""
+    style: str = ""
+    script: str = ""
+
+
+SERVED = Place(
+    lede=(
+        "Your resume for <b>{job}</b>. {standing} Choose a line to see its fact, or try other "
+        "words. Your draft stays as it is."
+    ),
+    foot=(
+        "Served by callback from this computer only. It stops with Ctrl-C where it was started, "
+        "or by itself after an hour without use."
+    ),
 )
 
 
@@ -170,7 +207,7 @@ def _first(data: Mapping[str, Any]) -> str:
         f"</a> ({escape(view['word'])})</li>"
         for target, view in marked
     )
-    return f'<div class="first"><p>In the build, look first at:</p> <ul>{links}</ul></div>'
+    return f'<div class="first"><p>Look first at:</p> <ul>{links}</ul></div>'
 
 
 def _embedded(data: Mapping[str, Any]) -> str:
@@ -181,9 +218,10 @@ def _embedded(data: Mapping[str, Any]) -> str:
     return text.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def render(doc: ResumeDoc, data: Mapping[str, Any], nonce: str) -> str:
+def render(doc: ResumeDoc, data: Mapping[str, Any], nonce: str, place: Place = SERVED) -> str:
     """The whole page. `nonce` is the one the response's content policy allows."""
     style = (_HERE / "page.css").read_text(encoding="utf-8")
+    style = style.replace('url("/font/', f'url("{place.fonts}') + place.style
     script = (_HERE / "page.js").read_text(encoding="utf-8")
     key = "".join(
         f'<div data-state="{state}"><dt>{_SHAPE}{_WORDS[state]}</dt><dd>{said}</dd></div>'
@@ -196,17 +234,21 @@ def render(doc: ResumeDoc, data: Mapping[str, Any], nonce: str) -> str:
     )
     stale = f'<p class="stale" role="alert">{escape(data["stale"])}</p>' if data["stale"] else ""
     reader = f'<p class="reader">{escape(data["reader"])}</p>' if data["reader"] else ""
-    job = escape(data["job"])
+    said = {
+        "name": escape(plain(doc.identity.name)),
+        "job": escape(data["job"]),
+        "standing": escape(data["standing"]),
+    }
+    before = f'<script nonce="{nonce}">{place.script}</script>' if place.script else ""
     return (
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="referrer" content="no-referrer">'
-        f"<title>Receipts: {escape(plain(doc.identity.name))}, {job}</title>"
+        f"<title>{place.title.format(**said)}</title>{place.head}"
         f'<style nonce="{nonce}">{style}</style></head><body>'
         '<header class="top"><p class="brand">callback receipts</p>'
         f"<h1>Each line of this resume, beside the fact it rests on</h1>{stale}"
-        f'<p class="lede">Your resume for <b>{job}</b>. {escape(data["standing"])} Choose a '
-        "line to see its fact, or try other words. Your draft stays as it is.</p>"
+        f'<p class="lede">{place.lede.format(**said)}</p>{place.under}'
         f'<dl class="key">{key}</dl>{reader}{_failed(data)}'
         f'<div class="after">{_first(data)}{more}</div>'
         "<noscript><p>Choosing a line needs this page's own script, which your browser has "
@@ -214,8 +256,7 @@ def render(doc: ResumeDoc, data: Mapping[str, Any], nonce: str) -> str:
         f'<main class="spread"><article class="sheet" aria-label="Resume">{_sheet(doc, data)}'
         '</article><section class="slip" id="slip" hidden></section>'
         '<section class="changes" id="changes" aria-labelledby="changes-title" hidden></section>'
-        '</main><footer class="foot"><p>Served by callback from this computer only. It stops '
-        "with Ctrl-C where it was started, or by itself after an hour without use.</p></footer>"
+        f'</main><footer class="foot"><p>{place.foot}</p></footer>'
         f'<script type="application/json" id="data">{_embedded(data)}</script>'
-        f'<script nonce="{nonce}">{script}</script></body></html>'
+        f'{before}<script nonce="{nonce}">{script}</script></body></html>'
     )

@@ -20,6 +20,7 @@ It reads the build once when it starts and writes nothing, ever.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import secrets
 import threading
@@ -94,6 +95,12 @@ class _Handler(BaseHTTPRequestHandler):
     @property
     def _served(self) -> _Server:
         return cast("_Server", self.server)
+
+    def handle(self) -> None:
+        # A client may hang up at any time: with its answer half written, or in hand while the
+        # rest of its body is being read. There is nobody left to tell, so nothing is printed.
+        with contextlib.suppress(ConnectionError):
+            super().handle()
 
     def log_message(self, format: str, *args: Any) -> None:
         """Nothing is logged: a request line could hold the link."""

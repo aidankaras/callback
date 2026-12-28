@@ -28,6 +28,13 @@ jobs:
         run: uv run python scripts/check.py
       - name: Grounding probe verdicts match the committed snapshot
         run: uv run python scripts/probe_grounding.py --check
+      # The browser demo, from Pyodide's release (337 MB, held to the checksum in the script). Weekly
+      # and by hand only: a push should not wait for that download or fail with it, and the tests
+      # above cover the rest.
+      - name: Build the browser demo's folder
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        timeout-minutes: 2
+        run: uv run python browser-demo/build.py
       # CVE-2026-137940: a crash in Pillow's ImageMath, dividing a signed 32-bit
       # image by -1. Nothing here or in the packages that bring Pillow in
       # (pdfplumber, pdfminer.six, pypdfium2) or in pypdf uses ImageMath. No

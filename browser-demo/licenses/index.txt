@@ -1,0 +1,43 @@
+What this page is made of, and under which licenses
+
+Every file named on the right stands beside this one, in the folder licenses/.
+
+callback itself
+  The page and its check, core.zip included         MIT                 callback.txt
+  Libertinus Serif 7.051, in font/                  OFL-1.1             libertinus-serif.txt
+
+The Python that runs the check, in pyodide/
+  Pyodide 314.0.8                                   MPL-2.0             pyodide.txt
+    unchanged, from its own release; its source:
+    https://github.com/pyodide/pyodide/tree/314.0.8
+  Python 3.14.2 and its standard library            PSF-2.0             python.txt
+    and the code of others that is part of Python   several             python-incorporated.txt
+    HACL*, its hash functions                       MIT                 hacl.txt
+
+Built into pyodide.asm.wasm and pyodide.asm.mjs beside Python
+  hiwire                                            MPL-2.0             hiwire.txt
+    its source: https://github.com/pyodide/hiwire/tree/6a1e67280a15d929ebeceee54a6358c9c8d5f697
+  libffi                                            MIT                 libffi.txt
+  zlib 1.3.1                                        Zlib                zlib.txt
+  bzip2 1.0.8                                       bzip2-1.0.6         bzip2.txt
+  Zstandard 1.5.7                                   BSD-3-Clause        zstd.txt
+  liblzma, from XZ Utils 5.2.2                      public domain       https://tukaani.org/xz/
+  SQLite                                            public domain       https://www.sqlite.org/copyright.html
+  Emscripten 5.0.3                                  MIT or NCSA         emscripten.txt
+  musl                                              MIT                 musl.txt
+  compiler-rt                                       Apache-2.0 with LLVM exception  llvm-compiler-rt.txt
+  libc++ and libc++abi                              Apache-2.0 with LLVM exception  llvm-libcxx.txt
+
+Built into pyodide.mjs
+  stackframe                                        MIT                 stackframe.txt
+  error-stack-parser                                MIT                 error-stack-parser.txt
+
+Python packages, each a file in pyodide/
+  annotated-types                                   MIT                 annotated-types.txt
+  pydantic                                          MIT                 pydantic.txt
+  pydantic-core                                     MIT                 pydantic-core.txt
+    85 Rust packages compiled into it, and Rust's
+    own library                                     several             pydantic-core-rust.txt
+  PyYAML                                            MIT                 pyyaml.txt
+  typing-extensions                                 PSF-2.0             typing-extensions.txt
+  typing-inspection                                 MIT                 typing-inspection.txt

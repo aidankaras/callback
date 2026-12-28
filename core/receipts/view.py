@@ -31,11 +31,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import unicodedata
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
@@ -80,8 +78,10 @@ HEADING_GLOSS = (
 CONTACT_GLOSS = "The contact line is compared with your contact fact when the resume is built."
 SKILLS_GLOSS = "Each skill is compared with your confirmed facts when the resume is built."
 SAME = "The check finds nothing new. Whether it says what your fact says is for you to judge."
-RECORD_IT = "If the figure is written in your fact, tell Claude to record it."
-LIST_IT = "If the name is written in your fact, tell Claude to list it."
+# Said of any number: whether it is a figure or part of a name, such as "Form 4", is not guessed.
+RECORD_IT = (
+    "If this number, or a name it belongs to, is written in your fact, tell Claude to record it."
+)
 NOT_READ = "Nobody has read this one."
 NOT_BUILT = (
     "Nobody has read this wording, and it has not been built: only its numbers, dates, tools "
@@ -122,11 +122,6 @@ _GOES_ON = re.compile(
     re.IGNORECASE,
 )
 _GROUPED = re.compile(r"(?<![\w.,])\d{1,3}(?: \d{3})+(?!\w|[.,]\d)")
-# The word right before a number, as in "Form 4" and "S&P 500", and the words and codes that
-# stand before a figure all the same: "GPA 3.9", "USD 30".
-_BEFORE = re.compile(r"[A-Za-z][\w&+#.-]*(?= $)")
-_NO_NAME = frozenset({"GPA", "SAT", "ACT", "GRE", "GMAT", "USD", "EUR", "GBP", "CAD", "AUD"})
-_YEAR = re.compile(r"(?:19|20)\d\d")
 _STOCK = re.compile(r"[Ss]tock phrase (?P<q>['\"])(?P<phrase>.+)(?P=q)")
 _HEADING = re.compile(r"(?:^|; )(title|location|start date|end date) ['\"]")
 _CRASHED = "gate raised "
@@ -173,13 +168,13 @@ class Built:
 class Refused:
     """What the check refused of one wording: the words it could not match, whole, and where
     they stand; what else it said, in sentences; where it may have refused something, named or
-    not; and what to do about a number among them: record a figure, or list a name."""
+    not; and whether one was a number that recording it with the fact might settle."""
 
     words: list[str]
     spans: list[tuple[int, int]]
     said: list[str]
     around: list[tuple[int, int]]
-    hints: list[str]
+    number: bool = False
 
 
 def _failing(verdict: object) -> bool:
@@ -441,41 +436,9 @@ _PLAINLY = {
 }
 
 
-@lru_cache(maxsize=64)
-def _name_if_listed(word: str) -> bool:
-    """Whether the check would take `word` for a name if a fact listed it: 7-Eleven, not 5GHz."""
-    listed = Fact.model_construct(text=word, entities=[word], organization=None)
-    return bool(listed_name_spans(word, [listed]))
-
-
-def _hint(text: str, start: int, whole: str, advice: str) -> str:
-    """What to do about the refused number at `start` of `text`, which stands in the word
-    `whole`: record a figure, or list a name with digits, such as "7-Eleven", "S&P 500" or
-    "Form 4". Nothing, when neither is sure to help."""
-    if "is listed in a cited fact, but" in advice:
-        return ""  # It is listed already.
-    if "add it to the entities" in advice:
-        return LIST_IT
-    if start and unicodedata.category(text[start - 1]) == "Sc":
-        return RECORD_IT  # The 30 of "US$30".
-    if whole[0].isalpha():
-        # The 17 of "C++17", but not the 40 of "approx.40".
-        return LIST_IT if whole[0].isupper() else ""
-    if _name_if_listed(whole):
-        return LIST_IT
-    before = _BEFORE.search(text, 0, start)
-    if before is None or not whole.replace(".", "").isdigit() or _YEAR.fullmatch(whole):
-        return RECORD_IT
-    word, ahead = before.group(), text[: before.start()].rstrip()
-    # A sentence's first word has its capital from standing there: "Closed 40 tickets".
-    opens = (not ahead or ahead[-1] in ".!?") and "&" not in word
-    named = word[0].isupper() and not opens and word not in _NO_NAME
-    return LIST_IT if named and not iso_month_dates(f"{word} 2000") else RECORD_IT
-
-
 def _refused(text: str, found: Sequence[tuple[str, str]], cited: Sequence[Fact]) -> Refused:
     """The check's findings on `text`, for the person whose resume it is."""
-    refused = Refused([], [], [], [], [])
+    refused = Refused([], [], [], [])
     if not found:
         return refused
     read = _Text(text)
@@ -507,8 +470,7 @@ def _refused(text: str, found: Sequence[tuple[str, str]], cited: Sequence[Fact])
             # A year may be let through in one place and refused in another; the finding
             # doesn't say where, so then it is not named.
             sure = not number or times[token] == len(at)
-            places = at or read.places(token)
-            runs = [read.run(*a, number=number) for a in places]
+            runs = (read.run(*a, number=number) for a in at or read.places(token))
             spans = list(dict.fromkeys(runs))
             words = [text[a:b] for a, b in spans] if sure else []
             words = [w for w in words if w.isprintable()]
@@ -524,18 +486,12 @@ def _refused(text: str, found: Sequence[tuple[str, str]], cited: Sequence[Fact])
                 continue
             unnamed = "a number in this line" if figure else "a word in this line"
             refused.words += [_shown(w) for w in words] or [unnamed]
-            if number:
-                refused.hints += [
-                    _hint(text, a, text[slice(*run)], advice)
-                    for (a, _), run in zip(places, runs, strict=True)
-                ]
-            elif figure:
-                refused.hints.append(RECORD_IT)  # Written as a word: "twelve".
+            # A name that a fact lists already is not to be recorded again.
+            refused.number |= figure and "is listed in a cited fact, but" not in advice
     refused.words = list(dict.fromkeys(refused.words))
     refused.said = list(dict.fromkeys(refused.said))
     refused.spans = list(dict.fromkeys(refused.spans))
     refused.around = list(dict.fromkeys(refused.around))
-    refused.hints = [h for h in (RECORD_IT, LIST_IT) if h in refused.hints]
     return refused
 
 
@@ -851,8 +807,8 @@ def line_view(
     found = judge(built, line, text) if edited else as_judged
     refused = _refused(" ".join(text.split()), found, cited)
     why = _whys(refused, cited)
-    # A hint stands once: with the line as it was built, if it came with that.
-    hinted = _refused(as_built, as_judged, cited).hints if edited else []
+    # The hint stands once: with the line as it was built, if it came with that.
+    hinted = edited and _refused(as_built, as_judged, cited).number
     if why or any(failed for _, failed in noted):
         state = "refused"
     elif entries or noted:
@@ -871,7 +827,7 @@ def line_view(
         "word": WORDS[state],
         "gloss": GLOSS[state],
         "why": why,
-        "hint": " ".join(h for h in refused.hints if h not in hinted),
+        "hint": RECORD_IT if refused.number and not hinted else "",
         "notes": [said for said, _ in noted],
         "named": [] if edited else _named(entries),
         "unread": unread,

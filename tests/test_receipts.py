@@ -15,6 +15,8 @@ import json
 import re
 import shutil
 import socket
+import struct
+import sys
 import time
 import tomllib
 from collections.abc import Iterator
@@ -45,7 +47,6 @@ from core.receipts import Receipts, server, view
 from core.receipts.page import FONTS, KEY, contact_line, render
 from core.receipts.view import (
     GLOSS,
-    LIST_IT,
     MAX_WORDING,
     NOT_BUILT,
     NOT_READ,
@@ -63,6 +64,8 @@ from core.resume.models import Bullet, Entry, ResumeDoc, Section
 
 ROOT = Path(__file__).resolve().parent.parent
 JOB = "harborline-intern"
+# On and no wait, in the shape each system wants it.
+RESET = struct.pack("hh" if sys.platform == "win32" else "ii", 1, 0)
 YES = Provenance(source="onboarding_answer", trust=Trust.USER_CONFIRMED)
 AIRFLOW = (
     "Helped with the migration of 14 reporting jobs from cron to Airflow, moving 5 of them myself"
@@ -842,6 +845,22 @@ def test_a_refusal_is_heard_even_when_the_body_was_not_wanted(
     assert capsys.readouterr().err == ""
 
 
+def test_a_client_that_hangs_up_on_its_answer_leaves_no_traceback(
+    page: Receipts, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The server is still reading the body it refused when the connection is reset. Mutation:
+    let the error through -- a traceback in the person's terminal."""
+    head = f"POST /check HTTP/1.1\r\nHost: 127.0.0.1:{page.port}\r\nContent-Length: 40000"
+    for _ in range(3):
+        with socket.create_connection(("127.0.0.1", page.port), timeout=5) as link:
+            link.sendall(f"{head}\r\n\r\nx".encode())
+            assert b" 403 " in link.recv(4096)
+            # Closed at once and not in turn, which resets it.
+            link.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, RESET)
+    time.sleep(0.3)
+    assert capsys.readouterr().err == ""
+
+
 @pytest.mark.parametrize(
     ("body", "kind"),
     [
@@ -1073,7 +1092,7 @@ def test_every_text_stands_out_from_its_ground(theme: str) -> None:
 # --- (6) nothing new to install --------------------------------------------------------
 
 # What `core/receipts` imports from Python itself.
-STANDARD = {"collections", "dataclasses", "datetime", "functools", "hashlib", "html"} | {
+STANDARD = {"collections", "contextlib", "dataclasses", "datetime", "hashlib", "html"} | {
     "http",
     "json",
     "pathlib",
@@ -1082,7 +1101,6 @@ STANDARD = {"collections", "dataclasses", "datetime", "functools", "hashlib", "h
     "threading",
     "time",
     "typing",
-    "unicodedata",
     "urllib",
     "webbrowser",
 }
@@ -1518,31 +1536,31 @@ def test_a_refused_word_is_named_whole_and_nothing_is_said_of_the_fact(
 
 
 @pytest.mark.parametrize(
-    ("wording", "hint"),
+    ("line", "wording", "hint"),
     [
-        ("Ran it 40 times", RECORD_IT),
-        ("Saved US$30", RECORD_IT),
-        ("Saved $30K", RECORD_IT),
-        ("Kept a GPA 3.9 average", RECORD_IT),
-        ("Closed 40 tickets", RECORD_IT),
-        ("Ran 24/7 support", RECORD_IT),
-        ("Sent 5GHz links", RECORD_IT),
-        ("Trained twelve volunteers", RECORD_IT),
-        ("Ran it in January 2020", RECORD_IT),
-        ("Sold tape to 7-Eleven", LIST_IT),
-        ("Tracked the S&P 500", LIST_IT),
-        ("S&P 500 tracked", LIST_IT),
-        ("Filed Form 4 papers", LIST_IT),
-        ("Wrote C++17", LIST_IT),
-        ("Tracked the S&P 500 for 40 days", f"{RECORD_IT} {LIST_IT}"),
-        ("Moved jobs to Kubernetes", ""),
+        *(
+            (8, wording, RECORD_IT)
+            for wording in (
+                *("Ran it 40 times", "Saved US$30", "Saved $30K", "Ran 24/7 support"),
+                *("Moved Airflow 40 times", "Got LSAT 170", "Raised CHF 500", "Kept a GPA 3.9"),
+                *("Trained twelve volunteers", "Sent 5GHz links", "Ran it in January 2020"),
+                *("Sold tape to 7-Eleven", "Sold tape to 7-eleven", "Tracked the S&P 500"),
+                *("Filed Form 4 papers", "Wrote C++17", "Knew Office 2019"),
+            )
+        ),
+        (8, "Moved jobs to Kubernetes", ""),
+        (8, "Moved jobs to S3", ""),
+        (8, "Was promoted", ""),
+        # The check says itself how to write this one.
+        (2, "Built 3M reports", ""),
     ],
 )
-def test_a_figure_is_to_be_recorded_and_a_name_with_digits_to_be_listed(
-    sweep: view.Built, wording: str, hint: str
+def test_any_number_that_was_refused_has_the_one_hint_and_nothing_else_has(
+    sweep: view.Built, line: int, wording: str, hint: str
 ) -> None:
-    """Mutation: take every refused number for a figure -- "S&P 500" is to be recorded."""
-    shown = view.check(sweep, 8, wording)["line"]
+    """It doesn't say whether the number is a figure or part of a name: spelling can't tell
+    "Airflow 40 times" from "Form 4 papers". Mutation: hint at every refusal -- fails."""
+    shown = view.check(sweep, line, wording)["line"]
     assert (shown["state"], shown["hint"]) == ("refused", hint)
 
 
@@ -1556,7 +1574,7 @@ def test_a_name_that_a_fact_lists_already_is_not_to_be_listed(home: Path) -> Non
     _rebuilt(home, maya_doc())
     built = view.load(JOB)
     assert view.check(built, 3, "Answered tickets on Form 4")["line"]["hint"] == ""
-    assert view.check(built, 0, f"{MIGRATED} at 7-Eleven")["line"]["hint"] == LIST_IT
+    assert view.check(built, 0, f"{MIGRATED} at 7-Eleven")["line"]["hint"] == RECORD_IT
 
 
 @pytest.mark.parametrize(
@@ -1650,9 +1668,9 @@ _SAYS = re.compile(
 
 
 def _unhinted(hint: str) -> str:
-    """`hint` without the page's two hints. Each says what to do *if* the fact has the figure
-    or the name, and so nothing of whether it has; no other sentence is let by."""
-    return hint.replace(RECORD_IT, "").replace(LIST_IT, "").strip()
+    """`hint` without the page's one. It says what to do *if* the fact has the number or
+    the name, and so nothing of whether it has; no other sentence is let by."""
+    return hint.replace(RECORD_IT, "")
 
 
 def _named(listed: str) -> list[str]:
@@ -1767,7 +1785,7 @@ def test_no_text_the_page_can_show_says_that_a_word_is_in_a_fact(
     own += re.findall(r'"([^"\n]*)"', re.sub(r"(?m)//.*$", "", script))
     assert len(own) > 300  # premise: the strings were found
     of_it = [x for x in own if re.search(r"\b(?:in|from) your (?:\w+ )?facts?\b", x)]
-    assert of_it == [RECORD_IT, LIST_IT]
+    assert of_it == [RECORD_IT]
 
     doc = maya_doc("Awarded for moving 40 jobs to Kubernetes with Google in Jan 2020")
     doc = doc.model_copy(

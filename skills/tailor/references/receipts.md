@@ -15,9 +15,9 @@ see it checked again as they type. Open it only if they want it.
 3. The page writes nothing: not the draft, not a fact. When they bring a wording back,
    put it in the document in place of the line, `build`, and have the lines read again
    (`read-again.md`): a wording they typed has been read by nobody. Then `copy`.
-4. The page tells them to ask you to record a figure, or to list a name with digits
-   (7-Eleven, S&P 500, Form 4), that the fact's text has and the check could not match.
-   Read the fact, and judge for yourself which of the two it is. If it is there, a
+4. The page tells them to ask you to record a number that the check could not match, or
+   a name it belongs to (7-Eleven, S&P 500, Form 4), if the fact's text has it. The page
+   doesn't say which of the two it is: read the fact and judge. If it is there, a
    confirmed fact is still never edited: add it again under a new id, with a figure in
    `numbers` and a name in `entities`, spelled as the text spells it; never a name's
    digits in `numbers` (`formats.md`). They confirm the new one and retire the old one

@@ -1,0 +1,119 @@
+
+/* --- the browser demo's own: what to try first ---------------------------------------
+
+   A slip like the one beside a line, since it is callback speaking about that line. Wide, it
+   stands above that slip, in the same column. */
+
+.try {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--slip);
+  border: 1px solid var(--rule);
+}
+
+.try h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.try ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.try li,
+.next {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.try li + li {
+  margin-top: 8px;
+}
+
+.try li > span,
+.next > span {
+  font-size: 0.875rem;
+}
+
+.try button,
+.next button {
+  padding: 8px;
+}
+
+button.act.second {
+  background: var(--slip);
+  color: var(--accent);
+}
+
+button.act.second[disabled] {
+  border-color: var(--rule);
+  color: var(--quiet);
+}
+
+/* Nobody has a draft to paste a wording into here, so copying one is no longer the main thing. */
+.acts > .act {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.acts > .act[disabled] {
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+.next {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--rule);
+}
+
+@media (min-width: 75rem) {
+  .top {
+    display: grid;
+    grid-template-columns: 47.5rem minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 2.5rem;
+  }
+
+  .top > * {
+    grid-column: 1 / -1;
+  }
+
+  .top > .brand,
+  .top > h1,
+  .top > .lede {
+    grid-column: 1;
+  }
+
+  .top > .lede {
+    max-width: none;
+  }
+
+  .top > .try {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+
+}
+
+@media (max-width: 43.75rem) {
+  .try li,
+  .next {
+    grid-template-columns: 1fr;
+  }
+
+  .try button,
+  .next button {
+    justify-self: start;
+    min-width: 11rem;
+  }
+}

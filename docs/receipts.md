@@ -73,12 +73,11 @@ fact, which stands beside the line for you to read:
   had 14. What it accepts in the line as it now stands is said in the present: "The check accepts 5."
   A word is named whole, as the line writes it, such as 24/7 or 30 percentage points. When the check
   doesn't say which of two numbers it means, neither is named;
-- a refused number comes with a hint. For a figure: "If the figure is written in your fact, tell
-  Claude to record it." For a name with digits, such as 7-Eleven, S&P 500 or Form 4: "If the name is
-  written in your fact, tell Claude to list it." Either way Claude adds the fact again with the figure
-  or the name, and you confirm it. The page tells the two apart by how they are written, so it can
-  take one for the other. "Could not match" is not "isn't there": a fact may say 24/7 or twelve and hold no
-  such figure, and a tool counts only when the fact lists it as used;
+- a refused number comes with one hint: "If this number, or a name it belongs to, is written in your
+  fact, tell Claude to record it." The name is there for 7-Eleven, S&P 500 or Form 4. Claude adds the
+  fact again with the figure or the name, and you confirm it. "Could not match" is not "isn't there":
+  a fact may say 24/7 or twelve and hold no such figure, and a tool counts only when the fact lists it
+  as used;
 - "The check accepts 30%." means that much and no more. The check also accepts a rounding, a number
   worked out from the fact's figures, a year within its dates and a tool under another name, so
   compare the two yourself;
