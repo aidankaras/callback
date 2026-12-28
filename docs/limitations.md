@@ -7,6 +7,9 @@ by design rather than merely unimplemented.
 
 - **How often the check is right on real resumes.** The measured rates come from other kinds of text, and the resume
   bullets are built from templates ([the measurement](../evals/invented-text/README.md)).
+- **How often Claude would invent something without callback.** In three small runs each way on an earlier version, a
+  posting asked for skills and numbers that the facts lacked, and Claude put none of them in the resume, with callback or
+  without ([evals](../evals/README.md)).
 - **How complete the marks behind those rates are.** The first marks miss more than half of the sentences that the
   fuller ones mark, so some refusals they count as wrong may be right. The fuller marks came about with a language
   model's help, and probably still miss some inventions.
@@ -51,9 +54,12 @@ by design rather than merely unimplemented.
   - "ranked first", "number one", and "second" and "third" as ranks ("1st" and "3rd" are held);
   - "several", "a few", "many", "most of", "the majority of";
   - a band: "top quartile", "top third", "mid-teens";
+  - "a third" or "a quarter" without "by" before most words: "saved a third using macros", "a quarter of users";
+  - a claim word with "'s" on it: "the award's prize money";
   - a name at the start of a sentence ("Google engineers used the tool"), a name in small letters
     ("eBay", "adidas"), and a name after a small-letter prefix and a hyphen ("ex-Google");
-  - a name in a script without capitals: Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai.
+  - a name in a script without capitals: Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai;
+  - a number word in a language other than English ("veinte", "五百万").
 
   What is read as a number: digits with a magnitude or a sign (`.5M`, `5bn`, `x40`, `1e6`, `½`), and
   words ("twenty-five", "a twenty-person team", "two and a half", "a dozen", "a third", "ranked
@@ -65,8 +71,8 @@ by design rather than merely unimplemented.
   three, "a thirty-second pitch" is 30 or 32. A few set phrases with a number word are held like
   their digits and can be refused though true, until the fact says them: "forty-hour week",
   "eleventh-hour", "five-nines".
-  [`evals/number-forms/README.md`](../evals/number-forms/README.md) has every form that is read,
-  held or left open, with the reason.
+  [`evals/number-forms/README.md`](../evals/number-forms/README.md) lists the forms that were tried,
+  whether each is read, held or left open, and why. Others may pass unread.
 - **Which occurrence of a value a claim means.** Numbers match by value against the cited facts,
   not by position, and a number matches any cited value that rounds to it at its last printed
   digit: "1.2M" passes for 1,234,000, and so does "1M" for 1,400,000. A figure within 0.5% of a cited one matches too.
@@ -123,6 +129,8 @@ by design rather than merely unimplemented.
   It guards against accidental writes, not a determined process.
   A command that finds its files while it runs is not caught either: `find ~ -name facts.yaml |
   xargs sed -i s/a/b/` names no path the guard can resolve, and neither does a loop over a listing.
+  It also refuses writes to the records of what callback found in a draft (`report.json`, `reading.json`,
+  `letter-report.json`, `answers-report.json`); a folder copied over a draft, records and all, is not caught.
 - **The write guard with no Python** follows a much shorter rule. If you have facts on file, or it can't
   tell, it refuses every write and every command. If you have none yet, it refuses only a call
   whose text holds "callback", the name of the folder `CALLBACK_HOME` gives, or an escape that could spell
@@ -171,8 +179,9 @@ by design rather than merely unimplemented.
   Aggregator APIs are not read.
 - **Research about an employer.** A cover letter may say about the company only what the posting
   says.
-- **A browser interface.** Everything runs from the terminal or a Claude Code session. A local
-  dashboard that captures the posting being viewed and lists the files ready to submit is not built.
+- **A browser interface for all of it.** The receipts page shows one built resume beside its facts;
+  everything else runs from the terminal or a Claude Code session. A local dashboard
+  that captures the posting being viewed and lists the files ready to submit is not built.
 - **Discovery from job-alert emails.** Alert emails that LinkedIn or Handshake send to the
   candidate's own mailbox, resolved to the employer's own posting where possible, are not read.
   Reading those sites' pages stays a non-goal (below).

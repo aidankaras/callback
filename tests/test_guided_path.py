@@ -517,10 +517,11 @@ def test_contact_details_may_be_spread_out_but_none_may_be_forgotten(home: Path)
     portfolio = _draft("site", kind="links", text="danavex.dev", entities=["danavex.dev"])
     add_from_file(_store(home, [CONTACT_FACT, portfolio]))
     assert refusals(["contact", "site"], load_facts()) == {}
-    more = {**CONTACT_FACT, "text": "Dana Vex, d@example.com, 614-555-0100 | github.com/dv"}
+    text = "Dana Vex, d@example.com, 614-555-0100 | github.com/dana-vex-example"
+    more = {**CONTACT_FACT, "text": text}
     add_from_file(_store(home, [more]), replace=True)
     found = refusals(["contact"], load_facts())["contact"]
-    assert ["614-555-0100" in found[0], "github.com/dv" in found[1]] == [True, True], found
+    assert "614-555-0100" in found[0] and "github.com/dana-vex-example" in found[1], found
 
 
 def test_a_stock_phrase_and_a_broken_derivation_are_reported(home: Path) -> None:
@@ -569,6 +570,22 @@ def test_the_line_is_the_same_for_every_shell_and_names_the_command() -> None:
         review_line(odd)
         == f"uv run --locked --no-dev --project '{odd.as_posix()}' callback facts confirm"
     )
+
+
+def test_whoever_hands_over_the_line_names_the_terminal_and_the_narrow_window() -> None:
+    """Claude Code breaks the line in a window narrower than it, and pasted as two it fails in
+    every shell, so the README, the skill and the tool all say what to do."""
+    from core import mcp_server
+
+    words = {
+        "README": (ROOT / "README.md").read_text(encoding="utf-8"),
+        "skill": (ROOT / "skills/tailor/references/first-run.md").read_text(encoding="utf-8"),
+        "tool": mcp_server.facts_add.__doc__ or "",
+    }
+    for where, text in words.items():
+        said = " ".join(text.replace("\n   > ", " ").split())
+        for part in ("PowerShell", "Linux", "shows as two lines", "until it is one, then copy it"):
+            assert part in said, (where, part)
 
 
 def _shells() -> list[Any]:

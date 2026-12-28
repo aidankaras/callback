@@ -63,6 +63,7 @@ ones are often subtler. The numbers, a failed first round included, are in
 | [`hooks/write_guard.py`](../hooks/write_guard.py) | refuses an assistant's edits to the fact store and its attempts to confirm facts |
 | [`core/mcp_server.py`](../core/mcp_server.py), [`skills/tailor/`](../skills/tailor/) | the plugin surface: MCP tools and the skill's instructions |
 | [`core/letter/`](../core/letter/), [`core/discovery/`](../core/discovery/) | cover letters; reading postings from employers' public boards |
+| [`core/receipts/`](../core/receipts/), [`browser-demo/`](../browser-demo/) | the [receipts page](receipts.md), and the same page [with nothing installed](browser-demo.md) |
 | [`scripts/`](../scripts/), [`evals/`](../evals/) | the check command, the demo, the probe runner, the measurement and the with-and-without-plugin eval cases |
 
 ## What each check looks at
@@ -79,7 +80,7 @@ ones are often subtler. The numbers, a failed first round included, are in
 | Wording avoids stock phrases | a fixed list of stock phrases fails in every bullet and in every letter, answer and outreach sentence except a fixed set of courtesy lines; a document that names a field brief also fails that brief's phrases to avoid and any six consecutive words copied from its exemplars, and a brief whose sources and citations do not check is refused |
 | Postings come from the source | discovery reads employers' documented public posting APIs over HTTPS, politely, and refuses LinkedIn, Indeed, Handshake, Workday and Glassdoor by name, country domains included; an employer's own careers page is read only from the `schema.org/JobPosting` data it publishes, honouring `robots.txt` |
 | Applications stay reasonable | at most 10 in 24 hours, and none within 90 days to a posting with the same URL, or the same company, title and location after punctuation, a legal suffix and a parenthetical are dropped. A title worded differently ("SWE Intern") counts as a new posting. `callback void` removes the record of an application never submitted (refused once a reply is recorded), and it then counts toward neither limit. A packet is only built from a draft that passed, or whose warnings the candidate accepted |
-| What was sent stays provable | a sealed document is copied read-only with a signed manifest of its hashes, and every seal and application is appended to a hash-chained, keyed ledger with a signed head. A file changed afterwards, or a ledger rewritten or cut short, is detected, and nothing more is recorded on a ledger that fails that check. Restoring old copies of both ledger files together is not detected |
+| A later change to what was sent shows | a sealed document is copied read-only with a signed manifest of its hashes, and every seal and application is appended to a hash-chained, keyed ledger with a signed head. A file changed afterwards, or a ledger rewritten or cut short, is detected, and nothing more is recorded on a ledger that fails that check. Restoring old copies of both ledger files together is not detected |
 
 ## The worked example
 
@@ -151,7 +152,7 @@ and the page above from that run.
 
 ## Design notes
 
-`docs/lessons/01-adversarial-extraction.md` is the best single read: why the parseability gate uses
+`docs/design-notes/01-adversarial-extraction.md` is the best single read: why the parseability gate uses
 a deliberately bad extractor (a good one reconstructs reading order that a real parser loses, so
 it measures agreement with the renderer). On its two-column test fixture the naive reader puts 9
 of 20 headings out of order. The other notes say why each gate has its own result type, what is found and

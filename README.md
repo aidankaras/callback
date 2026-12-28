@@ -26,9 +26,10 @@ The resume that comes out:
 ![The finished one-page resume of the made-up Dana Vex: experience, projects, education and
 skills.](docs/images/example-resume.png)
 
-Claude then offers you the receipts page: your resume in the browser, each line marked with what the check made of
-it, and beside a line you choose, the fact it rests on. You can type another wording there and see whether the check
-accepts it ([more on the page](docs/receipts.md)).
+Claude then offers you the receipts page: your resume in the browser, each line marked with what the check
+and a second Claude made of it, and beside a line you choose, the fact it rests on. You can type another wording there
+and see whether the check accepts it ([more on the page](docs/receipts.md)). Or say "ask me about it", and Claude asks
+you what an interviewer might about a few of the lines ([one exchange](docs/example/defend.md)).
 
 ## Install
 
@@ -40,14 +41,15 @@ callback is free. You need Claude Code, which takes a paid Claude plan or a Cons
 - Windows (PowerShell): `winget install --id=astral-sh.uv -e`
 - macOS and Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
 
-Then open a new terminal, start `claude`, and type:
+Then open a new terminal and start `claude`. If it asks "Trust this folder?", "No, exit" is already chosen: to trust
+it, press the down arrow, then Enter. Then type:
 
 ```text
 /plugin install callback --marketplace aidankaras/callback
 ```
 
-If that line gives an error, your Claude Code is probably older than 2.1.275. Quit it, run `claude update`, and try
-again.
+If it asks "Add marketplace?", press `y`; at "Install for you (user scope)", press Enter. If the install line gives an
+error, your Claude Code is probably older than 2.1.275. Quit it, run `claude update`, and try again.
 
 Quit Claude Code and start it again. The first start downloads about 80 MB, once. Type `/mcp` to see whether callback
 is connected. If it shows as failed, give the download a few minutes, then choose callback and Reconnect.
@@ -68,10 +70,11 @@ is connected. If it shows as failed, give the download a few minutes, then choos
    When Claude Code asks whether callback's tools may run, allow them.
 3. Claude reads your resume, may ask about things the posting wants and your resume doesn't say, and gives you one
    line to paste.
-4. **The one step outside the chat:** open a second terminal, in any folder, and paste that line. It starts with
-   `uv run` and ends with `callback facts confirm`. It shows your facts part by part, as in the recording. Type `y`
-   if a part is right, or the numbers of the lines that are wrong; those are left out. This step is yours: callback
-   refuses it when Claude tries.
+4. **The one step outside the chat:** open a second terminal (PowerShell on Windows, Terminal on macOS and Linux), in
+   any folder, and paste that line. If it shows as two lines, widen Claude's window until it is one, then copy it. It
+   starts with `uv run` and ends with `callback facts confirm`. It shows your facts part by part, as in the recording.
+   Type `y` if a part is right, or the numbers of the lines that are wrong; those are left out. This step is yours:
+   callback refuses it when Claude tries.
 5. Go back to Claude and say you're done. If a fact was wrong, say what is right; you then paste the same line once
    more, and it shows only what changed. Claude writes the draft and fixes what the check refuses. The PDF and a text
    report land beside your old resume, under a name such as `Dana Vex resume acme-ml.pdf`. Your old resume stays as
@@ -98,7 +101,8 @@ It misses:
 - **A right number in the wrong place.** A rounded figure passes ("1M" for 1,400,000), and so does one within
   0.5% of yours. Where a fact allows a percentage to be worked out from its figures, that percentage passes even in a
   line about something else.
-- **A tool it doesn't know,** written in small letters.
+- **A tool it doesn't know, or a name such as eBay,** that starts with a small letter.
+- **A vague amount,** such as "over a decade of experience" or "several teams".
 
 <!-- second-reader -->
 For the first of these, a second Claude, on Opus if your plan has it, reads every line again beside its facts, and
@@ -135,13 +139,16 @@ Say your fact has "from 640 to 480" and Claude writes "by 25%". callback refuses
 
 For comparison, a small open language model, no part of callback, refused 114 of 120 lines with a changed direction, "not" or scope, 0 of 40 where only who did it changed, and 21 of 40 true percentages.
 
-**Other text.** 20,330 sentences that language models wrote for web answers, news summaries and business descriptions, not resumes, in which people marked what was invented. Of the sentences with an invention, callback caught **19%**, the plain lookup 18%, and a rule that only counts new words 23%. With the wrong refusals counted too, callback did no better than the lookup. **Limit:** "caught" counts only inventions that are marked. The first marks miss many. A language model then picked 58% of the answers for two people to look at again; the others keep the first marks, so some inventions are probably still unmarked.
+**Other text.** 20,330 sentences that language models wrote for web answers, news summaries and business descriptions, not resumes, in which people marked what was invented. Of the sentences with an invention, callback caught **19%**, the plain lookup 18%, and a rule that only counts new words 23%. As many refusals placed at random would have caught 15%. Of callback's refusals, 30% were of a sentence with a marked invention. Overall it did no better than the lookup. **Limit:** "caught" counts only inventions that are marked. The first marks miss many. A language model then picked 58% of the answers for two people to look at again; the others keep the first marks, so some inventions are probably still unmarked.
 <!-- /measured -->
 
-There is no rate for real resumes. Claude wrote the invented facts and templates, knowing how the check works.
-callback is new: one real resume built with it is on record, and no outside users. [The method, every table and the
-data](evals/invented-text/README.md). [`scripts/check.py`](scripts/check.py) recounts these numbers from the saved data
-and fails if one differs.
+There is no rate for real resumes. Nor is it known how often Claude invents something without callback: in three small
+test runs each way, on an earlier version, a posting asked for skills and numbers that the person's facts lacked, and
+Claude put none of them in the resume, with callback or without ([those runs](evals/README.md)).
+
+Claude wrote the invented facts and templates, knowing how the check works. callback is new: one real resume built with
+it is on record, and no outside users. [The method, every table and the data](evals/invented-text/README.md).
+[`scripts/check.py`](scripts/check.py) recounts the table and the rates from the saved data and fails if one differs.
 
 ## Privacy
 

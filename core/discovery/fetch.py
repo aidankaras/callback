@@ -26,13 +26,17 @@ import urllib.request
 from typing import IO, Protocol
 from urllib.parse import urlsplit
 
+from core import __version__
+
 ALLOWED_HOSTS = frozenset(
     {"boards-api.greenhouse.io", "api.lever.co", "api.ashbyhq.com", "hn.algolia.com"}
 )
 DENIED_DOMAINS = frozenset(
     {"linkedin.com", "indeed.com", "joinhandshake.com", "myworkdayjobs.com", "glassdoor.com"}
 )
-USER_AGENT = "callback/0.1 (personal job search; +https://github.com/aidankaras/callback)"
+USER_AGENT = (
+    f"callback/{__version__} (personal job search; +https://github.com/aidankaras/callback)"
+)
 MIN_INTERVAL = 1.0
 TIMEOUT = 20.0
 MAX_BYTES = 20 * 1024 * 1024

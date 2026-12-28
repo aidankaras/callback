@@ -499,7 +499,10 @@ def _headline(rates: dict[str, dict[str, float]], sentences: int, lookup: str) -
             f"a rule that only counts new words {caught['novelty']}. "
             + _fits(
                 lookup == "no better",
-                "With the wrong refusals counted too, callback did no better than the lookup.",
+                f"As many refusals placed at random would have caught "
+                f"{_pct(rates[answers.AT_RANDOM]['caught'])}. Of callback's refusals, "
+                f"{_pct(rates['shipped']['held'])} were of a sentence with a marked invention. "
+                "Overall it did no better than the lookup.",
             ),
         ]
     )

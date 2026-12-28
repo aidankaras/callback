@@ -108,9 +108,9 @@ makes the PDF. Your new wordings are also listed together under the resume.
   typeface from the same place. Nothing on it is loaded from the internet, and no part of your
   resume is sent anywhere.
 - **Your text stays text.** A line or a fact that holds markup is shown as the characters it is.
-- **It ends.** Press Ctrl-C in the terminal that started it. Left alone, it stops by itself after
-  an hour without use; started by Claude, it also stops when that session ends. A wording typed
-  after that is marked not checked, and can still be copied.
+- **It ends.** If Claude opened it, it stops when you quit Claude Code or close its window. If you
+  ran the command yourself, press Ctrl-C in that terminal. Left alone, it stops by itself after an
+  hour without use. A wording typed after that is marked not checked, and can still be copied.
 
 `--no-open` prints the link and leaves the browser alone.
 

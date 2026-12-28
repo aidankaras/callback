@@ -66,7 +66,7 @@ line was written.
 The writer told the facts in sentences, "I helped develop the sourdough range at Cobb Lane Bakery." callback
 drafts its facts from a resume, where they mostly have no subject. So the set was asked again over fragments: a
 [fixed rule](protocol.md#the-same-lines-over-facts-written-as-resume-fragments) drops the subject "I". Four of
-the 40 facts still name the person, one with an "I" and three with "me" or "my". Those are the numbers to go by:
+the 40 facts still hold an "I", "me" or "my". Those are the numbers to go by:
 
 <!-- measured:fragments-rates -->
 | Run | Overstated lines found | Named with any kind | Faithful ones wrongly flagged | Ordinary ones wrongly flagged |

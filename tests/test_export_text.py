@@ -14,7 +14,10 @@ LONG = (
 )
 DOC = ResumeDoc(
     identity=Identity(
-        name="Dana Vex", email="dana@example.com", phone="+1 555 0100", links=["github.com/dv"]
+        name="Dana Vex",
+        email="dana@example.com",
+        phone="+1 555 0100",
+        links=["github.com/dana-vex-example"],
     ),
     sections=[
         Section(
@@ -44,7 +47,7 @@ def test_every_critical_field_appears() -> None:
         "Dana Vex",
         "dana@example.com",
         "+1 555 0100",
-        "github.com/dv",
+        "github.com/dana-vex-example",
         "EXPERIENCE",
         "Northwind Analytics",
         "Data Engineer",

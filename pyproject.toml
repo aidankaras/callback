@@ -1,6 +1,6 @@
 [project]
 name = "callback"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tailor a resume to a posting and refuse numbers, tools and names without a confirmed fact; meaning is not checked"
 requires-python = ">=3.12,<3.14"
 dependencies = [

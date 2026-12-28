@@ -20,7 +20,10 @@ from core.render.typst import RenderError, render
 from core.resume.models import Bullet, Entry, ResumeDoc, Section
 
 IDENTITY = Identity(
-    name="Dana Vex", email="dana@example.com", phone="+1 555 0100", links=["github.com/danavex"]
+    name="Dana Vex",
+    email="dana@example.com",
+    phone="+1 555 0100",
+    links=["github.com/dana-vex-example"],
 )
 
 DOC = ResumeDoc(

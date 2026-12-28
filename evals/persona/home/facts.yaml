@@ -1,10 +1,10 @@
 contact:
   kind: links
-  text: Dana Vex, dana@example.com, github.com/dv
+  text: Dana Vex, dana@example.com, github.com/dana-vex-example
   entities:
   - Dana Vex
   - dana@example.com
-  - github.com/dv
+  - github.com/dana-vex-example
   provenance:
     source: user:eval
     trust: user_confirmed

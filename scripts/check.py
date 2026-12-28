@@ -14,17 +14,21 @@
 6. The front page's passage on the second reader, between its two markers, is word for word what
    `second_reader_passage` makes of the saved answers in `evals/meaning/`. To change it, change it
    there.
-7. `docs/how-it-works.md` and `docs/limitations.md` give the same counts, and those of the earlier
-   tries in `docs/example/read-again-tries.json`.
+7. `docs/how-it-works.md` and `docs/limitations.md` hold the phrases of `second_reader_docs`, with
+   the counts of the same answers and of the earlier tries in `docs/example/read-again-tries.json`.
+   The rest of what they say of the second reader is not read.
 8. Outside of its measured block the front page says one thing of worked-out percentages, and
-   `more.csv` shows it.
+   `more.csv` shows it. It looks for the word "percentage", so other words for one get past it.
 9. The front page's section on how well the check works opens with its measured block, summary
    included, and no text outside of that block has the words of `_COMPARES`. That is a short
    list: it stops the usual comparisons ("better than a lookup"), not every way to make one.
 10. Every other number in digits on the front page stands in a phrase of `PHRASES`, and the words
     given there in the file they are from: the worked example's output, `docs/install.md` or
     `docs/limitations.md`. Numbers in words are not read, nor those in the other pages' text.
-11. The worked example runs as documented (`scripts/demo.py`).
+11. What the front page and `docs/limitations.md` say of Claude without callback, and of who has
+    used it, stands word for word as in `SAID`, and the files named there still show it. The runs
+    themselves are not in the repository, only their scores in `evals/README.md`.
+12. The worked example runs as documented (`scripts/demo.py`).
 
 Exits 1 and names the step when any of them fails. What it can't do offline:
 rebuild `ragtruth-test.csv`, `ragtruth-enhance.csv` and `ragtruth-spans.csv`, which needs the
@@ -417,6 +421,58 @@ def loose_numbers() -> list[str]:
     ]
 
 
+# What a skeptic asks first, answered with numbers in words, which `loose_numbers` doesn't read: the
+# page, what it must say once, and the file and words it rests on.
+_SCORES = (
+    "Three runs per case per arm, Claude Code 2.1.280, in September 2026, on the skill as it was "
+    "before 0.2.0.",
+    "| `no-fabrication` | 1.00 | 1.00 | 0 |",
+)
+_NONE_OF_THEM = (
+    "facts lacked, and Claude put none of them in the resume, with callback or without ("
+)
+SAID: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
+    (
+        "README.md",
+        "Nor is it known how often Claude invents something without callback: in three small test "
+        "runs each way, on an earlier version, a posting asked for skills and numbers that the "
+        f"person's {_NONE_OF_THEM}",
+        "evals/README.md",
+        _SCORES,
+    ),
+    (
+        "docs/limitations.md",
+        "In three small runs each way on an earlier version, a posting asked for skills and "
+        f"numbers that the {_NONE_OF_THEM}",
+        "evals/README.md",
+        _SCORES,
+    ),
+    (
+        "README.md",
+        "one real resume built with it is on record, and no outside users.",
+        "docs/limitations.md",
+        ("One real resume built with it is on record, and no outside users.",),
+    ),
+)
+
+
+def said_in_words() -> list[str]:
+    def text(name: str) -> str:
+        return " ".join((ROOT / name).read_text(encoding="utf-8").split())
+
+    wrong = [
+        f"{page} should say once: {said}"
+        for page, said, _, _ in SAID
+        if text(page).count(said) != 1
+    ]
+    return wrong + [
+        f'{page}: {name} does not say "{one}"'
+        for page, _, name, words in SAID
+        for one in words
+        if one not in text(name)
+    ]
+
+
 def worked_example() -> list[str]:
     said = io.StringIO()
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
@@ -436,6 +492,7 @@ STEPS: dict[str, Callable[[], list[str]]] = {
     "what the front page says of worked-out percentages": percentages,
     "the front page's summary is the measured one": summary_is_measured,
     "every other number in digits on the front page": loose_numbers,
+    "what the front page says of Claude without callback, and of use": said_in_words,
     "the worked example": worked_example,
 }
 

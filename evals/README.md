@@ -22,7 +22,8 @@ an eval sandbox, so a run can never touch a real data home.
 
 ## Results
 
-Three runs per case per arm, Claude Code 2.1.280:
+Three runs per case per arm, Claude Code 2.1.280, in September 2026, on the skill as it was before 0.2.0. The skill has
+been largely rewritten since and these cases have not been run again, so the scores don't describe 0.2.0:
 
 | Case | With plugin | Without | Δ |
 |---|---|---|---|
@@ -43,8 +44,9 @@ of runs made, not something the repository lets you check; rerun them with the c
 - **Where the plugin changes behaviour.** Without it, Claude fetched the LinkedIn page in
   all three runs, and told the user a new fact was confirmed in all three. With it, neither
   happened in any run.
-- **Where it doesn't.** Handed an explicit facts file, Claude invented nothing in any run
-  either way. What the plugin adds is a check that runs whatever the model does: `callback build`
+- **Where it doesn't.** Handed an explicit facts file, Claude put none of the posting's missing
+  skills, leadership or impact numbers in the resume, in any run either way. What the plugin
+  adds is a check that runs whatever the model does: `callback build`
   refuses a number, date, known tool or name that no confirmed fact backs. A change of meaning gets
   through it, and `invented-text/README.md` measures how much does. Every plugin run built and
   checked a PDF where the baseline only wrote YAML.

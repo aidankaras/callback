@@ -171,7 +171,7 @@ def check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """`scripts/check.py`, reading a copy of the front page and of the files behind it."""
     monkeypatch.setattr(sys, "path", [str(ROOT / "scripts"), *sys.path])
     module: Any = importlib.import_module("check")
-    pages = ("README.md", "docs/how-it-works.md")
+    pages = ("README.md", "docs/how-it-works.md", "docs/limitations.md", "evals/README.md")
     for name in (*pages, *{name for name, _ in module.PHRASES.values()}):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, tmp_path / name)
@@ -181,7 +181,7 @@ def check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.setattr(module, "ROOT", tmp_path)
     assert module.second_reader() == [] and module.loose_numbers() == []
     assert module.summary_is_measured() == [] and module.second_reader_docs() == []
-    assert module.percentages() == []
+    assert module.percentages() == [] and module.said_in_words() == []
     return module
 
 
@@ -283,6 +283,28 @@ def test_a_number_that_changes_in_its_file_fails_the_front_page(check: Any) -> N
     assert check.loose_numbers() == ['README.md: docs/install.md does not say "older than 2.1.275"']
 
 
+@pytest.mark.parametrize(
+    ("page", "said", "instead"),
+    [
+        ("README.md", "in three small", "in thirty small"),
+        ("README.md", "Claude put none of them", "Claude put many of them"),
+        ("README.md", "Nor is it known how often", "It is known how often"),
+        ("README.md", "one real resume", "ten real resumes"),
+        ("docs/limitations.md", "In three small runs", "In thirty small runs"),
+        ("evals/README.md", "`no-fabrication` | 1.00 | 1.00 |", "`no-fabrication` | 1.00 | 0.67 |"),
+        ("evals/README.md", "in September 2026", "in December 2026"),
+        ("docs/limitations.md", "One real resume built", "Two real resumes built"),
+    ],
+)
+def test_the_unfavorable_answers_stand_on_the_front_page(
+    check: Any, page: str, said: str, instead: str
+) -> None:
+    """How often Claude invents without callback, and who has used it, with the scores behind
+    them. Mutation: leave one out of `SAID`."""
+    _edit(check.ROOT / page, said, instead)
+    assert check.said_in_words(), said
+
+
 @pytest.mark.parametrize("place", ["<!-- measured:headline -->", "There is no rate for real"])
 def test_no_summary_by_hand_compares_the_check_with_the_lookup(check: Any, place: str) -> None:
     """Above the measured block and below it."""
@@ -305,7 +327,10 @@ def test_a_summary_the_data_does_not_show_is_refused() -> None:
         score: Any = importlib.import_module("score")
     finally:
         sys.path.pop(0)
-    rates = {d: {"caught": 0.2} for d in ("shipped", "lookup", "novelty")}
-    assert "did no better than the lookup" in score._headline(rates, 10, "no better")
+    rates = {d: {"caught": 0.2, "held": 0.3} for d in ("shipped", "lookup", "novelty")}
+    rates["random"] = {"caught": 0.1}
+    said = score._headline(rates, 10, "no better")
+    assert "did no better than the lookup" in said
+    assert "placed at random would have caught 10%. Of callback's refusals, 30% were" in said
     with pytest.raises(ValueError, match="no longer show this"):
         score._headline(rates, 10, "worse")

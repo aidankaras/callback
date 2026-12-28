@@ -994,6 +994,14 @@ def test_it_stops_by_itself_when_nobody_has_asked_for_a_while(home: Path) -> Non
     assert serving.wait() == "quiet" and closed(port)
 
 
+def test_the_page_says_how_it_ends_whoever_started_it(page: Receipts) -> None:
+    """Claude's own page ends with Claude Code, where nobody can press Ctrl-C."""
+    foot = html_of(page, enter(page)).split('<footer class="foot">')[1]
+    assert "If Claude opened it, it stops when you quit Claude Code" in foot
+    assert "if you ran the command yourself, with Ctrl-C in that terminal" in foot
+    assert "after an hour without use" in foot
+
+
 def test_ctrl_c_stops_it(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """`serve` is what the command runs. The link is opened, read, and then Ctrl-C arrives as
     it does in a terminal: as a KeyboardInterrupt in the main thread."""

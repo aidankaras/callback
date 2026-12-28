@@ -2,9 +2,9 @@
 # temporary data home, confirms them the way a person does, and builds `resume.yaml` on them.
 - id: contact
   kind: links
-  text: Dana Vex, dana@example.com, github.com/dv
+  text: Dana Vex, dana@example.com, github.com/dana-vex-example
   location: Boston, MA
-  entities: [Dana Vex, dana@example.com, github.com/dv]
+  entities: [Dana Vex, dana@example.com, github.com/dana-vex-example]
   provenance: {source: "import:dana-vex.pdf", trust: import_unconfirmed}
 - id: role
   kind: experience

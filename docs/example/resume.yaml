@@ -1,4 +1,4 @@
-identity: {name: Dana Vex, email: dana@example.com, location: "Boston, MA", links: [github.com/dv]}
+identity: {name: Dana Vex, email: dana@example.com, location: "Boston, MA", links: [github.com/dana-vex-example]}
 sections:
 - title: Experience
   entries:

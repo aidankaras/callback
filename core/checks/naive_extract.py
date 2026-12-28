@@ -10,7 +10,7 @@ wide gap for a field boundary.
 which can split one line or merge two. `core.render.geometry` clusters by distance
 instead, because it has to report what was really printed. Doing that here would
 make this reader better than the parsers it stands for, and the gate could then
-pass a scrambled layout. docs/lessons/01-adversarial-extraction.md has the reasoning.
+pass a scrambled layout. docs/design-notes/01-adversarial-extraction.md has the reasoning.
 """
 
 from __future__ import annotations

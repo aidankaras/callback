@@ -17,7 +17,7 @@ from core.templates import use
 
 NOW = datetime(2026, 10, 1, 15, 0, tzinfo=UTC)
 DOC = (
-    "identity: {name: Dana Vex, email: dana@example.com, links: [github.com/dv]}\n"
+    "identity: {name: Dana Vex, email: dana@example.com, links: [github.com/dana-vex-example]}\n"
     "sections:\n"
     "- title: Experience\n"
     "  entries:\n"

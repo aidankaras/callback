@@ -38,6 +38,6 @@ CI runs the same on Linux and the tests also on Windows and macOS.
 - If the example's output changes, run `uv run python scripts/demo_svg.py`, which draws the README's pictures again.
 - If a check's verdicts change, `scripts/check.py` and `scripts/probe_grounding.py --check` say which measured numbers
   moved.
-- A change to the skill (`skills/tailor/`) is measured with the cases in [`evals/`](evals/README.md), which use your
-  Claude plan.
+- The cases in [`evals/`](evals/README.md) try the skill (`skills/tailor/`) with and without the plugin. They were last
+  run before 0.2.0, so run them on the skill as it is before you compare a change with it. They use your Claude plan.
 - Commit subjects read `area: imperative summary`, such as `letter: refuse a second greeting`.

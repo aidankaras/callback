@@ -148,7 +148,9 @@ def facts_add(path: str, replace: bool = False) -> dict[str, object]:
     would refuse about the fact itself: fix the file and add it again with
     `replace` before the candidate is asked to confirm it. `not_stated` names
     header fields a fact leaves out: add any the resume prints. `review_line` is
-    the line the candidate then pastes into their own terminal; give it as it is.
+    the line the candidate then pastes into their own terminal (PowerShell on Windows,
+    Terminal on macOS and Linux). Give it as it is, in a code block of its own, and say:
+    if it shows as two lines, widen this window until it is one, then copy it.
     """
     from core.draftcheck import left_out, refusals
     from core.factscmd import add_from_file, check_facts
@@ -409,7 +411,7 @@ def receipts(job_id: str, open_browser: bool = True) -> dict[str, object]:
     nothing. A wording the candidate likes comes back to you in their own message: put it in
     the document and `build` again. Backed there means numbers, dates, tools and names,
     never the meaning.
-    It stops after an hour without use, or when this session ends.
+    It stops after an hour without use, or when the candidate quits Claude Code.
     """
     import webbrowser
 
@@ -423,7 +425,7 @@ def receipts(job_id: str, open_browser: bool = True) -> dict[str, object]:
     return {
         "url": None if opened else page.url,
         "opened": opened,
-        "stops": "after an hour without use, or when this session ends",
+        "stops": "after an hour without use, or when Claude Code is closed",
     }
 
 

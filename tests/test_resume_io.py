@@ -9,7 +9,9 @@ from core.resume.io import DocumentError, dump_doc, load_doc
 from core.resume.models import Bullet, Entry, ResumeDoc, Section
 
 DOC = ResumeDoc(
-    identity=Identity(name="Dana Vex", email="d@example.com", links=["github.com/dv"]),
+    identity=Identity(
+        name="Dana Vex", email="d@example.com", links=["github.com/dana-vex-example"]
+    ),
     sections=[
         Section(
             title="Experience",

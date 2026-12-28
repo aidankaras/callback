@@ -1,9 +1,8 @@
 # Using callback
 
 callback turns confirmed facts about you into a resume for one job posting,
-and checks the result with deterministic gates. The gates are what make its
-claims checkable: a report is produced by re-running code, not by a model
-grading its own work.
+and checks the result with deterministic gates. A report is produced by
+re-running code, not by a model grading its own work.
 
 ## Install
 
@@ -62,8 +61,8 @@ A fact is one thing that is true about you, stated once:
 ```yaml
 - id: contact
   kind: links
-  text: Dana Vex, dana@example.com, github.com/dv
-  entities: [Dana Vex, dana@example.com, github.com/dv]
+  text: Dana Vex, dana@example.com, github.com/dana-vex-example
+  entities: [Dana Vex, dana@example.com, github.com/dana-vex-example]
   provenance: {source: "import:old-resume.pdf", trust: import_unconfirmed}
 - id: role
   kind: experience
@@ -242,7 +241,7 @@ Also checked:
 - Every listed skill has confirmed backing.
 - A naive text extractor reads the critical fields of the rendered PDF back in
   order.
-- The PDF carries no text a human cannot see.
+- The PDF carries no hidden text of the kinds the screen knows ([what it can't see](limitations.md)).
 
 **They do not check:**
 - Ordinary verbs and nouns. "Led the migration" and "helped with the

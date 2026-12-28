@@ -91,8 +91,9 @@ SERVED = Place(
         "words. Your draft stays as it is."
     ),
     foot=(
-        "Served by callback from this computer only. It stops with Ctrl-C where it was started, "
-        "or by itself after an hour without use."
+        "Served by callback from this computer only. If Claude opened it, it stops when you quit "
+        "Claude Code; if you ran the command yourself, with Ctrl-C in that terminal. Left alone, "
+        "it stops after an hour without use."
     ),
 )
 

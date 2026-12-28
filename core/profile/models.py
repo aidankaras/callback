@@ -30,7 +30,7 @@ class Identity(BaseModel):
     @field_validator("links")
     @classmethod
     def _links_are_addresses(cls, links: list[str]) -> list[str]:
-        """A link is an address (`github.com/dv`, a URL, a handle), never prose.
+        """A link is an address (`github.com/dana-vex-example`, a URL, a handle), never prose.
 
         The contact line renders links verbatim beside the email, so a "link"
         reading "US Citizen, TS/SCI clearance" would print a claim no gate

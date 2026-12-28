@@ -1,7 +1,7 @@
 {
   "name": "callback",
   "description": "Tailor a resume to a job posting and check it with a program that calls no model: it refuses a number, date, known tool or name that no confirmed fact backs, and does not check meaning. The rendered PDF is read back and screened for hidden text.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Aidan Karas"
   },
@@ -9,8 +9,8 @@
   "keywords": [
     "resume",
     "job-search",
-    "verification",
-    "ats"
+    "cover-letter",
+    "claude-code"
   ],
   "repository": "https://github.com/aidankaras/callback",
   "homepage": "https://github.com/aidankaras/callback#readme"

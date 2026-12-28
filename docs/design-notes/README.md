@@ -1,4 +1,4 @@
-# Concept notes
+# Design notes
 
 One note per design decision that is not self-evident from the code.
 

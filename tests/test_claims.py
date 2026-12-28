@@ -12,7 +12,9 @@ from core.resume.models import Bullet, Entry, ResumeDoc, Section
 
 CONFIRMED = Provenance(source="onboarding_answer", trust=Trust.USER_CONFIRMED)
 IMPORTED = Provenance(source="import:resume.pdf", trust=Trust.IMPORT_UNCONFIRMED)
-IDENTITY = Identity(name="Dana Vex", email="dana@example.com", links=["github.com/dv"])
+IDENTITY = Identity(
+    name="Dana Vex", email="dana@example.com", links=["github.com/dana-vex-example"]
+)
 
 
 def fact(fid: str, text: str, **kw: object) -> Fact:
@@ -68,9 +70,9 @@ DETAIL = fact(
 )
 CONTACT = fact(
     "contact",
-    "Dana Vex, dana@example.com, github.com/dv",
+    "Dana Vex, dana@example.com, github.com/dana-vex-example",
     kind=FactKind.LINKS,
-    entities=["Dana Vex", "dana@example.com", "github.com/dv"],
+    entities=["Dana Vex", "dana@example.com", "github.com/dana-vex-example"],
 )
 FACTS = {f.id: f for f in (ROLE, INTERN, CURRENT, DEGREE, SKILLS, DETAIL, CONTACT)}
 
@@ -224,7 +226,9 @@ def test_a_link_that_is_prose_is_refused_at_the_model() -> None:
 
 
 def test_an_unconfirmed_link_fails() -> None:
-    extra = IDENTITY.model_copy(update={"links": ["github.com/dv", "linkedin.com/in/someone"]})
+    extra = IDENTITY.model_copy(
+        update={"links": ["github.com/dana-vex-example", "linkedin.com/in/someone"]}
+    )
     found = findings_for(doc(identity=extra))
     assert found == (
         "identity link 'linkedin.com/in/someone' is not an entity of any confirmed links fact",

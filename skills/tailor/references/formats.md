@@ -17,9 +17,9 @@ own file name is refused by the write guard, in any folder there). A YAML list, 
 ```yaml
 - id: contact
   kind: links
-  text: "Priya Nand, priya@example.com, 614-555-0143, github.com/priyanand"
+  text: "Priya Nand, priya@example.com, 614-555-0143, github.com/priyanand-example"
   location: Columbus, OH
-  entities: [Priya Nand, priya@example.com, 614-555-0143, github.com/priyanand]
+  entities: [Priya Nand, priya@example.com, 614-555-0143, github.com/priyanand-example]
   provenance: {source: "import:priya-nand.pdf", trust: import_unconfirmed}
 
 - id: school
@@ -124,7 +124,7 @@ identity:
   location: Columbus, OH
   email: priya@example.com
   phone: 614-555-0143
-  links: [github.com/priyanand]
+  links: [github.com/priyanand-example]
 sections:
 - title: Education
   entries:

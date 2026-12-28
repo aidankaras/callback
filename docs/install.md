@@ -5,11 +5,17 @@ Windows, macOS and Linux.
 
 ## Install
 
-In Claude Code, type:
+Open a terminal and start `claude`. If it asks **"Trust this folder?"**, "No, exit" is already chosen, so Enter alone
+quits. If you trust what is in the folder, press the down arrow, then Enter. Then type:
 
 ```text
 /plugin install callback --marketplace aidankaras/callback
 ```
+
+It may install at once. If it asks something first:
+
+- **"Add marketplace?"** Press `y`.
+- **For whom to install.** "Install for you (user scope)" is already chosen. Press Enter.
 
 If your Claude Code is older than 2.1.275, that line gives an error. Type these two instead:
 
@@ -55,6 +61,9 @@ claude plugin update callback@callback
 
 Then start Claude Code again. You only get something new when callback's version number has changed.
 Your facts and drafts are kept.
+
+**From 0.1.0**, which ran from a clone: install callback as above, then start `claude` without
+`--plugin-dir`. [What changed](../RELEASE_NOTES.md#coming-from-010) for you is in the release notes.
 
 ## Remove
 

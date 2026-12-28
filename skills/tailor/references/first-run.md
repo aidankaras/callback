@@ -47,10 +47,11 @@ facts **once**, so everything that can be fixed is fixed before you ask them.
    block of its own, with something like:
 
    > Your facts are ready to check. Open a new terminal window (on Windows, press
-   > Start and type PowerShell; on a Mac, press Cmd+Space and type Terminal) and
-   > paste this line. It shows them the way your resume reads, a job at a time:
-   > `y` if it's all right, or the number of anything that's wrong. Come back and
-   > say done.
+   > Start and type PowerShell; on a Mac, press Cmd+Space and type Terminal; on
+   > Linux, open Terminal) and paste this line. If it shows as two lines here,
+   > widen this window until it is one, then copy it. It shows your facts the way
+   > your resume reads, a job at a time: `y` if it's all right, or the number of
+   > anything that's wrong. Come back and say done.
 
    Then wait. Don't run the line yourself.
 7. **When they say done**, call `facts_list`. A fact marked `declined` is

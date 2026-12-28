@@ -41,7 +41,8 @@ def _built(home: Path, job: str, *, verdict: str = "pass", letter: str | None = 
     pdf = b"%PDF-1.7 resume for " + job.encode()
     (draft / "resume.pdf").write_bytes(pdf)
     (draft / "resume.yaml").write_text(
-        "identity: {name: Dana Vex, email: dana@example.com, links: [github.com/dv]}\n"
+        "identity: {name: Dana Vex, email: dana@example.com, "
+        "links: [github.com/dana-vex-example]}\n"
         "sections:\n- title: Skills\n  skills: [Python]\n",
         encoding="utf-8",
     )
@@ -88,7 +89,7 @@ def test_a_passing_draft_becomes_a_packet_and_a_record(home: Path) -> None:
     for p in packet.iterdir():
         assert mode_of(p) == expected_mode(p, 0o600), p.name
     fields = json.loads((packet / "fields.json").read_text())
-    assert fields["name"] == "Dana Vex" and fields["links"] == ["github.com/dv"]
+    assert fields["name"] == "Dana Vex" and fields["links"] == ["github.com/dana-vex-example"]
 
     (record,) = load_applications()
     assert record.job_id == "acme-ml" and record.source == "greenhouse"

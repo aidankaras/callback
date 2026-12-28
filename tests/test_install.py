@@ -9,13 +9,19 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
+import yaml
+
+from core import __version__
+from core.discovery.fetch import USER_AGENT
 
 ROOT = Path(__file__).resolve().parent.parent
 WINGET = "winget install --id=astral-sh.uv -e"
@@ -33,6 +39,30 @@ def test_the_marketplace_offers_this_repository_as_the_plugin() -> None:
     assert entry["source"] == "./"
     # plugin.json's version is the one Claude Code reads; a second one can only disagree.
     assert "version" not in entry
+
+
+def test_every_file_gives_the_same_version() -> None:
+    """Claude Code updates the plugin only when plugin.json's version changes, and `callback
+    --version` prints the package's. Mutation: change the version in any one of the files."""
+    package = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    locked = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
+    citation = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))
+    notes = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+    newest = re.search(r"^## (\S+) \((.+)\)$", notes, re.MULTILINE)
+    assert newest
+    versions = {
+        "plugin.json": _json(".claude-plugin/plugin.json")["version"],
+        "pyproject.toml": package["version"],
+        "uv.lock": next(p["version"] for p in locked if p["name"] == "callback"),
+        "core": __version__,
+        "what job boards are told": USER_AGENT.split()[0].removeprefix("callback/"),
+        "CITATION.cff": citation["version"],
+        "RELEASE_NOTES.md": newest[1],
+    }
+    assert set(versions.values()) == {__version__}, versions
+    # An untagged version has no release date yet, and a tagged one has the same in both.
+    dated = str(citation.get("date-released", "not yet tagged"))
+    assert dated == newest[2]
 
 
 def test_the_server_starts_from_the_lockfile_without_the_development_tools() -> None:
@@ -197,3 +227,17 @@ def test_the_install_page_quotes_the_messages_and_commands_a_person_sees() -> No
     ):
         assert text in launcher, text
         assert text in page, text
+
+
+def test_the_readme_and_the_install_page_name_what_claude_code_asks_on_the_way() -> None:
+    """The words as Claude Code 2.1.358 shows them, read off its screens."""
+    for name in ("README.md", "docs/install.md"):
+        page = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+        for text in (
+            "Trust this folder?",
+            "No, exit",
+            "down arrow",
+            "Add marketplace?",
+            "Install for you (user scope)",
+        ):
+            assert text in page, (name, text)

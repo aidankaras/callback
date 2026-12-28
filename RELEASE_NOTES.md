@@ -2,56 +2,65 @@
 
 ## 0.2.0 (not yet tagged)
 
-callback installs with one line, takes one trip to the terminal, and puts the finished PDF beside your resume. How much
-invented text gets past the check is measured, and the tool says what it can't judge.
+callback now installs with one line, shows you your facts part by part instead of asking about each one, and puts the
+finished PDF beside your resume.
 
-### Fixed
+### Coming from 0.1.0
 
-- The ledger refuses to record anything more once it no longer verifies, including when it was
-  cut short, emptied or deleted.
-- A posting that says "Visa sponsorship is not available", with the negation after the noun, now
-  reads as a sponsorship refusal.
-- Job platforms are refused by name on any domain, so `glassdoor.co.uk` is refused as well as the
-  exact domain, and so is LinkedIn's shortener `lnkd.in`.
-- The write guard covers the PowerShell tool, upper- and mixed-case spellings, Windows device paths,
-  and `callback delete-all`.
-- Three promises in docstrings are now kept by the code: duplicate fact ids are refused, exported
-  fields are checked within their own entry, and the MCP `brief` tool refuses a brief that fails
-  its checks. The font-check comment is corrected.
-- The percent-unit grounding rule has a test.
+- **Install it again.** 0.1.0 ran from a clone with `claude --plugin-dir`. Now you [install it from Claude
+  Code](docs/install.md) and start `claude` without that option. The plugin adds no `callback` command to your terminal:
+  [how to run one yourself](docs/privacy.md#running-callback-yourself), with the command you want at the end.
+- **Then stop using the old clone.** If the tagged 0.1.0 records an application or seal after 0.2.0 has, 0.2.0 refuses
+  to record any more.
+- **Your data stays where it is.** Facts, drafts, saved postings, notes, templates, applications and sealed documents
+  that 0.1.0 made open as they are. Going back to the last good version works for a resume once 0.2.0 has built it.
+  If you used the tagged 0.1.0, `callback verify` says "CHANGED ... the ledger has no head record" until the next
+  application or seal is recorded; that is expected.
+- **Commands for postings and applications moved** under `callback tracker`, and `callback --help` no longer lists
+  them. The old names, such as `callback watch`, still work.
+- **A report that opened with "PASS" now opens with "NOTHING FLAGGED",** and its grounding line says that meaning was
+  not checked. A script that looks for "PASS" needs changing; the exit codes mean what they did.
+- **A resume that passed before can now get a warning or fail.** A line in the first person gets a warning, and `apply`
+  and `finalize` then need `--accept-warnings`. A number in words that no cited fact backs now fails in more forms, such as
+  "a third" and "thirty-five analysts". If you used the tagged 0.1.0, a name after a semicolon, colon or dash
+  that no fact lists now fails.
 
 ### Added
 
-- Installing from the plugin marketplace, one review that covers all facts, and `callback copy`, which puts the
-  finished PDF and a short report in a folder of yours ([install](docs/install.md)).
-- "Lines to read again": a separate Claude session reads each line beside its facts and names those whose meaning may
-  have changed. It is advice and can miss changes ([measured](evals/meaning/README.md) on made-up lines).
-- `callback build --last-passed`, and a tool for it, goes back to the last version of a resume that failed nothing and
-  keeps the version it replaces.
-- A warning on a resume line in the first person.
-- `evals/invented-text/`: the check scored on RAGTruth's test split, sentences by language models in which people
-  marked the inventions, against a plain lookup and word novelty, and on resume bullets built from invented facts.
-  The marks have a limit: RAGTruth's own miss many inventions, and the later, fuller marks, scored beside them, were
-  made with a language model's help and probably still miss some. By either, the check is no better than the plain
-  lookup. The rules were committed before the results.
-- `scripts/check.py` compares the README's numbers with the saved data, offline, and CI runs it.
-- `scripts/demo.py` runs the worked example and exits 1 if it differs from the documentation, and
-  `scripts/demo_svg.py` draws the README's recording from its output.
-- `evals/grounding-probes/`: constructed bullets with labels, and `scripts/probe_grounding.py` to rerun them. A language
-  model wrote the labels and no person has reviewed them, so the counts describe the rule's design, not an error rate.
-- CI runs the tests on Windows, macOS and Python 3.13 too, and installs the plugin the way a reader would.
-- `CITATION.cff`.
+- `callback copy` puts the finished PDF and a short report, each line beside its fact, in the folder your resume came
+  from. Claude does it for you at the end.
+- The [receipts page](docs/receipts.md): your resume in the browser, each line marked and set beside its fact. Type
+  another wording and see whether the check accepts it.
+- "Ask me about it": Claude asks what an interviewer might about a few of your lines, and offers a plainer wording for
+  one you can't back up ([one exchange](docs/example/defend.md)).
+- "Lines to read again": a second Claude reads each line beside its facts and names those whose meaning may have
+  changed. It is advice and misses some ([how it was measured](evals/meaning/README.md)).
+- `callback facts confirm` shows your facts as a resume reads, and one answer covers a whole part.
+- `callback build --last-passed` brings back the last version that failed nothing, and keeps the one it replaces.
+- A resume can have a short summary, your city in the contact line, and "Expected May 2027" on a degree.
+- callback works on Windows, where 0.1.0 as tagged could not confirm a fact.
+- A page on [what is stored, what Claude sees and how to delete it](docs/privacy.md).
+- [Measurements](evals/invented-text/README.md) of what the check catches and misses. On sentences that people had
+  marked, it did no better than a plain word lookup. No rate is known for real resumes.
 
-### Changed
+### Fixed
 
-- A document no gate objects to is headed "NOTHING FLAGGED", no longer "PASS".
-- A grounding pass reads "no unsupported number or name found; meaning not checked" in `callback build`,
-  letters, answers, outreach notes and the MCP tools. The build report lists each bullet that got
-  through beside the facts it cites.
-- The commands for finding postings and tracking applications are under `callback tracker`. The old names still work.
-- The map of the code and the table of checks are in `docs/how-it-works.md`.
+- The check reads many more ways of writing a number, such as "twenty-five", ".5M" and "x40", and a name in any script
+  that has capitals ([what is read and what isn't](evals/number-forms/README.md)).
+- Your facts, applications and packets are kept when two sessions change them at once or a command is killed midway.
+- The write guard, which keeps Claude from changing your confirmed facts, now also covers Claude Code's PowerShell tool,
+  other spellings of a protected path, `callback delete-all`, and deleting or moving a folder that holds callback's
+  data.
+- A resume no longer fails because a skill such as `scikit-learn` breaks at its hyphen at the end of a row.
+- An employer such as 7-Eleven or AT&T that your fact lists is read as a name. Before, 7-Eleven was refused
+  as a number and AT&T as an unknown name.
+- A posting that says "Visa sponsorship is not available" is read as a refusal to sponsor.
+- Glassdoor and Indeed are refused under their other addresses too, such as `glassdoor.co.uk`.
+- Once the record of your applications no longer verifies, nothing more is written to it. Before, the next entry
+  could hide that part of it had been cut off.
+- A date that doesn't exist, written without quotes in a file, such as 2024-02-30, gets a message instead of a crash.
 
 ### Known limits
 
-The gates do not compare meaning, no gate has a measured error rate on real resumes, and the write guard reads command
-text, so it is not a sandbox. `docs/limitations.md` has the full list.
+The check does not compare meaning, so read every line before you send it. The write guard reads the text of a command
+and can be got round. [All known limits](docs/limitations.md).

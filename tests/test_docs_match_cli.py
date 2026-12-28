@@ -104,7 +104,11 @@ def test_the_documents_name_files_that_exist() -> None:
     of the repository. Mutation: rename a page, or a heading that is linked to."""
     folders = tuple(f"{p.name}/" for p in ROOT.iterdir() if p.is_dir() and p.name[0] != ".")
     pages = [ROOT / name for name in DOCS]
-    pages += [*ROOT.glob("*.md"), ROOT / "docs/install.md", *(ROOT / "docs/lessons").glob("*.md")]
+    pages += [
+        *ROOT.glob("*.md"),
+        ROOT / "docs/install.md",
+        *(ROOT / "docs/design-notes").glob("*.md"),
+    ]
     wrong: list[str] = []
     for page in dict.fromkeys(pages):
         text = page.read_text(encoding="utf-8")
